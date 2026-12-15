@@ -2,7 +2,10 @@ import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const normalizeAddress = (value: string) =>
-  value.normalize("NFKC").toLowerCase().replace(/[\s\p{P}]/gu, "");
+  value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s\p{P}]/gu, "");
 
 const rooms = z.number().int().min(0).max(100);
 export const draftFields = z
@@ -37,7 +40,13 @@ export const saveDraftInput = z
   .strict()
   .refine((v) => {
     const address = normalizeAddress(v.exactAddress);
-    return [v.fields.title, v.fields.city, v.fields.district, v.fields.street_label, v.fields.description]
+    return [
+      v.fields.title,
+      v.fields.city,
+      v.fields.district,
+      v.fields.street_label,
+      v.fields.description,
+    ]
       .map(normalizeAddress)
       .every((value) => !/[0-9]+(號|号|室)/.test(value) && !value.includes(address));
   });
