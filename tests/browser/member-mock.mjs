@@ -172,6 +172,33 @@ export async function memberMock(req, url, send, rows, hidden) {
       send(403, { message: "owner mismatch" });
       return true;
     }
+    if (name === "search_founder_members") {
+      if (id !== founder) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      const term = typeof input._query === "string" ? input._query.trim().toLowerCase() : "";
+      if (term.length < 2 || term.length > 100) {
+        send(400, { message: "invalid search" });
+        return true;
+      }
+      const members = ids
+        .filter((member) => member === term || "ci member".includes(term))
+        .slice(0, 20)
+        .map((member) => ({
+          id: member,
+          display_name: "CI member",
+          status: "active",
+          created_at: "2026-01-01T00:00:00Z",
+          roles: [
+            "consumer",
+            ...(admins.has(member) ? ["admin"] : []),
+            ...(agentIds.includes(member) ? ["agent"] : []),
+          ],
+        }));
+      send(200, { ownerId: id, members });
+      return true;
+    }
     if (name === "platform_founder_overview" || name === "manage_platform_admin") {
       if (id !== founder) {
         send(403, { message: "founder required" });

@@ -490,6 +490,10 @@ export type Database = {
         Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
         Returns: boolean;
       };
+      search_founder_members: {
+        Args: { _expected: string; _query: string };
+        Returns: Json;
+      };
       platform_founder_overview: {
         Args: { _expected: string };
         Returns: Json;

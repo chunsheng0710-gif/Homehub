@@ -34,6 +34,29 @@ export const founderOverview = z
   })
   .strict();
 
+export const founderMemberSearch = founderOwner
+  .extend({ query: z.string().trim().min(2).max(100) })
+  .strict();
+
+export const founderMemberResults = z
+  .object({
+    ownerId: z.string().uuid(),
+    members: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid(),
+            display_name: z.string(),
+            status: z.enum(["active", "suspended"]),
+            created_at: z.string(),
+            roles: z.array(z.enum(["consumer", "agent", "admin"])).max(3),
+          })
+          .strict(),
+      )
+      .max(20),
+  })
+  .strict();
+
 export const founderKey = (userId: string) => ["private", userId, "founder"] as const;
 
 export function requireFounderSession(expected: string, actual: string, allowed: boolean) {

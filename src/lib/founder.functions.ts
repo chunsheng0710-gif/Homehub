@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { adminChange, founderOwner, founderOverview, requireFounderSession } from "@/lib/founder";
+import {
+  adminChange,
+  founderMemberResults,
+  founderMemberSearch,
+  founderOwner,
+  founderOverview,
+  requireFounderSession,
+} from "@/lib/founder";
 
 export const getFounderAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -39,4 +46,19 @@ export const changePlatformAdmin = createServerFn({ method: "POST" })
     });
     if (result.error) throw new Error("管理權限異動失敗");
     return { ownerId: context.userId, changed: result.data === true };
+  });
+
+export const searchFounderMembers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => founderMemberSearch.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("search_founder_members", {
+      _expected: context.userId,
+      _query: data.query,
+    });
+    if (result.error) throw new Error("無法搜尋會員");
+    const response = founderMemberResults.parse(result.data);
+    requireFounderSession(context.userId, response.ownerId, true);
+    return response;
   });

@@ -15,6 +15,8 @@ DO $test$ BEGIN
  BEGIN PERFORM public.manage_platform_admin(auth.uid(),'80000000-0000-4000-8000-000000000003',true,'test'); RAISE EXCEPTION 'Admin escalation'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'Admin overview leak'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN INSERT INTO public.platform_founder(user_id) VALUES(auth.uid()); RAISE EXCEPTION 'Direct founder assignment'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_members(auth.uid(),'member'); RAISE EXCEPTION 'Admin member directory leak'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_members('80000000-0000-4000-8000-000000000001','member'); RAISE EXCEPTION 'Forged directory owner'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: ordinary admin cannot obtain founder authority';
 END $test$;
 SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
@@ -23,6 +25,10 @@ DO $test$ DECLARE target uuid:='80000000-0000-4000-8000-000000000003'; summary j
  IF NOT public.manage_platform_admin(auth.uid(),target,true,'synthetic grant') THEN RAISE EXCEPTION 'Grant failed'; END IF;
  IF public.manage_platform_admin(auth.uid(),target,true,'duplicate') THEN RAISE EXCEPTION 'Duplicate grant'; END IF;
  IF NOT public.manage_platform_admin(auth.uid(),target,false,'synthetic revoke') THEN RAISE EXCEPTION 'Revoke failed'; END IF;
+ summary:=public.search_founder_members(auth.uid(),target::text);
+ IF jsonb_array_length(summary->'members')<>1 OR summary->'members'->0->>'id' IS DISTINCT FROM target::text THEN RAISE EXCEPTION 'Member lookup failed'; END IF;
+ IF (summary->'members'->0) ? 'email' THEN RAISE EXCEPTION 'Directory email leak'; END IF;
+ BEGIN PERFORM public.search_founder_members(auth.uid(),' '); RAISE EXCEPTION 'Empty search'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  summary:=public.platform_founder_overview(auth.uid());
  IF jsonb_array_length(summary->'audit')<>2 THEN RAISE EXCEPTION 'Missing audit'; END IF;
  BEGIN PERFORM public.manage_platform_admin(target,target,true,'forged'); RAISE EXCEPTION 'Forged actor'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
@@ -36,6 +42,7 @@ SET LOCAL ROLE authenticated;
 DO $test$ BEGIN
  IF public.current_platform_founder() THEN RAISE EXCEPTION 'Suspended founder active'; END IF;
  BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'Suspended overview'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_members(auth.uid(),'member'); RAISE EXCEPTION 'Suspended directory leak'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: suspended founder denied';
 END $test$;
 RESET ROLE;

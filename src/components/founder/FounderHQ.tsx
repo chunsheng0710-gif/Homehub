@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FounderMemberDirectory } from "./FounderMemberDirectory";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -105,6 +106,7 @@ function FounderPanel({ userId }: { userId: string }) {
               ))}
             </dl>
           </section>
+          <FounderMemberDirectory key={userId} userId={userId} />
           <form
             className="space-y-3 rounded-xl border p-3"
             onSubmit={(event) => {

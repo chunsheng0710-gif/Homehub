@@ -51,6 +51,16 @@ try {
   }, firstUpdate);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder operating metrics and manual refresh at 390px");
+  const directory = page.getByRole("region", { name: "會員查詢" });
+  await directory.getByLabel("會員名稱或 UUID").fill(target);
+  await directory.getByRole("button", { name: "搜尋會員" }).click();
+  await directory.getByText("UUID：" + target, { exact: true }).waitFor();
+  assert.equal(await directory.getByText("搜尋結果：1 筆").count(), 1);
+  assert.equal(await directory.getByText(target + "@example.test").count(), 0);
+  await directory.getByLabel("會員名稱或 UUID").fill("no such CI member xyz");
+  await directory.getByRole("button", { name: "搜尋會員" }).click();
+  await directory.getByText("搜尋結果：0 筆").waitFor();
+  console.log("PASS: founder member search, empty result and minimal projection at 390px");
   const billing = page.getByRole("heading", { name: "刊登方案與價格管理" });
   const submit = page.getByRole("button", { name: "確認權限異動" });
   async function change(grant) {
@@ -106,6 +116,7 @@ try {
   assert.equal(await heading.count(), 0);
   assert.equal(await billing.count(), 0);
   assert.equal(await metrics.count(), 0);
+  assert.equal(await directory.count(), 0);
   assert.equal(await page.getByText("CI billing draft").count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   console.log("PASS: ordinary admin cannot see founder HQ or audit after account switch");
@@ -138,6 +149,11 @@ try {
     for (const expected of [session.user.id, founderSession.user.id]) {
       const read = await rpc("platform_founder_overview", session, { _expected: expected });
       assert.equal(read.status, 403, member + " overview");
+      const search = await rpc("search_founder_members", session, {
+        _expected: expected,
+        _query: target,
+      });
+      assert.equal(search.status, 403, member + " directory");
       const write = await rpc("manage_platform_admin", session, {
         _expected: expected,
         _target: target,
