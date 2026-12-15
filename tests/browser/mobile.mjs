@@ -1,0 +1,83 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const base = "http://127.0.0.1:5173";
+const api = "http://127.0.0.1:54321";
+const id = "12345678-1234-4234-8234-000000000001";
+const browser = await chromium.launch({ headless: true });
+try {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+    serviceWorkers: "block",
+  });
+  await context.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return origin === base || origin === api ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  const control = async (path) => {
+    const response = await fetch(api + path, { method: "POST" });
+    assert.equal(response.status, 200);
+  };
+  const visible = async (locator) => locator.waitFor({ state: "visible", timeout: 45000 });
+  async function noOverflow() {
+    assert.equal(await page.evaluate(() => window.innerWidth), 390);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  }
+  await control("/__test/reset");
+  await page.goto(base + "/buy");
+  await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
+  assert.equal(await page.locator("article").count(), 20);
+  await noOverflow();
+  console.log("PASS: 390px purchase results, 20 rows, no horizontal overflow");
+  await page.getByLabel("排序").selectOption("price_asc");
+  await visible(page.locator("article").first().getByText("CI 合成出售物件 01", { exact: true }));
+  await page.getByRole("button", { name: "下一頁" }).click();
+  await visible(page.getByText("CI 合成出售物件 21", { exact: true }));
+  assert.equal(await page.locator("article").count(), 4);
+  await page.getByRole("button", { name: "上一頁" }).click();
+  await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
+  console.log("PASS: price sort and forward/back pagination");
+  await page.getByRole("button", { name: "篩選", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await visible(dialog);
+  await dialog.getByLabel("縣市").selectOption("高雄市");
+  await dialog.getByLabel("行政區").fill("左營區");
+  await dialog.getByRole("button", { name: /顯示 .*筆結果/ }).click();
+  await visible(page.getByText("CI 合成出售物件 23", { exact: true }));
+  assert.equal(await page.locator("article").count(), 2);
+  await noOverflow();
+  console.log("PASS: mobile filter sheet and city/district query");
+  await page.goto(base + "/rent");
+  await visible(page.getByText("CI 合成出租物件", { exact: true }));
+  assert.equal(await page.locator("article").count(), 1);
+  await noOverflow();
+  console.log("PASS: rental classification");
+  await page.goto(base + "/property/" + id);
+  await visible(page.getByRole("heading", { name: "CI 合成出售物件 01" }));
+  await visible(page.getByText("尚無公開照片", { exact: true }));
+  await noOverflow();
+  await control("/__test/hide?id=" + id);
+  await visible(page.getByRole("heading", { name: "找不到公開物件" }));
+  assert.equal(await page.getByRole("heading", { name: "CI 合成出售物件 01" }).count(), 0);
+  const missing = await page.goto(base + "/property/" + id);
+  assert.equal(missing.status(), 404);
+  await visible(page.getByRole("heading", { name: "找不到公開物件" }));
+  console.log("PASS: public detail, periodic unlisting recheck and direct HTTP 404");
+  await control("/__test/reset");
+  await page.goto(base + "/buy");
+  await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
+  await control("/__test/offline");
+  await page.reload();
+  await visible(page.getByText("暫時無法取得公開物件", { exact: true }));
+  assert.equal(await page.locator("article").count(), 0);
+  await control("/__test/reset");
+  await page.getByRole("button", { name: "重新查詢" }).click();
+  await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
+  console.log("PASS: outage fails closed and retry restores results");
+} finally {
+  await browser.close();
+}
