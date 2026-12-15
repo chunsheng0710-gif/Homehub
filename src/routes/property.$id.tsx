@@ -55,18 +55,28 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       <div className="flex aspect-video items-center justify-center gap-2 rounded-2xl bg-muted text-muted-foreground">
         <Home className="size-8" /> 尚無公開照片
       </div>
-      <p className="text-sm text-muted-foreground">{rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}</p>
+      <p className="text-sm text-muted-foreground">
+        {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
+      </p>
       <h1 className="break-words text-2xl font-bold">{l.title}</h1>
-      <p className="text-3xl font-bold text-primary">{formatPrice(l.price_twd, l.transaction_type)}</p>
-      <p className="break-words text-sm">{l.city}{l.district}・{l.street_label}</p>
-      <PropertyInfoSection title="房屋資訊" facts={[
-        ["坪數", formatArea(l.area_ping)],
-        ["格局", formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)],
-        ["樓層", l.floor === null ? "未提供" : String(l.floor)],
-        ["總樓層", l.total_floors === null ? "未提供" : String(l.total_floors)],
-        ["屋齡", l.building_age_years === null ? "未提供" : `${l.building_age_years} 年`],
-        ["車位", l.has_parking ? "有" : "無"],
-      ]} />
+      <p className="text-3xl font-bold text-primary">
+        {formatPrice(l.price_twd, l.transaction_type)}
+      </p>
+      <p className="break-words text-sm">
+        {l.city}
+        {l.district}・{l.street_label}
+      </p>
+      <PropertyInfoSection
+        title="房屋資訊"
+        facts={[
+          ["坪數", formatArea(l.area_ping)],
+          ["格局", formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)],
+          ["樓層", l.floor === null ? "未提供" : String(l.floor)],
+          ["總樓層", l.total_floors === null ? "未提供" : String(l.total_floors)],
+          ["屋齡", l.building_age_years === null ? "未提供" : `${l.building_age_years} 年`],
+          ["車位", l.has_parking ? "有" : "無"],
+        ]}
+      />
       <PropertyInfoSection title="物件介紹">
         <p className="mt-3 whitespace-pre-wrap break-words">{l.description || "未提供"}</p>
       </PropertyInfoSection>
@@ -80,9 +90,13 @@ function Missing() {
     <main className="mx-auto max-w-md space-y-4 p-6 text-center">
       <h1 className="text-xl font-bold">找不到公開物件</h1>
       <p>物件可能已下架、尚未公開或網址有誤。</p>
-      <Link to="/buy" className="inline-block underline">返回買屋</Link>
-      <span>　</span>
-      <Link to="/rent" className="inline-block underline">返回租屋</Link>
+      <Link to="/buy" className="inline-block underline">
+        返回買屋
+      </Link>
+      <span aria-hidden="true"> · </span>
+      <Link to="/rent" className="inline-block underline">
+        返回租屋
+      </Link>
     </main>
   );
 }
