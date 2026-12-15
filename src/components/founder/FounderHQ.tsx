@@ -10,6 +10,13 @@ import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
 const BillingHQ = lazy(() => import("./BillingHQ"));
 const SubscriptionHQ = lazy(() => import("./SubscriptionHQ"));
 
+const auditLabels = {
+  grant_admin: "新增管理員",
+  revoke_admin: "撤銷管理員",
+  suspend_member: "停權會員",
+  restore_member: "恢復會員",
+} as const;
+
 export function FounderHQ({ userId }: { userId: string }) {
   const access = useQuery({
     ...publicFreshness,
@@ -189,7 +196,7 @@ function FounderPanel({ userId }: { userId: string }) {
             {data.audit.map((row) => (
               <div key={row.id} className="space-y-1 break-words rounded-lg border p-3 text-sm">
                 <p className="font-medium">
-                  {row.action === "grant_admin" ? "新增管理員" : "撤銷管理員"}
+                  {auditLabels[row.action]}
                 </p>
                 <p className="break-all">操作者：{row.actor_id}</p>
                 <p className="break-all">目標：{row.target_id}</p>

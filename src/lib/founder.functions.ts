@@ -6,6 +6,7 @@ import {
   founderMemberSearch,
   founderOwner,
   founderOverview,
+  memberStatusChange,
   requireFounderSession,
 } from "@/lib/founder";
 
@@ -61,4 +62,20 @@ export const searchFounderMembers = createServerFn({ method: "POST" })
     const response = founderMemberResults.parse(result.data);
     requireFounderSession(context.userId, response.ownerId, true);
     return response;
+  });
+
+export const changeFounderMemberStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => memberStatusChange.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("set_founder_member_status", {
+      _expected: context.userId,
+      _target: data.targetId,
+      _from: data.from,
+      _to: data.to,
+      _reason: data.reason,
+    });
+    if (result.error || result.data !== true) throw new Error("會員狀態異動失敗");
+    return { ownerId: context.userId, changed: true };
   });

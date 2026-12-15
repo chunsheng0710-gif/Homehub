@@ -490,6 +490,16 @@ export type Database = {
         Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
         Returns: boolean;
       };
+      set_founder_member_status: {
+        Args: {
+          _expected: string;
+          _target: string;
+          _from: Database["public"]["Enums"]["account_status"];
+          _to: Database["public"]["Enums"]["account_status"];
+          _reason: string;
+        };
+        Returns: boolean;
+      };
       search_founder_members: {
         Args: { _expected: string; _query: string };
         Returns: Json;

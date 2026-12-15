@@ -17,6 +17,7 @@ DO $test$ BEGIN
  BEGIN INSERT INTO public.platform_founder(user_id) VALUES(auth.uid()); RAISE EXCEPTION 'Direct founder assignment'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.search_founder_members(auth.uid(),'member'); RAISE EXCEPTION 'Admin member directory leak'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.search_founder_members('80000000-0000-4000-8000-000000000001','member'); RAISE EXCEPTION 'Forged directory owner'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_founder_member_status(auth.uid(),'80000000-0000-4000-8000-000000000003','active','suspended','test'); RAISE EXCEPTION 'Admin suspended member'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: ordinary admin cannot obtain founder authority';
 END $test$;
 SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
@@ -34,6 +35,14 @@ DO $test$ DECLARE target uuid:='80000000-0000-4000-8000-000000000003'; summary j
  BEGIN PERFORM public.manage_platform_admin(target,target,true,'forged'); RAISE EXCEPTION 'Forged actor'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.manage_platform_admin(auth.uid(),auth.uid(),false,'self'); RAISE EXCEPTION 'Self change'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN DELETE FROM public.platform_admin_audit; RAISE EXCEPTION 'Audit deletion'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF NOT public.set_founder_member_status(auth.uid(),target,'active','suspended','synthetic suspension') THEN RAISE EXCEPTION 'Suspension failed'; END IF;
+ summary:=public.search_founder_members(auth.uid(),target::text);
+ IF summary->'members'->0->>'status' IS DISTINCT FROM 'suspended' THEN RAISE EXCEPTION 'Status not updated'; END IF;
+ BEGIN PERFORM public.set_founder_member_status(auth.uid(),target,'active','suspended','stale'); RAISE EXCEPTION 'Stale change accepted'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ BEGIN PERFORM public.set_founder_member_status(auth.uid(),auth.uid(),'active','suspended','self'); RAISE EXCEPTION 'Founder self suspension'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ IF NOT public.set_founder_member_status(auth.uid(),target,'suspended','active','synthetic restoration') THEN RAISE EXCEPTION 'Restoration failed'; END IF;
+ summary:=public.platform_founder_overview(auth.uid());
+ IF jsonb_array_length(summary->'audit')<>4 THEN RAISE EXCEPTION 'Status audit mismatch'; END IF;
  RAISE NOTICE 'PASS: founder grant/revoke, audit, identity binding and self protection';
 END $test$;
 RESET ROLE;

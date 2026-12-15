@@ -9,6 +9,15 @@ export const adminChange = founderOwner
   })
   .refine((data) => data.expectedOwner !== data.targetId, "不可變更自己的管理權限");
 
+export const memberStatusChange = founderOwner
+  .extend({
+    targetId: z.string().uuid(),
+    from: z.enum(["active", "suspended"]),
+    to: z.enum(["active", "suspended"]),
+    reason: z.string().trim().min(1).max(500),
+  })
+  .refine((data) => data.expectedOwner !== data.targetId && data.from !== data.to);
+
 const count = z.number().int().nonnegative();
 export const founderOverview = z
   .object({
@@ -25,7 +34,7 @@ export const founderOverview = z
           id: z.string().uuid(),
           actor_id: z.string().uuid(),
           target_id: z.string().uuid(),
-          action: z.enum(["grant_admin", "revoke_admin"]),
+          action: z.enum(["grant_admin", "revoke_admin", "suspend_member", "restore_member"]),
           reason: z.string().min(1).max(500),
           created_at: z.string(),
         }),

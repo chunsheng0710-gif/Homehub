@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { MemberStatusControl } from "./MemberStatusControl";
 import { founderKey, founderMemberSearch } from "@/lib/founder";
 import { searchFounderMembers } from "@/lib/founder.functions";
 import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
@@ -59,6 +60,12 @@ export function FounderMemberDirectory({ userId }: { userId: string }) {
               <p className="break-all">UUID：{member.id}</p>
               <p>{member.status === "active" ? "帳號正常" : "帳號已停用"}</p>
               <p>{member.roles.map((role) => roleNames[role]).join("、") || "未設定角色"}</p>
+              <MemberStatusControl
+                key={member.id + member.status}
+                userId={userId}
+                memberId={member.id}
+                status={member.status}
+              />
             </div>
           ))}
         </div>
