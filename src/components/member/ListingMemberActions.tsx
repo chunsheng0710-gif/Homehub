@@ -8,7 +8,12 @@ import { useMemberWorkspace, useWorkspaceAction } from "./useMemberWorkspace";
 export function ListingMemberActions({ listingId }: { listingId: string }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return null;
-  if (!user) return <Link to="/login" className="text-sm underline">登入後收藏物件</Link>;
+  if (!user)
+    return (
+      <Link to="/login" className="text-sm underline">
+        登入後收藏物件
+      </Link>
+    );
   return <MemberActions key={user.id} userId={user.id} listingId={listingId} />;
 }
 
@@ -24,7 +29,8 @@ function MemberActions({ userId, listingId }: { userId: string; listingId: strin
         disabled={busy || !data}
         onClick={() =>
           void run(
-            () => changeMemberFavorite({ data: { expectedOwner: userId, listingId, save: !saved } }),
+            () =>
+              changeMemberFavorite({ data: { expectedOwner: userId, listingId, save: !saved } }),
             saved ? "已取消收藏" : "已收藏物件",
           )
         }
