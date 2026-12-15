@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/account")({
 });
 
 const roleNames = { consumer: "一般會員", agent: "房仲會員", admin: "管理員" } as const;
-const applicationNames = { pending: "審核中", approved: "已核准", rejected: "未核准" } as const;
+const applicationNames = { pending: "審核中", approved: "已核准", rejected: "未核准", needs_revision: "待補件" } as const;
 
 function AccountPage() {
   const { data } = useSuspenseQuery(accountQueryOptions);
