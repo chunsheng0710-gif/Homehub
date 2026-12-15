@@ -59,10 +59,16 @@ async function boundedBody(response: Response): Promise<Uint8Array> {
 
 export async function transformVariants(binding: ImagesBinding, input: Uint8Array) {
   if (!isCleanJpeg(input)) throw new Error("Invalid upload input");
+  const failures: unknown[] = [];
   for (const format of ["image/webp", "image/jpeg"] as const) {
     try {
       const render = async (edge: number, quality: number) => {
-        const stream = new Blob([new Uint8Array(input)]).stream();
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(new Uint8Array(input));
+            controller.close();
+          },
+        });
         const output = await binding
           .input(stream)
           .transform({ width: edge, height: edge, fit: "scale-down" })
@@ -81,9 +87,10 @@ export async function transformVariants(binding: ImagesBinding, input: Uint8Arra
       const main = await render(2560, 82);
       const thumbnail = await render(640, 75);
       return { main, thumbnail, format };
-    } catch {
+    } catch (error) {
+      failures.push(error);
       // Retry both variants in JPEG, never store partially validated output.
     }
   }
-  throw new Error("Image processing failed");
+  throw new Error("Image processing failed", { cause: new AggregateError(failures) });
 }
