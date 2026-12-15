@@ -34,6 +34,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run lint
       - name: Generate real photo fixtures
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           python3 -m venv /tmp/homehub-photo-venv
           /tmp/homehub-photo-venv/bin/pip install Pillow==11.3.0

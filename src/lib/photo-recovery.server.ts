@@ -10,6 +10,8 @@ export async function recoverPendingPhoto(
 ): Promise<boolean> {
   const claim = await dependencies.claim(photoId);
   if (!claim) return false;
+  if (claim.id !== photoId || !claim.token || claim.paths.length === 0)
+    throw new Error("Invalid recovery claim");
   await dependencies.remove(claim.paths);
   return dependencies.finish(claim.id, claim.token);
 }

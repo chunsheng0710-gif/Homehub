@@ -4,8 +4,7 @@ import { isCleanJpeg, sourceDimensions } from "@/lib/listing-photo";
 import { cleanWebp, transformVariants } from "@/lib/photo-decoder.server";
 import { recoverPendingPhoto } from "@/lib/photo-recovery.server";
 
-const fixture = (name: string) =>
-  new Uint8Array(readFileSync("tests/generated-photos/" + name));
+const fixture = (name: string) => new Uint8Array(readFileSync("tests/generated-photos/" + name));
 
 describe("real encoded photo fixtures", () => {
   it("rejects GPS-bearing JPEG and WebP", () => {
@@ -86,6 +85,34 @@ describe("photo recovery failure", () => {
       }),
     ).toBe(true);
     expect(remove).toHaveBeenCalledWith(["main", "thumb"]);
+    expect(finish).toHaveBeenCalledWith("photo", "token");
+  });
+});
+
+describe("recovery consistency", () => {
+  it("rejects a claim for a different photo without deleting files", async () => {
+    const remove = vi.fn();
+    const finish = vi.fn();
+    await expect(
+      recoverPendingPhoto("photo", {
+        claim: vi.fn().mockResolvedValue({ id: "other", token: "token", paths: ["main"] }),
+        remove,
+        finish,
+      }),
+    ).rejects.toThrow("Invalid recovery claim");
+    expect(remove).not.toHaveBeenCalled();
+    expect(finish).not.toHaveBeenCalled();
+  });
+
+  it("reports an expired recovery token without claiming success", async () => {
+    const finish = vi.fn().mockResolvedValue(false);
+    expect(
+      await recoverPendingPhoto("photo", {
+        claim: vi.fn().mockResolvedValue({ id: "photo", token: "token", paths: ["main"] }),
+        remove: vi.fn().mockResolvedValue(undefined),
+        finish,
+      }),
+    ).toBe(false);
     expect(finish).toHaveBeenCalledWith("photo", "token");
   });
 });
