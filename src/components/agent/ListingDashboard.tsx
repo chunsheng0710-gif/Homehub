@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
+import {
+  changeListingPublication,
+  getListingDashboard,
+} from "@/lib/listing-management.functions";
+
+const labels = { all: "全部", draft: "草稿", published: "已上架", unlisted: "已下架" } as const;
+type Filter = keyof typeof labels;
+
+export function ListingDashboard({ userId }: { userId: string }) {
+  const [status, setStatus] = useState<Filter>("all");
+  const [page, setPage] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const client = useQueryClient();
+  const key = privateQueryKey("listing-dashboard", userId);
+  const query = useQuery({
+    queryKey: [...key, status, page],
+    queryFn: async () => {
+      const data = await getListingDashboard({ data: { status, page } });
+      assertSessionOwner(userId, data.ownerId);
+      return data;
+    },
+    staleTime: 0,
+    refetchInterval: 30000,
+    retry: false,
+  });
+  if (query.isPending) return <p>載入房仲物件中…</p>;
+  if (query.isError || !query.data)
+    return (
+      <div role="alert" className="space-y-3">
+        <p>無法讀取後台，請確認房仲資格或重新整理。</p>
+        <Link to="/account">返回會員中心</Link>
+        <Button onClick={() => void query.refetch()}>重新讀取</Button>
+      </div>
+    );
+  const { counts, allowance, benefit, rows } = query.data;
+  const total = counts.draft + counts.published + counts.unlisted;
+  const filteredTotal = status === "all" ? total : counts[status];
+
+  async function change(id: string, publish: boolean) {
+    setBusy(true);
+    try {
+      const result = await changeListingPublication({
+        data: { listingId: id, publish, expectedOwner: userId },
+      });
+      assertSessionOwner(userId, result.ownerId);
+      toast.success(publish ? "物件已上架" : "物件已下架");
+    } catch {
+      toast.error("操作失敗，請確認資格、地址及剩餘額度");
+    } finally {
+      await client.invalidateQueries({ queryKey: key });
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          ["全部", total],
+          ["草稿", counts.draft],
+          ["已上架", counts.published],
+          ["已下架", counts.unlisted],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border bg-card p-4">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="text-2xl font-bold">{value}</p>
+          </div>
+        ))}
+      </div>
+      <section className="space-y-2 rounded-xl border bg-card p-4">
+        <h2 className="font-bold">刊登額度</h2>
+        <p>
+          已上架 {counts.published} 件｜可用額度 {allowance.limit} 件｜剩餘 {allowance.remaining} 件
+        </p>
+        {benefit && (
+          <p>
+            創始房仲第 {benefit.founding_slot} 名｜到期：
+            {new Date(benefit.ends_at).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" })}
+          </p>
+        )}
+        {!allowance.active ? (
+          <p role="status">目前沒有有效刊登優惠，仍可管理及下架既有物件。</p>
+        ) : (
+          <p role="status">
+            剩餘 {allowance.daysRemaining} 天
+            {allowance.daysRemaining <= 7 ? "，優惠即將到期。" : "。"}
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">實際上架資格與額度以資料庫判定為準。</p>
+      </section>
+      <div className="flex flex-wrap gap-2" aria-label="物件狀態">
+        {(Object.keys(labels) as Filter[]).map((filter) => (
+          <Button
+            key={filter}
+            variant={filter === status ? "default" : "outline"}
+            aria-pressed={filter === status}
+            onClick={() => {
+              setStatus(filter);
+              setPage(0);
+            }}
+          >
+            {labels[filter]}
+          </Button>
+        ))}
+      </div>
+      {rows.length === 0 && <p>目前沒有符合條件的物件。</p>}
+      {rows.map((row) => (
+        <article key={row.id} className="space-y-2 rounded-xl border bg-card p-4">
+          <h3 className="font-bold">{row.title}</h3>
+          <p>
+            {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜
+            NT$ {row.price_twd.toLocaleString("zh-TW")}
+            {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
+          </p>
+          <Button
+            disabled={busy || (row.status !== "published" && allowance.remaining === 0)}
+            onClick={() => void change(row.id, row.status !== "published")}
+          >
+            {row.status === "published" ? "下架" : "上架"}
+          </Button>
+        </article>
+      ))}
+      <div className="flex items-center justify-between">
+        <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          上一頁
+        </Button>
+        <span>第 {page + 1} 頁</span>
+        <Button
+          variant="outline"
+          disabled={(page + 1) * 20 >= filteredTotal || page >= 10000}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          下一頁
+        </Button>
+      </div>
+    </div>
+  );
+}
