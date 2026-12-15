@@ -157,6 +157,8 @@ export type Database = {
           position: number;
           ready: boolean;
           created_at: string;
+          recovery_claimed_at: string | null;
+          recovery_token: string | null;
         };
         Insert: {
           id?: string;
@@ -335,6 +337,14 @@ export type Database = {
       begin_listing_photo_delete: {
         Args: { _listing: string; _photo: string };
         Returns: Database["public"]["Tables"]["listing_photos"]["Row"];
+      };
+      claim_stale_listing_photo: {
+        Args: { _photo: string };
+        Returns: Database["public"]["Tables"]["listing_photos"]["Row"] | null;
+      };
+      finish_listing_photo_recovery: {
+        Args: { _photo: string; _token: string };
+        Returns: boolean;
       };
       reserve_listing_photo_format: {
         Args: { _listing: string; _mime: string };
