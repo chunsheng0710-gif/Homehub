@@ -1,0 +1,47 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  adminChange,
+  founderOwner,
+  founderOverview,
+  requireFounderSession,
+} from "@/lib/founder";
+
+export const getFounderAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => founderOwner.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("current_platform_founder");
+    if (result.error) throw new Error("無法確認創辦人權限");
+    return { ownerId: context.userId, allowed: result.data === true };
+  });
+
+export const getFounderOverview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => founderOwner.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("platform_founder_overview", {
+      _expected: context.userId,
+    });
+    if (result.error) throw new Error("無法讀取創辦人後台");
+    const overview = founderOverview.parse(result.data);
+    requireFounderSession(context.userId, overview.ownerId, true);
+    return overview;
+  });
+
+export const changePlatformAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => adminChange.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("manage_platform_admin", {
+      _expected: context.userId,
+      _target: data.targetId,
+      _grant: data.grant,
+      _reason: data.reason,
+    });
+    if (result.error) throw new Error("管理權限異動失敗");
+    return { ownerId: context.userId, changed: result.data === true };
+  });

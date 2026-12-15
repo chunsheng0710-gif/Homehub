@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { getMyAccount } from "@/lib/account.functions";
+import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
 import { AgentQualification } from "@/components/agent/AgentQualification";
 import { AdminReview } from "@/components/agent/AdminReview";
@@ -129,6 +130,7 @@ function AccountContent({ userId }: { userId: string }) {
         </dl>
       </div>
 
+      {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
 
       <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">

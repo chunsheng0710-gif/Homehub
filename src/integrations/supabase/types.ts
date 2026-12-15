@@ -378,6 +378,15 @@ export type Database = {
       };
     };
     Functions: {
+      current_platform_founder: { Args: Record<string, never>; Returns: boolean };
+      manage_platform_admin: {
+        Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
+        Returns: boolean;
+      };
+      platform_founder_overview: {
+        Args: { _expected: string };
+        Returns: Json;
+      };
       set_member_favorite: {
         Args: { _expected: string; _listing: string; _save: boolean };
         Returns: boolean;
