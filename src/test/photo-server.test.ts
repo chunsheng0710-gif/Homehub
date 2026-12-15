@@ -1,0 +1,36 @@
+import { describe, expect, it, vi } from "vitest";
+import { cleanWebp, transformVariants } from "@/lib/photo-decoder.server";
+import { removeVariants, storeVariants } from "@/lib/photo-storage.server";
+
+describe("server photo safety", () => {
+  it("rejects malformed WebP", () => {
+    expect(cleanWebp(new TextEncoder().encode("RIFF0000WEBP"))).toBe(false);
+  });
+
+  it("rejects invalid input before calling a decoder", async () => {
+    const input = vi.fn();
+    await expect(transformVariants({ input }, new Uint8Array(20))).rejects.toThrow();
+    expect(input).not.toHaveBeenCalled();
+  });
+
+  it("removes both variants and releases reservation on second write failure", async () => {
+    const put = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("write"));
+    const remove = vi.fn().mockResolvedValue(undefined);
+    const release = vi.fn().mockResolvedValue(undefined);
+    const finish = vi.fn();
+    await expect(
+      storeVariants({ put, remove, release, finish }, ["main", "thumb"], new Uint8Array(1), new Uint8Array(1), "image/jpeg"),
+    ).rejects.toThrow("write");
+    expect(remove).toHaveBeenCalledWith(["main", "thumb"]);
+    expect(release).toHaveBeenCalledOnce();
+    expect(finish).not.toHaveBeenCalled();
+  });
+
+  it("retains pending reservation when storage cleanup fails", async () => {
+    const release = vi.fn();
+    await expect(
+      removeVariants({ remove: vi.fn().mockRejectedValue(new Error("storage")), release }, ["main", "thumb"]),
+    ).rejects.toThrow("storage");
+    expect(release).not.toHaveBeenCalled();
+  });
+});
