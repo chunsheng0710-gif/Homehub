@@ -38,3 +38,4 @@ dist-ssr
 .dev.vars.*
 *.pem
 *.key
+/tests/generated-photos/
