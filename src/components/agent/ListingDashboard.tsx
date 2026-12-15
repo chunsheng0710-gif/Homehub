@@ -140,7 +140,9 @@ export function ListingDashboard({ userId }: { userId: string }) {
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
           {row.status !== "published" && (
-            <Button variant="outline" onClick={() => setPhotoListing(row.id)}>管理照片</Button>
+            <Button variant="outline" onClick={() => setPhotoListing(row.id)}>
+              管理照片
+            </Button>
           )}
           {row.status !== "published" && (
             <Button

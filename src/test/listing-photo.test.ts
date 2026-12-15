@@ -18,7 +18,9 @@ describe("photo content gate", () => {
   it("rejects EXIF and comment segments", () => {
     for (const marker of [225, 254]) {
       expect(
-        isCleanJpeg(new Uint8Array([255, 216, 255, marker, 0, 8, 69, 120, 105, 102, 0, 0, 255, 217])),
+        isCleanJpeg(
+          new Uint8Array([255, 216, 255, marker, 0, 8, 69, 120, 105, 102, 0, 0, 255, 217]),
+        ),
       ).toBe(false);
     }
   });

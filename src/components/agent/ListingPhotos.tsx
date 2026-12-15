@@ -67,25 +67,63 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
       {ready.map((photo, index) => (
         <div key={photo.id} className="space-y-2 rounded border p-3">
           <p>{index === 0 ? "封面" : "照片 " + (index + 1)}</p>
-          <Button variant="outline" disabled={busy} onClick={() => void act(async () => {
-            const result = await supabase.storage.from("listing-photos").download(photo.object_path);
-            if (result.error) throw result.error;
-            const url = URL.createObjectURL(result.data);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "photo.jpg";
-            link.click();
-            URL.revokeObjectURL(url);
-          })}>查看原圖（下載）</Button>
-          <Button disabled={busy || index === 0 || ready.length !== photos.length} onClick={() => void act(() => reorderPhotos({ data: { ...identity, ids: [photo.id, ...ready.filter((p) => p.id !== photo.id).map((p) => p.id)] } }))}>設為封面</Button>
-          <Button disabled={busy || index === 0 || ready.length !== photos.length} onClick={() => void act(() => {
-            const ids = ready.map((p) => p.id);
-            [ids[index - 1], ids[index]] = [ids[index]!, ids[index - 1]!];
-            return reorderPhotos({ data: { ...identity, ids } });
-          })}>向前移動</Button>
-          <Button variant="outline" disabled={busy} onClick={() => {
-            if (window.confirm("確定刪除這張照片？")) void act(() => deletePhoto({ data: { ...identity, photoId: photo.id } }));
-          }}>刪除</Button>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              void act(async () => {
+                const result = await supabase.storage
+                  .from("listing-photos")
+                  .download(photo.object_path);
+                if (result.error) throw result.error;
+                const url = URL.createObjectURL(result.data);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "photo.jpg";
+                link.click();
+                URL.revokeObjectURL(url);
+              })
+            }
+          >
+            查看原圖（下載）
+          </Button>
+          <Button
+            disabled={busy || index === 0 || ready.length !== photos.length}
+            onClick={() =>
+              void act(() =>
+                reorderPhotos({
+                  data: {
+                    ...identity,
+                    ids: [photo.id, ...ready.filter((p) => p.id !== photo.id).map((p) => p.id)],
+                  },
+                }),
+              )
+            }
+          >
+            設為封面
+          </Button>
+          <Button
+            disabled={busy || index === 0 || ready.length !== photos.length}
+            onClick={() =>
+              void act(() => {
+                const ids = ready.map((p) => p.id);
+                [ids[index - 1], ids[index]] = [ids[index]!, ids[index - 1]!];
+                return reorderPhotos({ data: { ...identity, ids } });
+              })
+            }
+          >
+            向前移動
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              if (window.confirm("確定刪除這張照片？"))
+                void act(() => deletePhoto({ data: { ...identity, photoId: photo.id } }));
+            }}
+          >
+            刪除
+          </Button>
         </div>
       ))}
       {photos.length !== ready.length && <p>部分照片處理中，暫時不能排序。</p>}

@@ -24,8 +24,7 @@ export function isCleanJpeg(b: Uint8Array): boolean {
     const length = (b[i]! << 8) | b[i + 1]!;
     if (length < 2 || i + length > b.length) return false;
     if (marker === 0xe0) {
-      if (length !== 16 || String.fromCharCode(...b.slice(i + 2, i + 7)) !== "JFIF\0")
-        return false;
+      if (length !== 16 || String.fromCharCode(...b.slice(i + 2, i + 7)) !== "JFIF\0") return false;
       if (b[i + 14] !== 0 || b[i + 15] !== 0) return false;
     } else if (marker === 0xc0) {
       if (frame || length < 11 || b[i + 2] !== 8) return false;
@@ -74,7 +73,11 @@ export async function preparePhoto(file: File): Promise<Blob> {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((value) => (value ? resolve(value) : reject(new Error("圖片轉換失敗"))), "image/jpeg", 0.85),
+      canvas.toBlob(
+        (value) => (value ? resolve(value) : reject(new Error("圖片轉換失敗"))),
+        "image/jpeg",
+        0.85,
+      ),
     );
     if (!isCleanJpeg(new Uint8Array(await blob.arrayBuffer()))) throw new Error("圖片驗證失敗");
     return blob;
