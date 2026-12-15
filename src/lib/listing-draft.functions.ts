@@ -44,5 +44,9 @@ export const readDraft = createServerFn({ method: "POST" })
       .eq("listing_id", listing.data.id)
       .maybeSingle();
     if (address.error) throw new Error("無法讀取地址");
-    return { ownerId: userId, listing: listing.data, exactAddress: address.data?.exact_address ?? "" };
+    return {
+      ownerId: userId,
+      listing: listing.data,
+      exactAddress: address.data?.exact_address ?? "",
+    };
   });

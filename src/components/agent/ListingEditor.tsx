@@ -60,7 +60,7 @@ function DraftForm({
 }: {
   userId: string;
   listingId: string | null;
-  initial?: Tables<"property_listings">;
+  initial: Tables<"property_listings"> | undefined;
   address: string;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -132,7 +132,11 @@ function DraftForm({
         </label>
         <label className="grid gap-1">
           房屋類型
-          <select name="property_type" defaultValue={initial?.property_type ?? "apartment"} className={inputClass}>
+          <select
+            name="property_type"
+            defaultValue={initial?.property_type ?? "apartment"}
+            className={inputClass}
+          >
             <option value="apartment">公寓</option>
             <option value="elevator_building">電梯大樓</option>
             <option value="townhouse">透天</option>
@@ -140,47 +144,89 @@ function DraftForm({
             <option value="studio">套房</option>
           </select>
         </label>
-        {([
-          ["title", "物件標題", 120],
-          ["city", "縣市", 50],
-          ["district", "行政區", 50],
-          ["street_label", "公開路段（勿填門牌）", 120],
-        ] as const).map(([key, label, max]) => (
+        {(
+          [
+            ["title", "物件標題", 120],
+            ["city", "縣市", 50],
+            ["district", "行政區", 50],
+            ["street_label", "公開路段（勿填門牌）", 120],
+          ] as const
+        ).map(([key, label, max]) => (
           <label key={key} className="grid gap-1">
             {label}
-            <input name={key} defaultValue={initial?.[key] ?? ""} required maxLength={max} className={inputClass} />
+            <input
+              name={key}
+              defaultValue={initial?.[key] ?? ""}
+              required
+              maxLength={max}
+              className={inputClass}
+            />
           </label>
         ))}
         <label className="grid gap-1 sm:col-span-2">
           完整地址（非公開）
-          <input name="exact_address" defaultValue={address} required maxLength={300} className={inputClass} />
+          <input
+            name="exact_address"
+            defaultValue={address}
+            required
+            maxLength={300}
+            className={inputClass}
+          />
         </label>
-        {([
-          ["price_twd", transaction === "sale" ? "總價（元）" : "月租（元）", 1, 100000000000, 1, true],
-          ["area_ping", "坪數", 0.01, 100000, 0.01, true],
-          ["bedrooms", "房", 0, 100, 1, true],
-          ["living_rooms", "廳", 0, 100, 1, true],
-          ["bathrooms", "衛", 0, 100, 1, true],
-          ["floor", "所在樓層", -20, 200, 1, false],
-          ["total_floors", "總樓層", 1, 200, 1, false],
-          ["building_age_years", "屋齡", 0, 300, 1, false],
-        ] as const).map(([key, label, min, max, step, required]) => (
+        {(
+          [
+            [
+              "price_twd",
+              transaction === "sale" ? "總價（元）" : "月租（元）",
+              1,
+              100000000000,
+              1,
+              true,
+            ],
+            ["area_ping", "坪數", 0.01, 100000, 0.01, true],
+            ["bedrooms", "房", 0, 100, 1, true],
+            ["living_rooms", "廳", 0, 100, 1, true],
+            ["bathrooms", "衛", 0, 100, 1, true],
+            ["floor", "所在樓層", -20, 200, 1, false],
+            ["total_floors", "總樓層", 1, 200, 1, false],
+            ["building_age_years", "屋齡", 0, 300, 1, false],
+          ] as const
+        ).map(([key, label, min, max, step, required]) => (
           <label key={key} className="grid gap-1">
             {label}
-            <input name={key} type="number" min={min} max={max} step={step} required={required}
-              defaultValue={initial?.[key] ?? (min === 0 && required ? 0 : "")} className={inputClass} />
+            <input
+              name={key}
+              type="number"
+              min={min}
+              max={max}
+              step={step}
+              required={required}
+              defaultValue={initial?.[key] ?? (min === 0 && required ? 0 : "")}
+              className={inputClass}
+            />
           </label>
         ))}
-        <label><input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} /> 有車位</label>
+        <label>
+          <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} /> 有車位
+        </label>
         <label className="grid gap-1 sm:col-span-2">
           物件介紹（勿填私人地址或聯絡資料）
-          <textarea name="description" maxLength={10000} defaultValue={initial?.description ?? ""} className="min-h-28 rounded-lg border p-3" />
+          <textarea
+            name="description"
+            maxLength={10000}
+            defaultValue={initial?.description ?? ""}
+            className="min-h-28 rounded-lg border p-3"
+          />
         </label>
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>{busy ? "儲存中…" : "儲存物件"}</Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>取消</Button>
+        <Button type="submit" disabled={busy}>
+          {busy ? "儲存中…" : "儲存物件"}
+        </Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+          取消
+        </Button>
       </div>
     </form>
   );

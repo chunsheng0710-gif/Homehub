@@ -37,19 +37,30 @@ describe("listing draft validation", () => {
   });
   it("rejects invalid prices and area", () => {
     for (const fields of [{ price_twd: -1 }, { price_twd: 1.5 }, { area_ping: 0 }]) {
-      expect(saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, ...fields } }).success).toBe(false);
+      expect(
+        saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, ...fields } }).success,
+      ).toBe(false);
     }
   });
   it("rejects invalid floors", () => {
-    expect(saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, floor: 6 } }).success).toBe(false);
+    expect(
+      saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, floor: 6 } }).success,
+    ).toBe(false);
   });
   it("rejects protected field injection", () => {
     for (const fields of [{ status: "published" }, { agent_id: "other" }]) {
-      expect(saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, ...fields } }).success).toBe(false);
+      expect(
+        saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, ...fields } }).success,
+      ).toBe(false);
     }
   });
   it("rejects missing address or public door number", () => {
     expect(saveDraftInput.safeParse({ ...valid, exactAddress: "" }).success).toBe(false);
-    expect(saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, street_label: "Example 12號" } }).success).toBe(false);
+    expect(
+      saveDraftInput.safeParse({
+        ...valid,
+        fields: { ...valid.fields, street_label: "Example 12號" },
+      }).success,
+    ).toBe(false);
   });
 });

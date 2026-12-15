@@ -132,12 +132,20 @@ export function ListingDashboard({ userId }: { userId: string }) {
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
           {row.status !== "published" && (
-            <Button variant="outline" disabled={busy || editor !== undefined} onClick={() => setEditor(row.id)}>
+            <Button
+              variant="outline"
+              disabled={busy || editor !== undefined}
+              onClick={() => setEditor(row.id)}
+            >
               編輯物件
             </Button>
           )}
           <Button
-            disabled={editor !== undefined || busy || (row.status !== "published" && allowance.remaining === 0)}
+            disabled={
+              editor !== undefined ||
+              busy ||
+              (row.status !== "published" && allowance.remaining === 0)
+            }
             onClick={() => void change(row.id, row.status !== "published")}
           >
             {row.status === "published" ? "下架" : "上架"}
