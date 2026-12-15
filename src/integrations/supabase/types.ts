@@ -8,6 +8,47 @@ export type Database = {
   };
   public: {
     Tables: {
+      listing_plans: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      listing_plan_prices: {
+        Row: {
+          id: string;
+          plan_id: string;
+          version: number;
+          price_twd: number;
+          listing_quota: number;
+          duration_days: number;
+          effective_at: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      billing_audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string;
+          plan_id: string;
+          price_id: string | null;
+          action: string;
+          reason: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       member_favorites: {
         Row: { user_id: string; listing_id: string; created_at: string };
         Insert: { user_id: string; listing_id: string; created_at?: string };
@@ -378,6 +419,26 @@ export type Database = {
       };
     };
     Functions: {
+      create_listing_plan: {
+        Args: { _expected: string; _code: string; _name: string; _reason: string };
+        Returns: string;
+      };
+      append_listing_plan_price: {
+        Args: {
+          _expected: string;
+          _plan: string;
+          _price: number;
+          _quota: number;
+          _days: number;
+          _effective: string;
+          _reason: string;
+        };
+        Returns: string;
+      };
+      archive_listing_plan: {
+        Args: { _expected: string; _plan: string; _reason: string };
+        Returns: boolean;
+      };
       current_platform_founder: { Args: Record<string, never>; Returns: boolean };
       manage_platform_admin: {
         Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
