@@ -1,0 +1,3 @@
+# Template only. Do not link or migrate the production project.
+# Copy to config.toml and set an isolated development project identifier before use.
+project_id = "homehub-local"
