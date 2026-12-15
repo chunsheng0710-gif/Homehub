@@ -1,0 +1,30 @@
+name: HOMEHUB database security
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test migrations on disposable PostgreSQL
+        run: |
+          docker run --rm -d --name homehub-test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          trap 'docker rm -f homehub-test >/dev/null 2>&1 || true' EXIT
+          for i in $(seq 1 30); do
+            if docker exec homehub-test pg_isready -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
+          for migration in drizzle/migrations/*.sql; do
+            docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/security.sql

@@ -22,6 +22,13 @@
       "when": 1797222459918,
       "tag": "0002_create_secure_agent_review_system",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797340200000,
+      "tag": "0003_harden_member_authorization",
+      "breakpoints": true
     }
   ]
 }
