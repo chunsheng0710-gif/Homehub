@@ -19,10 +19,20 @@ jobs:
         run: |
           docker run --rm -d --name homehub-test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
           trap 'docker rm -f homehub-test >/dev/null 2>&1 || true' EXIT
-          for i in $(seq 1 30); do
-            if docker exec homehub-test pg_isready -U postgres; then break; fi
+          # The temporary init server listens on Unix sockets only.
+          # TCP readiness proves the final server has started.
+          ready=0
+          for i in $(seq 1 60); do
+            if docker exec homehub-test psql -h 127.0.0.1 -U postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
             sleep 1
           done
+          if [ "$ready" != 1 ]; then
+            docker logs homehub-test
+            exit 1
+          fi
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/storage-bootstrap.sql
           for migration in drizzle/migrations/*.sql; do
