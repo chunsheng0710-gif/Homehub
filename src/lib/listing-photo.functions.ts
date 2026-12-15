@@ -43,9 +43,8 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     assertSessionOwner(data.expectedOwner, context.userId);
     const bytes = new Uint8Array(await data.photo.arrayBuffer());
     if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
-    const { requirePhotoBinding, requirePhotoUploadVerified } = await import(
-      "@/lib/photo-runtime.server"
-    );
+    const { requirePhotoBinding, requirePhotoUploadVerified } =
+      await import("@/lib/photo-runtime.server");
     requirePhotoUploadVerified();
     const { transformVariants } = await import("@/lib/photo-decoder.server");
     const variants = await transformVariants(requirePhotoBinding(), bytes);
@@ -62,7 +61,10 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     await storeVariants(
       {
         put: async (path, contents, format) => {
-          const result = await bucket.upload(path, contents, { contentType: format, upsert: false });
+          const result = await bucket.upload(path, contents, {
+            contentType: format,
+            upsert: false,
+          });
           if (result.error) throw new Error("照片上傳失敗");
         },
         remove: async (names) => {

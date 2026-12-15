@@ -16,12 +16,14 @@ export async function storeVariants(
   try {
     await storage.put(paths[0], main, format);
     await storage.put(paths[1], thumbnail, format);
-    await storage.finish();
   } catch (error) {
     await storage.remove(paths);
     await storage.release();
     throw error;
   }
+  // A lost confirmation response can mean the database already committed.
+  // Never delete files after an ambiguous finish. Reconciliation must inspect durable state.
+  await storage.finish();
 }
 
 export async function removeVariants(

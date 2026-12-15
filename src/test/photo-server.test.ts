@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanWebp, transformVariants } from "@/lib/photo-decoder.server";
 import { removeVariants, storeVariants } from "@/lib/photo-storage.server";
-import { requirePhotoBinding, requirePhotoUploadVerified, withPhotoRuntime } from "@/lib/photo-runtime.server";
+import {
+  requirePhotoBinding,
+  requirePhotoUploadVerified,
+  withPhotoRuntime,
+} from "@/lib/photo-runtime.server";
 
 describe("server photo safety", () => {
   it("rejects malformed WebP", () => {
@@ -64,5 +68,26 @@ describe("photo runtime gate", () => {
       }),
     ]);
     expect(() => requirePhotoBinding()).toThrow();
+  });
+});
+
+describe("ambiguous photo confirmation", () => {
+  it("preserves both objects when the confirmation response is lost", async () => {
+    const put = vi.fn().mockResolvedValue(undefined);
+    const remove = vi.fn();
+    const release = vi.fn();
+    const finish = vi.fn().mockRejectedValue(new Error("connection lost after commit"));
+    await expect(
+      storeVariants(
+        { put, remove, release, finish },
+        ["main", "thumb"],
+        new Uint8Array(1),
+        new Uint8Array(1),
+        "image/jpeg",
+      ),
+    ).rejects.toThrow("connection lost");
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(remove).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
   });
 });
