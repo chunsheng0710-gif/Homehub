@@ -1,4 +1,4 @@
-import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
+import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { formatPrice } from "@/lib/format";
 import type { SearchParams } from "@/lib/search-params";
 import type { TransactionType } from "@/types/listing";
@@ -76,25 +76,19 @@ export function FilterPanel({
           className={selectCls + " placeholder:text-muted-foreground"}
         />
       </div>
-      <fieldset>
-        <legend className={groupTitle}>行政區</legend>
-        <div className="flex flex-wrap gap-2">
-          {[{ id: undefined, name: "全部" }, ...DISTRICTS].map((d) => {
-            const on = search.district === d.id;
-            return (
-              <button
-                key={d.name}
-                type="button"
-                aria-pressed={on}
-                onClick={() => onChange({ district: d.id })}
-                className={`rounded-full border px-3.5 py-2 text-sm font-medium ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-primary"}`}
-              >
-                {d.name}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <div>
+        <label className={groupTitle + " block"}>縣市
+          <select className={selectCls} value={search.city ?? ""} onChange={(e) => onChange({ city: e.target.value || undefined, district: undefined })}>
+            <option value="">全部縣市</option>
+            {["台北市","新北市","基隆市","桃園市","新竹市","新竹縣","苗栗縣","台中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","台南市","高雄市","屏東縣","宜蘭縣","花蓮縣","台東縣","澎湖縣","金門縣","連江縣"].map((city) => <option key={city}>{city}</option>)}
+          </select>
+        </label>
+      </div>
+      <div>
+        <label className={groupTitle + " block"}>行政區
+          <input className={selectCls} value={search.district ?? ""} maxLength={50} placeholder="例如西屯區" onChange={(e) => onChange({ district: e.target.value || undefined })} />
+        </label>
+      </div>
       <fieldset>
         <legend className={groupTitle}>{priceLabel}</legend>
         <div className="grid grid-cols-2 gap-2">

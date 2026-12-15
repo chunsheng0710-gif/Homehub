@@ -1,20 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ShieldCheck, Map, Users, ArrowRight } from "lucide-react";
-import { searchListings } from "@/lib/listings";
+import { searchPublicListings } from "@/lib/public-listings";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import { ListingGrid } from "@/components/listings/ListingGrid";
+import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
 const featuredSale = queryOptions({
-  queryKey: ["listings", "featured", "sale"],
-  queryFn: () => searchListings({ transactionType: "sale", featuredOnly: true, limit: 3 }),
+  queryKey: ["public-listings", "featured", "sale"],
+  queryFn: () => searchPublicListings({}, "sale", 3),
 });
 const featuredRent = queryOptions({
   queryKey: ["listings", "featured", "rent"],
-  queryFn: () => searchListings({ transactionType: "rent", featuredOnly: true, limit: 3 }),
+  queryFn: () => searchPublicListings({}, "rent", 3),
 });
 
 export const Route = createFileRoute("/")({
@@ -73,7 +73,7 @@ function Index() {
       <section className="mx-auto max-w-6xl px-5 py-12">
         <SectionHeading
           eyebrow="FOR SALE"
-          title="精選出售物件"
+          title="最新出售物件"
           action={
             <Link
               to="/buy"
@@ -84,12 +84,12 @@ function Index() {
             </Link>
           }
         />
-        <ListingGrid listings={sale} />
+        <PublicListingGrid listings={sale.listings} />
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
         <SectionHeading
           eyebrow="FOR RENT"
-          title="精選出租物件"
+          title="最新出租物件"
           action={
             <Link
               to="/rent"
@@ -100,7 +100,7 @@ function Index() {
             </Link>
           }
         />
-        <ListingGrid listings={rent} />
+        <PublicListingGrid listings={rent.listings} />
       </section>
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">

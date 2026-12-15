@@ -1,6 +1,6 @@
 // URL search params for /buy and /rent. Unknown or invalid values are dropped,
 // so a shared or hand-edited link never breaks the page.
-import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
+import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import type {
   DistrictId,
   ListingFilters,
@@ -10,6 +10,8 @@ import type {
 } from "@/types/listing";
 
 export interface SearchParams {
+  city?: string | undefined;
+  page?: number | undefined;
   district?: string | undefined;
   type?: string | undefined;
   minPrice?: number | undefined;
@@ -34,16 +36,23 @@ function str(v: unknown): string | undefined {
 export function validateSearchParams(raw: Record<string, unknown>): SearchParams {
   const out: SearchParams = {};
   const district = str(raw["district"]);
-  if (district && DISTRICTS.some((d) => d.id === district)) out.district = district;
+  const location = /^[\p{L}\p{N} -]{1,50}$/u;
+  const city = str(raw["city"]);
+  if (city && location.test(city)) out.city = city;
+  if (district && location.test(district)) out.district = district;
+  const page = num(raw["page"]);
+  if (page !== undefined && Number.isInteger(page) && page >= 1 && page <= 10000)
+    out.page = page;
   const type = str(raw["type"]);
-  if (type && type in PROPERTY_TYPE_NAMES) out.type = type;
+  if (type && Object.hasOwn(PROPERTY_TYPE_NAMES, type)) out.type = type;
   const sort = str(raw["sort"]);
   if (sort && (SORTS as string[]).includes(sort)) out.sort = sort;
   const q = str(raw["q"]);
   if (q) out.q = q.slice(0, 50);
   for (const k of ["minPrice", "maxPrice", "minArea", "maxArea", "beds"] as const) {
     const n = num(raw[k]);
-    if (n !== undefined) out[k] = n;
+    if (n !== undefined && n <= (k === "beds" ? 100 : k.includes("Area") ? 100000 : 100000000000))
+      out[k] = k === "beds" || k.includes("Price") ? Math.trunc(n) : n;
   }
   return out;
 }
@@ -66,6 +75,6 @@ export function toFilters(s: SearchParams, transactionType: TransactionType): Li
 /** Number of active filters, excluding sort. */
 export function activeFilterCount(s: SearchParams): number {
   return (
-    ["district", "type", "minPrice", "maxPrice", "minArea", "maxArea", "beds", "q"] as const
+    ["city", "district", "type", "minPrice", "maxPrice", "minArea", "maxArea", "beds", "q"] as const
   ).filter((k) => s[k] !== undefined).length;
 }

@@ -7,10 +7,11 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { ListingGrid } from "@/components/listings/ListingGrid";
+import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
+import type { PublicListing } from "@/lib/public-listings";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilterCount, type SearchParams } from "@/lib/search-params";
-import type { Listing, TransactionType } from "@/types/listing";
+import type { TransactionType } from "@/types/listing";
 
 const SORT_LABELS = (mode: TransactionType) => ({
   latest: "最新刊登",
@@ -23,12 +24,14 @@ interface Props {
   mode: TransactionType;
   title: string;
   search: SearchParams;
-  listings: Listing[];
+  listings: PublicListing[];
+  total: number;
+  page: number;
   onChange: (patch: Partial<SearchParams>) => void;
   onClear: () => void;
 }
 
-export function SearchPage({ mode, title, search, listings, onChange, onClear }: Props) {
+export function SearchPage({ mode, title, search, listings, total, page, onChange, onClear }: Props) {
   const [open, setOpen] = useState(false);
   const count = activeFilterCount(search);
   const sorts = SORT_LABELS(mode);
@@ -71,7 +74,7 @@ export function SearchPage({ mode, title, search, listings, onChange, onClear }:
               )}
             </button>
             <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" aria-live="polite">
-              共 <span className="font-bold text-primary">{listings.length}</span> 筆範例物件
+              共 <span className="font-bold text-primary">{total}</span> 筆公開物件
             </p>
             <label htmlFor="sort" className="sr-only">
               排序
@@ -103,7 +106,7 @@ export function SearchPage({ mode, title, search, listings, onChange, onClear }:
 
           {listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
-              <ListingGrid listings={listings} />
+              <PublicListingGrid listings={listings} />
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center">
@@ -121,6 +124,11 @@ export function SearchPage({ mode, title, search, listings, onChange, onClear }:
               </button>
             </div>
           )}
+          <nav aria-label="搜尋分頁" className="mt-6 flex items-center justify-between gap-2">
+            <button type="button" disabled={page <= 1} onClick={() => onChange({ page: page - 1 })} className="rounded-lg border px-4 py-3 disabled:opacity-40">上一頁</button>
+            <span className="text-sm">第 {page} 頁</span>
+            <button type="button" disabled={page >= 10000 || page * 20 >= total} onClick={() => onChange({ page: page + 1 })} className="rounded-lg border px-4 py-3 disabled:opacity-40">下一頁</button>
+          </nav>
         </div>
       </div>
 
@@ -146,7 +154,7 @@ export function SearchPage({ mode, title, search, listings, onChange, onClear }:
               onClick={() => setOpen(false)}
               className="h-12 flex-[2] rounded-full bg-primary text-sm font-semibold text-primary-foreground"
             >
-              顯示 {listings.length} 筆結果
+              顯示 {total} 筆結果
             </button>
           </div>
         </SheetContent>
