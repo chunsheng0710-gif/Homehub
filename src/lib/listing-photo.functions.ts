@@ -60,3 +60,22 @@ export const reorderPhotos = createServerFn({ method: "POST" })
     if (result.error) throw new Error("照片排序失敗");
     return { ownerId: context.userId };
   });
+
+export const deletePhoto = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => identity.extend({ photoId: z.string().uuid() }).parse(input))
+  .handler(async ({ context, data }) => {
+    assertSessionOwner(data.expectedOwner, context.userId);
+    const allowed = await context.supabase.rpc("can_manage_listing_photos", { _listing: data.listingId });
+    if (allowed.error || !allowed.data) throw new Error("無權刪除照片");
+    const listing = await context.supabase.from("property_listings").select("status").eq("id", data.listingId).eq("agent_id", context.userId).single();
+    if (listing.error || !["draft", "unlisted"].includes(listing.data.status)) throw new Error("請先下架物件");
+    const photo = await context.supabase.from("listing_photos").select("*").eq("listing_id", data.listingId).eq("id", data.photoId).single();
+    if (photo.error || !photo.data.ready) throw new Error("照片不存在或處理中");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const removed = await supabaseAdmin.storage.from("listing-photos").remove([photo.data.object_path]);
+    if (removed.error) throw new Error("照片刪除失敗");
+    const deleted = await supabaseAdmin.from("listing_photos").delete().eq("id", photo.data.id).eq("listing_id", data.listingId);
+    if (deleted.error) throw new Error("照片紀錄清理失敗");
+    return { ownerId: context.userId };
+  });

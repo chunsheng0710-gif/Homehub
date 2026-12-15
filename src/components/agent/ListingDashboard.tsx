@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ListingPhotos } from "@/components/agent/ListingPhotos";
 import { ListingEditor } from "@/components/agent/ListingEditor";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { changeListingPublication, getListingDashboard } from "@/lib/listing-management.functions";
@@ -14,6 +15,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [photoListing, setPhotoListing] = useState<string | null>(null);
   const [editor, setEditor] = useState<string | null | undefined>(undefined);
   const client = useQueryClient();
   const key = privateQueryKey("listing-dashboard", userId);
@@ -72,6 +74,12 @@ export function ListingDashboard({ userId }: { userId: string }) {
         />
       ) : (
         <Button onClick={() => setEditor(null)}>新增物件</Button>
+      )}
+      {photoListing && (
+        <div>
+          <Button onClick={() => setPhotoListing(null)}>關閉照片管理</Button>
+          <ListingPhotos key={photoListing} userId={userId} listingId={photoListing} />
+        </div>
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -132,6 +140,9 @@ export function ListingDashboard({ userId }: { userId: string }) {
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
           {row.status !== "published" && (
+            <Button variant="outline" onClick={() => setPhotoListing(row.id)}>管理照片</Button>
+          )}
+          {row.status !== "published" && (
             <Button
               variant="outline"
               disabled={busy || editor !== undefined}
@@ -142,6 +153,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
           )}
           <Button
             disabled={
+              photoListing !== null ||
               editor !== undefined ||
               busy ||
               (row.status !== "published" && allowance.remaining === 0)
