@@ -1,3 +1,4 @@
+import type { QuotaPreview } from "@/lib/subscriptions";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { founderOwner, requireFounderSession } from "@/lib/founder";
@@ -40,7 +41,8 @@ export const getFounderSubscriptions = createServerFn({ method: "POST" })
           _subscription: row.id,
         });
         if (result.error) throw new Error("額度試算失敗");
-        return { agentId: row.agent_id, ...verifyPreview(result.data, context.userId, row.id) };
+        const preview: QuotaPreview = verifyPreview(result.data, context.userId, row.id);
+        return { agentId: row.agent_id, ...preview };
       }),
     );
     const check = await context.supabase.rpc("current_platform_founder");

@@ -53,9 +53,9 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
   const plans =
     canDisplayPublicData(catalog) && catalog.data?.ownerId === userId ? catalog.data : null;
   const startMs = new Date(starts).getTime();
-  const versions = (plans?.prices ?? []).filter(
+  const versions = plans ? plans.prices.filter(
     (price) =>
-      plans?.plans.some((plan) => plan.id === price.plan_id && plan.status === "draft") &&
+      plans.plans.some((plan) => plan.id === price.plan_id && plan.status === "draft") &&
       Date.parse(price.effective_at) <= startMs &&
       !plans.prices.some(
         (other) =>
@@ -63,7 +63,7 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
           Date.parse(other.effective_at) <= startMs &&
           Date.parse(other.effective_at) > Date.parse(price.effective_at),
       ),
-  );
+  ) : [];
   const selected = versions.find((price) => price.id === priceId);
   const cancel = data?.subscriptions.find(
     (row) => row.subscriptionId === cancelId && row.status === "draft",
