@@ -195,9 +195,7 @@ function FounderPanel({ userId }: { userId: string }) {
             {data.audit.length === 0 && <p>尚無異動紀錄</p>}
             {data.audit.map((row) => (
               <div key={row.id} className="space-y-1 break-words rounded-lg border p-3 text-sm">
-                <p className="font-medium">
-                  {auditLabels[row.action]}
-                </p>
+                <p className="font-medium">{auditLabels[row.action]}</p>
                 <p className="break-all">操作者：{row.actor_id}</p>
                 <p className="break-all">目標：{row.target_id}</p>
                 <p>原因：{row.reason}</p>
