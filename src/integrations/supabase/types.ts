@@ -8,6 +8,33 @@ export type Database = {
   };
   public: {
     Tables: {
+      agent_subscriptions: {
+        Row: {
+          id: string;
+          agent_id: string;
+          price_id: string;
+          starts_at: string;
+          ends_at: string;
+          status: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      subscription_draft_audit: {
+        Row: {
+          id: string;
+          subscription_id: string;
+          actor_id: string;
+          action: string;
+          reason: string;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       listing_plans: {
         Row: {
           id: string;
@@ -419,6 +446,24 @@ export type Database = {
       };
     };
     Functions: {
+      create_agent_subscription_draft: {
+        Args: {
+          _expected: string;
+          _agent: string;
+          _price: string;
+          _starts: string;
+          _reason: string;
+        };
+        Returns: string;
+      };
+      cancel_agent_subscription_draft: {
+        Args: { _expected: string; _subscription: string; _reason: string };
+        Returns: boolean;
+      };
+      preview_agent_subscription_quota: {
+        Args: { _expected: string; _subscription: string };
+        Returns: Json;
+      };
       create_listing_plan: {
         Args: { _expected: string; _code: string; _name: string; _reason: string };
         Returns: string;
