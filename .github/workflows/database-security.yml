@@ -24,9 +24,10 @@ jobs:
             sleep 1
           done
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
-          for migration in drizzle/migrations/*.sql; do
+          for migration in drizzle/migrations/000[0-4]_*.sql; do
             docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < "$migration"
           done
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/security.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listings.sql
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < drizzle/migrations/0005_atomic_listing_drafts.sql

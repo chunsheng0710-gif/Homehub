@@ -296,6 +296,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      save_listing_draft: {
+        Args: { _listing_id: string | null; _fields: Json; _exact_address: string };
+        Returns: string;
+      };
       set_listing_publication: {
         Args: { _listing_id: string; _publish: boolean };
         Returns: Database["public"]["Tables"]["property_listings"]["Row"];
