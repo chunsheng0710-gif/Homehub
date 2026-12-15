@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797135007393,
+      "tag": "0000_create_member_auth_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797222423396,
+      "tag": "0001_add_agent_application_revision_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797222459918,
+      "tag": "0002_create_secure_agent_review_system",
+      "breakpoints": true
+    }
+  ]
+}
