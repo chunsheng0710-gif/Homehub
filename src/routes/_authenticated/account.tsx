@@ -1,9 +1,8 @@
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Briefcase,
   CalendarDays,
-  CheckCircle2,
   LoaderCircle,
   LogOut,
   Mail,
@@ -14,7 +13,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { applyForAgent, getMyAccount } from "@/lib/account.functions";
+import { getMyAccount } from "@/lib/account.functions";
+import { AgentQualification } from "@/components/agent/AgentQualification";
+import { AdminReview } from "@/components/agent/AdminReview";
 
 const accountQueryOptions = queryOptions({
   queryKey: ["my-account"],
@@ -38,32 +39,11 @@ export const Route = createFileRoute("/_authenticated/account")({
 });
 
 const roleNames = { consumer: "一般會員", agent: "房仲會員", admin: "管理員" } as const;
-const applicationNames = {
-  pending: "審核中",
-  approved: "已核准",
-  rejected: "未核准",
-  needs_revision: "待補件",
-} as const;
 
 function AccountPage() {
   const { data } = useSuspenseQuery(accountQueryOptions);
-  const queryClient = useQueryClient();
   const { signOut } = useAuth();
-  const [applying, setApplying] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-
-  async function handleApply() {
-    setApplying(true);
-    try {
-      await applyForAgent({ data: {} });
-      await queryClient.invalidateQueries({ queryKey: ["my-account"] });
-      toast.success("房仲申請已送出，目前為審核中");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "申請未送出，請稍後再試");
-    } finally {
-      setApplying(false);
-    }
-  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -148,31 +128,11 @@ function AccountPage() {
             </p>
           </div>
         </div>
-        {data.agentApplication ? (
-          <div className="mt-5 flex items-start gap-3 rounded-xl bg-secondary p-4" role="status">
-            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-sky-deep" />
-            <div>
-              <p className="font-semibold text-primary">
-                申請狀態：{applicationNames[data.agentApplication.status]}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                送出日期：
-                {new Intl.DateTimeFormat("zh-TW", { dateStyle: "long" }).format(
-                  new Date(data.agentApplication.created_at),
-                )}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <Button
-            className="mt-5 h-12 w-full rounded-full sm:w-auto sm:px-8"
-            onClick={() => void handleApply()}
-            disabled={applying || data.profile.status !== "active"}
-          >
-            {applying && <LoaderCircle className="animate-spin" />} 送出房仲申請
-          </Button>
-        )}
+        {data.profile.status === "active" && <AgentQualification userId={data.profile.id} />}
       </div>
+      {data.profile.status === "active" && data.roles.includes("admin") && (
+        <AdminReview userId={data.profile.id} />
+      )}
     </section>
   );
 }
