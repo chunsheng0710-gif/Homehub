@@ -106,6 +106,7 @@ function FounderPanel({ userId }: { userId: string }) {
             <label className="block text-sm">
               操作
               <select
+                aria-label="操作"
                 className="mt-1 h-11 w-full rounded-lg border bg-background px-3"
                 value={grant ? "grant" : "revoke"}
                 onChange={(event) => {
