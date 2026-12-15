@@ -19,7 +19,13 @@ describe("server photo safety", () => {
     const release = vi.fn().mockResolvedValue(undefined);
     const finish = vi.fn();
     await expect(
-      storeVariants({ put, remove, release, finish }, ["main", "thumb"], new Uint8Array(1), new Uint8Array(1), "image/jpeg"),
+      storeVariants(
+        { put, remove, release, finish },
+        ["main", "thumb"],
+        new Uint8Array(1),
+        new Uint8Array(1),
+        "image/jpeg",
+      ),
     ).rejects.toThrow("write");
     expect(remove).toHaveBeenCalledWith(["main", "thumb"]);
     expect(release).toHaveBeenCalledOnce();
@@ -29,7 +35,10 @@ describe("server photo safety", () => {
   it("retains pending reservation when storage cleanup fails", async () => {
     const release = vi.fn();
     await expect(
-      removeVariants({ remove: vi.fn().mockRejectedValue(new Error("storage")), release }, ["main", "thumb"]),
+      removeVariants({ remove: vi.fn().mockRejectedValue(new Error("storage")), release }, [
+        "main",
+        "thumb",
+      ]),
     ).rejects.toThrow("storage");
     expect(release).not.toHaveBeenCalled();
   });

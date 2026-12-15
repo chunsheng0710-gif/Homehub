@@ -6,7 +6,9 @@ INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','50000000-0000-0000-0000-000000000001',true);
 DO $test$ BEGIN
- FOR n IN 1..30 LOOP PERFORM public.reserve_listing_photo('51000000-0000-0000-0000-000000000001'); END LOOP;
+ FOR n IN 1..30 LOOP PERFORM public.reserve_listing_photo_format('51000000-0000-0000-0000-000000000001',CASE WHEN n%2=0 THEN 'image/webp' ELSE 'image/jpeg' END); END LOOP;
+ IF (SELECT count(*) FROM public.listing_photos WHERE mime_type='image/webp' AND object_path LIKE '%.webp' AND thumbnail_path LIKE '%.webp')<>15 THEN RAISE EXCEPTION 'format paths wrong'; END IF;
+ BEGIN PERFORM public.reserve_listing_photo_format('51000000-0000-0000-0000-000000000001','image/svg+xml'); RAISE EXCEPTION 'invalid format allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN PERFORM public.reserve_listing_photo('51000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'quota bypass'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN UPDATE public.listing_photos SET ready=true; RAISE EXCEPTION 'ready bypass'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN INSERT INTO storage.objects(bucket_id,name) VALUES('listing-photos','forged.jpg'); RAISE EXCEPTION 'direct upload allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;

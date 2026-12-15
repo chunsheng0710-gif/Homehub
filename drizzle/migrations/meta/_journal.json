@@ -71,6 +71,13 @@
       "when": 1797347000000,
       "tag": "0009_photo_variants",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797348000000,
+      "tag": "0010_photo_formats",
+      "breakpoints": true
     }
   ]
 }

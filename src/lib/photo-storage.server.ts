@@ -24,7 +24,10 @@ export async function storeVariants(
   }
 }
 
-export async function removeVariants(storage: Pick<VariantStorage, "remove" | "release">, paths: string[]) {
+export async function removeVariants(
+  storage: Pick<VariantStorage, "remove" | "release">,
+  paths: string[],
+) {
   await storage.remove(paths);
   await storage.release();
 }
