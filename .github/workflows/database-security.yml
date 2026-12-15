@@ -35,3 +35,4 @@ jobs:
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-photos.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/photo-recovery.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/member-workspace.sql
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/platform-founder.sql

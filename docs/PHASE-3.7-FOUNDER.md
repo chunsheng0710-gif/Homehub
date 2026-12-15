@@ -1,0 +1,5 @@
+# Phase 3.7 founder authority
+
+Phase 3.6 stable baseline: e1ba111c879fa84d668a8f551eac4775d879fc2f; website CI #60 and database CI #55 successful (92 Vitest, 8 browser groups, 25 SQL notices).
+
+Founder is a separate singleton authorization, not a self-assigned signup role. Migration leaves it empty. Only a separately authorized database owner may provision the verified Auth UUID in a later controlled environment. No real UUID, email, password, or bootstrap credentials in source. No public bootstrap RPC. Before production require MFA/step-up authentication, recovery and ownership transfer procedures, secure database access, and explicit approval. Founder does not automatically bypass member privacy or photo safety. Ordinary admin roles remain unchanged. Grant/revoke changes require a reason and append an audit record; no client audit write/delete. Founder overview is counts and last 50 administrative audit records. No billing, pricing activation, or payment processing. No deployment or production changes.

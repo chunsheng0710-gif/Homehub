@@ -1,0 +1,47 @@
+BEGIN;
+INSERT INTO auth.users(id,email) VALUES
+('80000000-0000-4000-8000-000000000001','founder@example.test'),
+('80000000-0000-4000-8000-000000000002','admin@example.test'),
+('80000000-0000-4000-8000-000000000003','member@example.test');
+INSERT INTO public.user_roles(user_id,role) VALUES('80000000-0000-4000-8000-000000000002','admin');
+DO $test$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.platform_founder) THEN RAISE EXCEPTION 'Unexpected automatic founder'; END IF;
+END $test$;
+INSERT INTO public.platform_founder(user_id) VALUES('80000000-0000-4000-8000-000000000001');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000002',true);
+DO $test$ BEGIN
+ IF public.current_platform_founder() THEN RAISE EXCEPTION 'Admin became founder'; END IF;
+ BEGIN PERFORM public.manage_platform_admin(auth.uid(),'80000000-0000-4000-8000-000000000003',true,'test'); RAISE EXCEPTION 'Admin escalation'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'Admin overview leak'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN INSERT INTO public.platform_founder(user_id) VALUES(auth.uid()); RAISE EXCEPTION 'Direct founder assignment'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: ordinary admin cannot obtain founder authority';
+END $test$;
+SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
+DO $test$ DECLARE target uuid:='80000000-0000-4000-8000-000000000003'; summary jsonb; BEGIN
+ IF NOT public.current_platform_founder() THEN RAISE EXCEPTION 'Founder not recognized'; END IF;
+ IF NOT public.manage_platform_admin(auth.uid(),target,true,'synthetic grant') THEN RAISE EXCEPTION 'Grant failed'; END IF;
+ IF public.manage_platform_admin(auth.uid(),target,true,'duplicate') THEN RAISE EXCEPTION 'Duplicate grant'; END IF;
+ IF NOT public.manage_platform_admin(auth.uid(),target,false,'synthetic revoke') THEN RAISE EXCEPTION 'Revoke failed'; END IF;
+ summary:=public.platform_founder_overview(auth.uid());
+ IF jsonb_array_length(summary->'audit')<>2 THEN RAISE EXCEPTION 'Missing audit'; END IF;
+ BEGIN PERFORM public.manage_platform_admin(target,target,true,'forged'); RAISE EXCEPTION 'Forged actor'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.manage_platform_admin(auth.uid(),auth.uid(),false,'self'); RAISE EXCEPTION 'Self change'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN DELETE FROM public.platform_admin_audit; RAISE EXCEPTION 'Audit deletion'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: founder grant/revoke, audit, identity binding and self protection';
+END $test$;
+RESET ROLE;
+UPDATE public.profiles SET status='suspended' WHERE id='80000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+DO $test$ BEGIN
+ IF public.current_platform_founder() THEN RAISE EXCEPTION 'Suspended founder active'; END IF;
+ BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'Suspended overview'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: suspended founder denied';
+END $test$;
+RESET ROLE;
+SET LOCAL ROLE anon;
+DO $test$ BEGIN
+ BEGIN PERFORM public.current_platform_founder(); RAISE EXCEPTION 'Anonymous founder access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: anonymous founder denied';
+END $test$;
+ROLLBACK;
