@@ -40,7 +40,11 @@ function Page() {
       total={data.total}
       page={data.page}
       onChange={(patch) =>
-        navigate({ search: (prev) => ({ ...prev, page: 1, ...patch }), replace: true, resetScroll: false })
+        navigate({
+          search: (prev) => ({ ...prev, page: 1, ...patch }),
+          replace: true,
+          resetScroll: false,
+        })
       }
       onClear={() => navigate({ search: {}, replace: true, resetScroll: false })}
     />

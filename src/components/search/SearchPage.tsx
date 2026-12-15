@@ -31,7 +31,16 @@ interface Props {
   onClear: () => void;
 }
 
-export function SearchPage({ mode, title, search, listings, total, page, onChange, onClear }: Props) {
+export function SearchPage({
+  mode,
+  title,
+  search,
+  listings,
+  total,
+  page,
+  onChange,
+  onClear,
+}: Props) {
   const [open, setOpen] = useState(false);
   const count = activeFilterCount(search);
   const sorts = SORT_LABELS(mode);
@@ -125,9 +134,23 @@ export function SearchPage({ mode, title, search, listings, total, page, onChang
             </div>
           )}
           <nav aria-label="搜尋分頁" className="mt-6 flex items-center justify-between gap-2">
-            <button type="button" disabled={page <= 1} onClick={() => onChange({ page: page - 1 })} className="rounded-lg border px-4 py-3 disabled:opacity-40">上一頁</button>
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => onChange({ page: page - 1 })}
+              className="rounded-lg border px-4 py-3 disabled:opacity-40"
+            >
+              上一頁
+            </button>
             <span className="text-sm">第 {page} 頁</span>
-            <button type="button" disabled={page >= 10000 || page * 20 >= total} onClick={() => onChange({ page: page + 1 })} className="rounded-lg border px-4 py-3 disabled:opacity-40">下一頁</button>
+            <button
+              type="button"
+              disabled={page >= 10000 || page * 20 >= total}
+              onClick={() => onChange({ page: page + 1 })}
+              className="rounded-lg border px-4 py-3 disabled:opacity-40"
+            >
+              下一頁
+            </button>
           </nav>
         </div>
       </div>

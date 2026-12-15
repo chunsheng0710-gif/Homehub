@@ -77,16 +77,53 @@ export function FilterPanel({
         />
       </div>
       <div>
-        <label className={groupTitle + " block"}>縣市
-          <select className={selectCls} value={search.city ?? ""} onChange={(e) => onChange({ city: e.target.value || undefined, district: undefined })}>
+        <label className={groupTitle + " block"}>
+          縣市
+          <select
+            className={selectCls}
+            value={search.city ?? ""}
+            onChange={(e) => onChange({ city: e.target.value || undefined, district: undefined })}
+          >
             <option value="">全部縣市</option>
-            {["台北市","新北市","基隆市","桃園市","新竹市","新竹縣","苗栗縣","台中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","台南市","高雄市","屏東縣","宜蘭縣","花蓮縣","台東縣","澎湖縣","金門縣","連江縣"].map((city) => <option key={city}>{city}</option>)}
+            {[
+              "台北市",
+              "新北市",
+              "基隆市",
+              "桃園市",
+              "新竹市",
+              "新竹縣",
+              "苗栗縣",
+              "台中市",
+              "彰化縣",
+              "南投縣",
+              "雲林縣",
+              "嘉義市",
+              "嘉義縣",
+              "台南市",
+              "高雄市",
+              "屏東縣",
+              "宜蘭縣",
+              "花蓮縣",
+              "台東縣",
+              "澎湖縣",
+              "金門縣",
+              "連江縣",
+            ].map((city) => (
+              <option key={city}>{city}</option>
+            ))}
           </select>
         </label>
       </div>
       <div>
-        <label className={groupTitle + " block"}>行政區
-          <input className={selectCls} value={search.district ?? ""} maxLength={50} placeholder="例如西屯區" onChange={(e) => onChange({ district: e.target.value || undefined })} />
+        <label className={groupTitle + " block"}>
+          行政區
+          <input
+            className={selectCls}
+            value={search.district ?? ""}
+            maxLength={50}
+            placeholder="例如西屯區"
+            onChange={(e) => onChange({ district: e.target.value || undefined })}
+          />
         </label>
       </div>
       <fieldset>

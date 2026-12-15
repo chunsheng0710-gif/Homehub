@@ -41,8 +41,7 @@ export function validateSearchParams(raw: Record<string, unknown>): SearchParams
   if (city && location.test(city)) out.city = city;
   if (district && location.test(district)) out.district = district;
   const page = num(raw["page"]);
-  if (page !== undefined && Number.isInteger(page) && page >= 1 && page <= 10000)
-    out.page = page;
+  if (page !== undefined && Number.isInteger(page) && page >= 1 && page <= 10000) out.page = page;
   const type = str(raw["type"]);
   if (type && Object.hasOwn(PROPERTY_TYPE_NAMES, type)) out.type = type;
   const sort = str(raw["sort"]);
