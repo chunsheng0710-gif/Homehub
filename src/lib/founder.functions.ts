@@ -1,11 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import {
-  adminChange,
-  founderOwner,
-  founderOverview,
-  requireFounderSession,
-} from "@/lib/founder";
+import { adminChange, founderOwner, founderOverview, requireFounderSession } from "@/lib/founder";
 
 export const getFounderAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
