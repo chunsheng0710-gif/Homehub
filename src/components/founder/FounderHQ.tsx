@@ -7,6 +7,7 @@ import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
 
 const BillingHQ = lazy(() => import("./BillingHQ"));
+const SubscriptionHQ = lazy(() => import("./SubscriptionHQ"));
 
 export function FounderHQ({ userId }: { userId: string }) {
   const access = useQuery({
@@ -25,6 +26,7 @@ export function FounderHQ({ userId }: { userId: string }) {
 function FounderPanel({ userId }: { userId: string }) {
   const client = useQueryClient();
   const [showBilling, setShowBilling] = useState(false);
+  const [showSubscriptions, setShowSubscriptions] = useState(false);
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const [grant, setGrant] = useState(true);
@@ -152,6 +154,14 @@ function FounderPanel({ userId }: { userId: string }) {
           {showBilling && (
             <Suspense fallback={<p role="status">載入收費管理…</p>}>
               <BillingHQ key={userId} userId={userId} />
+            </Suspense>
+          )}
+          <Button variant="outline" onClick={() => setShowSubscriptions((value) => !value)}>
+            {showSubscriptions ? "收起房仲訂閱管理" : "開啟房仲訂閱管理"}
+          </Button>
+          {showSubscriptions && (
+            <Suspense fallback={<p role="status">載入訂閱管理…</p>}>
+              <SubscriptionHQ key={userId} userId={userId} />
             </Suspense>
           )}
           <section className="space-y-2">

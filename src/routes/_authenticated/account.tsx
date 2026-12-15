@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { getMyAccount } from "@/lib/account.functions";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
+import { OwnSubscriptions } from "@/components/agent/OwnSubscriptions";
 import { AgentQualification } from "@/components/agent/AgentQualification";
 import { AdminReview } from "@/components/agent/AdminReview";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
@@ -132,6 +133,9 @@ function AccountContent({ userId }: { userId: string }) {
 
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
+      {data.profile.status === "active" && data.roles.includes("agent") && (
+        <OwnSubscriptions key={userId} userId={userId} />
+      )}
 
       <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
         <div className="flex items-start gap-3">
