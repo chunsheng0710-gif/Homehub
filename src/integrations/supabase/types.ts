@@ -199,6 +199,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      resubmit_agent_application: {
+        Args: {
+          _brokerage_name: string;
+          _branch_name: string;
+          _brokerage_license_number: string;
+          _credential_type: string;
+          _credential_number: string;
+          _contact_email: string;
+          _contact_phone: string;
+        };
+        Returns: Database["public"]["Tables"]["agent_applications"]["Row"];
+      };
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"];
