@@ -29,3 +29,4 @@ jobs:
           done
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/security.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listings.sql
