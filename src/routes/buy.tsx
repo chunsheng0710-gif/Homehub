@@ -1,19 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { searchPublicListings } from "@/lib/public-listings";
+import { useQuery } from "@tanstack/react-query";
+import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { validateSearchParams, type SearchParams } from "@/lib/search-params";
 import { SearchPage } from "@/components/search/SearchPage";
 
-const listQuery = (s: SearchParams) =>
-  queryOptions({
-    queryKey: ["public-listings", "sale", s],
-    queryFn: () => searchPublicListings(s, "sale"),
-  });
+const listQuery = (s: SearchParams) => publicSearchQuery(s, "sale");
 
 export const Route = createFileRoute("/buy")({
   validateSearch: (raw: Record<string, unknown>): SearchParams => validateSearchParams(raw),
-  loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(listQuery(deps)),
   head: () => ({
     meta: [
       { title: "買屋搜尋｜HOMEHUB 房域" },
@@ -30,15 +24,19 @@ export const Route = createFileRoute("/buy")({
 function Page() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data } = useSuspenseQuery(listQuery(search));
+  const query = useQuery(listQuery(search));
+  const data = canDisplayPublicData(query) ? query.data : undefined;
   return (
     <SearchPage
       mode="sale"
       title="買屋"
       search={search}
-      listings={data.listings}
-      total={data.total}
-      page={data.page}
+      listings={data?.listings ?? []}
+      total={data?.total ?? 0}
+      page={data?.page ?? search.page ?? 1}
+      loading={!data && !query.isError}
+      failed={query.isError}
+      onRetry={() => void query.refetch()}
       onChange={(patch) =>
         navigate({
           search: (prev) => ({ ...prev, page: 1, ...patch }),

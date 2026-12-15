@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ListingPhotos } from "@/components/agent/ListingPhotos";
 import { ListingEditor } from "@/components/agent/ListingEditor";
+import { invalidatePublicListings } from "@/lib/public-cache";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { changeListingPublication, getListingDashboard } from "@/lib/listing-management.functions";
 
@@ -54,8 +55,12 @@ export function ListingDashboard({ userId }: { userId: string }) {
     } catch {
       toast.error("操作失敗，請確認資格、地址及剩餘額度");
     } finally {
-      await client.invalidateQueries({ queryKey: key });
-      setBusy(false);
+      try {
+        await invalidatePublicListings(client);
+        await client.invalidateQueries({ queryKey: key });
+      } finally {
+        setBusy(false);
+      }
     }
   }
 

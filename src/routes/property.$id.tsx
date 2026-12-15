@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-rout
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Home } from "lucide-react";
 import { getPublicListing, type PublicListing } from "@/lib/public-listings";
+import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
@@ -28,21 +29,12 @@ export const Route = createFileRoute("/property/$id")({
 
 function Page() {
   const { id } = Route.useParams();
-  const { data, isFetching, isError, refetch } = useQuery({
-    queryKey: ["public-detail", id],
-    queryFn: () => getPublicListing(id),
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
-    refetchInterval: 30000,
-    retry: false,
-  });
-  // Never render stale data during a visibility check or after a failed refresh.
-  if (isFetching) return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
-  if (isError) return <Retry onRetry={() => void refetch()} />;
-  if (!data) return <Missing />;
-  return <PublicDetail listing={data} />;
+  const query = useQuery(publicDetailQuery(id));
+  if (query.isError) return <Retry onRetry={() => void query.refetch()} />;
+  if (!canDisplayPublicData(query))
+    return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
+  if (!query.data) return <Missing />;
+  return <PublicDetail listing={query.data} />;
 }
 
 function PublicDetail({ listing: l }: { listing: PublicListing }) {

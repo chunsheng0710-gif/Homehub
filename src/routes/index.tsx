@@ -1,21 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ShieldCheck, Map, Users, ArrowRight } from "lucide-react";
-import { searchPublicListings } from "@/lib/public-listings";
+import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
-const featuredSale = queryOptions({
-  queryKey: ["public-listings", "featured", "sale"],
-  queryFn: () => searchPublicListings({}, "sale", 3),
-});
-const featuredRent = queryOptions({
-  queryKey: ["listings", "featured", "rent"],
-  queryFn: () => searchPublicListings({}, "rent", 3),
-});
+const featuredSale = publicSearchQuery({}, "sale", 3);
+const featuredRent = publicSearchQuery({}, "rent", 3);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -34,12 +28,6 @@ export const Route = createFileRoute("/")({
       { name: "twitter:image", content: HERO_IMAGE },
     ],
   }),
-  loader: async ({ context }) => {
-    await Promise.all([
-      context.queryClient.ensureQueryData(featuredSale),
-      context.queryClient.ensureQueryData(featuredRent),
-    ]);
-  },
   component: Index,
 });
 
@@ -50,8 +38,8 @@ const VALUES = [
 ];
 
 function Index() {
-  const { data: sale } = useSuspenseQuery(featuredSale);
-  const { data: rent } = useSuspenseQuery(featuredRent);
+  const sale = useQuery(featuredSale);
+  const rent = useQuery(featuredRent);
   return (
     <>
       <HeroSearch />
@@ -84,7 +72,13 @@ function Index() {
             </Link>
           }
         />
-        <PublicListingGrid listings={sale.listings} />
+        {canDisplayPublicData(sale) && sale.data ? (
+          <PublicListingGrid listings={sale.data.listings} />
+        ) : (
+          <p className="py-6 text-sm text-muted-foreground">
+            {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+          </p>
+        )}
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
         <SectionHeading
@@ -100,7 +94,13 @@ function Index() {
             </Link>
           }
         />
-        <PublicListingGrid listings={rent.listings} />
+        {canDisplayPublicData(rent) && rent.data ? (
+          <PublicListingGrid listings={rent.data.listings} />
+        ) : (
+          <p className="py-6 text-sm text-muted-foreground">
+            {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+          </p>
+        )}
       </section>
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">

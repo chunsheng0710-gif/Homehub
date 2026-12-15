@@ -27,6 +27,9 @@ interface Props {
   listings: PublicListing[];
   total: number;
   page: number;
+  loading?: boolean;
+  failed?: boolean;
+  onRetry?: () => void;
   onChange: (patch: Partial<SearchParams>) => void;
   onClear: () => void;
 }
@@ -38,6 +41,9 @@ export function SearchPage({
   listings,
   total,
   page,
+  loading,
+  failed,
+  onRetry,
   onChange,
   onClear,
 }: Props) {
@@ -68,7 +74,7 @@ export function SearchPage({
         </aside>
 
         <div className="min-w-0">
-          <div className="sticky top-16 z-20 -mx-5 mb-5 flex items-center gap-2 border-b border-border bg-background/95 px-5 py-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
+          <div className="sticky top-16 z-20 -mx-5 mb-5 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-5 py-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -113,7 +119,16 @@ export function SearchPage({
             </button>
           )}
 
-          {listings.length > 0 ? (
+          {failed ? (
+            <div role="alert" className="space-y-3 py-8 text-center">
+              <p>暫時無法取得公開物件</p>
+              <button type="button" onClick={onRetry} className="rounded-lg border px-4 py-3">
+                重新查詢
+              </button>
+            </div>
+          ) : loading ? (
+            <p role="status" className="py-8 text-center">正在確認公開物件…</p>
+          ) : listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
               <PublicListingGrid listings={listings} />
             </div>
@@ -136,7 +151,7 @@ export function SearchPage({
           <nav aria-label="搜尋分頁" className="mt-6 flex items-center justify-between gap-2">
             <button
               type="button"
-              disabled={page <= 1}
+              disabled={loading || failed || page <= 1}
               onClick={() => onChange({ page: page - 1 })}
               className="rounded-lg border px-4 py-3 disabled:opacity-40"
             >
@@ -145,7 +160,7 @@ export function SearchPage({
             <span className="text-sm">第 {page} 頁</span>
             <button
               type="button"
-              disabled={page >= 10000 || page * 20 >= total}
+              disabled={loading || failed || page >= 10000 || page * 20 >= total}
               onClick={() => onChange({ page: page + 1 })}
               className="rounded-lg border px-4 py-3 disabled:opacity-40"
             >
