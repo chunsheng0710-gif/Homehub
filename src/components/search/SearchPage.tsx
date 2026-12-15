@@ -127,7 +127,9 @@ export function SearchPage({
               </button>
             </div>
           ) : loading ? (
-            <p role="status" className="py-8 text-center">正在確認公開物件…</p>
+            <p role="status" className="py-8 text-center">
+              正在確認公開物件…
+            </p>
           ) : listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
               <PublicListingGrid listings={listings} />

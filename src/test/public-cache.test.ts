@@ -26,8 +26,8 @@ describe("public query freshness", () => {
     const client = new QueryClient();
     const search = publicSearchQuery({}, "sale").queryKey;
     const detail = publicDetailQuery("id").queryKey;
-    client.setQueryData(search, []);
-    client.setQueryData(detail, { id: "id" });
+    client.setQueryData(search, { listings: [], total: 0, page: 1, size: 20 });
+    client.setQueryData(detail, null);
     client.setQueryData(["private", "owner"], "private");
     await invalidatePublicListings(client);
     expect(client.getQueryData(search)).toBeUndefined();

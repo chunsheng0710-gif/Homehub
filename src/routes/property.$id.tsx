@@ -31,8 +31,7 @@ function Page() {
   const { id } = Route.useParams();
   const query = useQuery(publicDetailQuery(id));
   if (query.isError) return <Retry onRetry={() => void query.refetch()} />;
-  if (!canDisplayPublicData(query))
-    return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
+  if (!canDisplayPublicData(query)) return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
   if (!query.data) return <Missing />;
   return <PublicDetail listing={query.data} />;
 }
