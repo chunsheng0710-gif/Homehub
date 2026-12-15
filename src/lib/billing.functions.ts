@@ -16,7 +16,11 @@ export const getBillingCatalog = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     requireFounderSession(data.expectedOwner, context.userId, true);
     const access = await context.supabase.rpc("current_platform_founder");
-    requireFounderSession(data.expectedOwner, context.userId, !access.error && access.data === true);
+    requireFounderSession(
+      data.expectedOwner,
+      context.userId,
+      !access.error && access.data === true,
+    );
     const [plans, prices, audit] = await Promise.all([
       context.supabase.from("listing_plans").select("*").order("created_at").limit(100),
       context.supabase

@@ -39,11 +39,21 @@ export function billingWrite(name, id, founder, input, send) {
     });
   };
   if (name === "create_listing_plan") {
-    if (!/^[a-z][a-z0-9_-]{1,39}$/.test(input._code) || !input._name?.trim() || plans.some((p) => p.code === input._code)) {
+    if (
+      !/^[a-z][a-z0-9_-]{1,39}$/.test(input._code) ||
+      !input._name?.trim() ||
+      plans.some((p) => p.code === input._code)
+    ) {
       send(400, { message: "invalid plan" });
       return true;
     }
-    plan = { id: randomUUID(), code: input._code, name: input._name.trim(), status: "draft", created_at: now };
+    plan = {
+      id: randomUUID(),
+      code: input._code,
+      name: input._name.trim(),
+      status: "draft",
+      created_at: now,
+    };
     plans.push(plan);
     log("create_plan");
     send(200, plan.id);
@@ -61,7 +71,13 @@ export function billingWrite(name, id, founder, input, send) {
   }
   const versions = prices.filter((p) => p.plan_id === plan.id);
   const valid = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
-  if (!valid(input._price, 0, 1000000) || !valid(input._quota, 1, 10000) || !valid(input._days, 1, 366) || !(Date.parse(input._effective) > Date.now()) || versions.some((p) => Date.parse(p.effective_at) >= Date.parse(input._effective))) {
+  if (
+    !valid(input._price, 0, 1000000) ||
+    !valid(input._quota, 1, 10000) ||
+    !valid(input._days, 1, 366) ||
+    !(Date.parse(input._effective) > Date.now()) ||
+    versions.some((p) => Date.parse(p.effective_at) >= Date.parse(input._effective))
+  ) {
     send(400, { message: "invalid price version" });
     return true;
   }

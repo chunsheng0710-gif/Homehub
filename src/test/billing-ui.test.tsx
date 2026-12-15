@@ -97,10 +97,35 @@ describe("billing HQ draft interface", () => {
       ownerId: owner,
       plans: [plan],
       prices: [
-        { id: "v1", plan_id: planId, version: 1, price_twd: 299, listing_quota: 15, duration_days: 30, effective_at: "2099-01-01T00:00:00Z" },
-        { id: "v2", plan_id: planId, version: 2, price_twd: 399, listing_quota: 20, duration_days: 60, effective_at: "2099-02-01T00:00:00Z" },
+        {
+          id: "v1",
+          plan_id: planId,
+          version: 1,
+          price_twd: 299,
+          listing_quota: 15,
+          duration_days: 30,
+          effective_at: "2099-01-01T00:00:00Z",
+        },
+        {
+          id: "v2",
+          plan_id: planId,
+          version: 2,
+          price_twd: 399,
+          listing_quota: 20,
+          duration_days: 60,
+          effective_at: "2099-02-01T00:00:00Z",
+        },
       ],
-      audit: [{ id: "a1", action: "append_price", plan_id: planId, actor_id: owner, reason: "audit test", created_at: "2026-01-01T00:00:00Z" }],
+      audit: [
+        {
+          id: "a1",
+          action: "append_price",
+          plan_id: planId,
+          actor_id: owner,
+          reason: "audit test",
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
     });
     render(view());
     expect(await screen.findByText("V1 · NT$ 299")).toBeInTheDocument();
@@ -122,7 +147,7 @@ describe("billing HQ draft interface", () => {
 
   it("fails closed for forbidden or mismatched account responses", async () => {
     const result = render(view());
-    expect(await screen.findByText("CI draft")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "CI draft" })).toBeInTheDocument();
     result.rerender(view(planId));
     expect(screen.queryByText("CI draft")).not.toBeInTheDocument();
     expect(await screen.findByText("無法確認收費管理資料")).toBeInTheDocument();
