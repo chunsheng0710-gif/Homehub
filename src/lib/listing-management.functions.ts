@@ -1,0 +1,74 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  dashboardInput,
+  listingAllowance,
+  publicationInput,
+  requireApprovedAgent,
+} from "@/lib/listing-management";
+import { assertSessionOwner } from "@/lib/private-cache";
+
+export const getListingDashboard = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => dashboardInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { supabase, userId } = context;
+    const [role, application] = await Promise.all([
+      supabase.rpc("has_role", { _user_id: userId, _role: "agent" }),
+      supabase.from("agent_applications").select("status").eq("user_id", userId).maybeSingle(),
+    ]);
+    requireApprovedAgent(!role.error && role.data === true, application.data?.status ?? null);
+    if (application.error) throw new Error("無法確認資格");
+    const count = (status: "draft" | "published" | "unlisted") =>
+      supabase
+        .from("property_listings")
+        .select("id", { count: "exact", head: true })
+        .eq("agent_id", userId)
+        .eq("status", status);
+    let list = supabase
+      .from("property_listings")
+      .select("id, title, status, transaction_type, price_twd, area_ping, updated_at")
+      .eq("agent_id", userId);
+    if (data.status !== "all") list = list.eq("status", data.status);
+    const [draft, published, unlisted, benefit, rows] = await Promise.all([
+      count("draft"),
+      count("published"),
+      count("unlisted"),
+      supabase.from("founding_agent_benefits").select("*").eq("user_id", userId).maybeSingle(),
+      list.order("updated_at", { ascending: false }).order("id").range(data.page * 20, data.page * 20 + 19),
+    ]);
+    if (draft.error || published.error || unlisted.error || benefit.error || rows.error)
+      throw new Error("無法讀取物件資料");
+    const counts = {
+      draft: draft.count ?? 0,
+      published: published.count ?? 0,
+      unlisted: unlisted.count ?? 0,
+    };
+    return {
+      ownerId: userId,
+      counts,
+      benefit: benefit.data,
+      allowance: listingAllowance(benefit.data, counts.published, Date.now()),
+      rows: rows.data,
+    };
+  });
+
+export const changeListingPublication = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => publicationInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { supabase, userId } = context;
+    assertSessionOwner(data.expectedOwner, userId);
+    const [role, application] = await Promise.all([
+      supabase.rpc("has_role", { _user_id: userId, _role: "agent" }),
+      supabase.from("agent_applications").select("status").eq("user_id", userId).maybeSingle(),
+    ]);
+    requireApprovedAgent(!role.error && role.data === true, application.data?.status ?? null);
+    if (application.error) throw new Error("無法確認資格");
+    const result = await supabase.rpc("set_listing_publication", {
+      _listing_id: data.listingId,
+      _publish: data.publish,
+    });
+    if (result.error) throw new Error("操作失敗，請確認刊登額度、地址及物件狀態");
+    return { ownerId: userId, success: true };
+  });

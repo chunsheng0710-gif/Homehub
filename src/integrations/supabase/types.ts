@@ -147,6 +147,103 @@ export type Database = {
           },
         ];
       };
+      property_listings: {
+        Row: {
+          id: string;
+          agent_id: string;
+          title: string;
+          transaction_type: Database["public"]["Enums"]["listing_transaction"];
+          property_type: Database["public"]["Enums"]["listing_property_type"];
+          city: string;
+          district: string;
+          street_label: string;
+          price_twd: number;
+          area_ping: number;
+          bedrooms: number;
+          living_rooms: number;
+          bathrooms: number;
+          floor: number | null;
+          total_floors: number | null;
+          building_age_years: number | null;
+          has_parking: boolean;
+          description: string;
+          status: Database["public"]["Enums"]["listing_status"];
+          created_at: string;
+          updated_at: string;
+          published_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          agent_id: string;
+          title: string;
+          transaction_type: Database["public"]["Enums"]["listing_transaction"];
+          property_type: Database["public"]["Enums"]["listing_property_type"];
+          city: string;
+          district: string;
+          street_label: string;
+          price_twd: number;
+          area_ping: number;
+          bedrooms?: number;
+          living_rooms?: number;
+          bathrooms?: number;
+          floor?: number | null;
+          total_floors?: number | null;
+          building_age_years?: number | null;
+          has_parking?: boolean;
+          description?: string;
+          status?: Database["public"]["Enums"]["listing_status"];
+          created_at?: string;
+          updated_at?: string;
+          published_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          agent_id?: string;
+          title?: string;
+          transaction_type?: Database["public"]["Enums"]["listing_transaction"];
+          property_type?: Database["public"]["Enums"]["listing_property_type"];
+          city?: string;
+          district?: string;
+          street_label?: string;
+          price_twd?: number;
+          area_ping?: number;
+          bedrooms?: number;
+          living_rooms?: number;
+          bathrooms?: number;
+          floor?: number | null;
+          total_floors?: number | null;
+          building_age_years?: number | null;
+          has_parking?: boolean;
+          description?: string;
+          status?: Database["public"]["Enums"]["listing_status"];
+          created_at?: string;
+          updated_at?: string;
+          published_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "property_listings_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      property_listing_addresses: {
+        Row: { listing_id: string; exact_address: string };
+        Insert: { listing_id: string; exact_address: string };
+        Update: { listing_id?: string; exact_address?: string };
+        Relationships: [
+          {
+            foreignKeyName: "property_listing_addresses_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: true;
+            referencedRelation: "property_listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -199,6 +296,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      set_listing_publication: {
+        Args: { _listing_id: string; _publish: boolean };
+        Returns: Database["public"]["Tables"]["property_listings"]["Row"];
+      };
+      listing_is_visible: {
+        Args: { _listing: string };
+        Returns: boolean;
+      };
       resubmit_agent_application: {
         Args: {
           _brokerage_name: string;
@@ -250,6 +355,9 @@ export type Database = {
       account_status: "active" | "suspended";
       agent_application_status: "pending" | "approved" | "rejected" | "needs_revision";
       app_role: "consumer" | "agent" | "admin";
+      listing_transaction: "sale" | "rent";
+      listing_property_type: "apartment" | "elevator_building" | "townhouse" | "walkup" | "studio";
+      listing_status: "draft" | "published" | "unlisted";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -374,6 +482,9 @@ export const Constants = {
       account_status: ["active", "suspended"],
       agent_application_status: ["pending", "approved", "rejected", "needs_revision"],
       app_role: ["consumer", "agent", "admin"],
+      listing_transaction: ["sale", "rent"],
+      listing_property_type: ["apartment", "elevator_building", "townhouse", "walkup", "studio"],
+      listing_status: ["draft", "published", "unlisted"],
     },
   },
 } as const;
