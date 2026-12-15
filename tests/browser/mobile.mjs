@@ -4,6 +4,37 @@ import assert from "node:assert/strict";
 const base = "http://127.0.0.1:5173";
 const api = "http://127.0.0.1:54321";
 const id = "12345678-1234-4234-8234-000000000001";
+const taichungDistricts = [
+  ["xitun","西屯區"],
+  ["nantun","南屯區"],
+  ["beitun","北屯區"],
+  ["west","西區"],
+  ["north","北區"],
+  ["taiping","太平區"],
+  ["central","中區"],
+  ["east","東區"],
+  ["south","南區"],
+  ["fengyuan","豐原區"],
+  ["dongshi","東勢區"],
+  ["dajia","大甲區"],
+  ["qingshui","清水區"],
+  ["shalu","沙鹿區"],
+  ["wuqi","梧棲區"],
+  ["houli","后里區"],
+  ["shengang","神岡區"],
+  ["tanzi","潭子區"],
+  ["daya","大雅區"],
+  ["xinshe","新社區"],
+  ["shigang","石岡區"],
+  ["waipu","外埔區"],
+  ["daan","大安區"],
+  ["wuri","烏日區"],
+  ["dadu","大肚區"],
+  ["longjing","龍井區"],
+  ["wufeng","霧峰區"],
+  ["dali","大里區"],
+  ["heping","和平區"],
+];
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({
@@ -85,6 +116,31 @@ try {
   await page.getByRole("button", { name: "重新查詢" }).click();
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   console.log("PASS: outage fails closed and retry restores results");
+  // Keep the existing pagination, member and outage fixtures independent.
+  await control("/__test/districts");
+  try {
+    assert.equal(taichungDistricts.length, 29);
+    assert.equal(new Set(taichungDistricts.map(([slug]) => slug)).size, 29);
+    for (const [index, [slug, name]] of taichungDistricts.entries()) {
+      for (const [mode, label] of [["buy", "出售"], ["rent", "出租"]]) {
+        const city = (index + (mode === "rent" ? 1 : 0)) % 2 ? "臺中市" : "台中市";
+        const query = new URLSearchParams({ city, district: slug });
+        const response = await page.goto(base + "/" + mode + "?" + query);
+        assert.equal(response.status(), 200, mode + " " + name);
+        const cards = page.locator("article");
+        for (const spelling of ["台", "臺"]) {
+          await visible(cards.getByText("CI 區域 " + name + " " + label + " " + spelling, { exact: true }));
+        }
+        assert.equal(await cards.count(), 2, mode + " " + name);
+        assert.equal(new URL(page.url()).searchParams.get("district"), slug);
+        await noOverflow();
+        console.log("PASS: 390px " + mode + " " + name + " (both city spellings, only matching rows)");
+      }
+    }
+    console.log("PASS: 29 Taichung districts x 2 transaction modes = 58 browser cases");
+  } finally {
+    await control("/__test/reset");
+  }
 } finally {
   await browser.close();
 }
