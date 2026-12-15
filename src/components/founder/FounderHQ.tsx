@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
+
+const BillingHQ = lazy(() => import("./BillingHQ"));
 
 export function FounderHQ({ userId }: { userId: string }) {
   const access = useQuery({
@@ -22,6 +24,7 @@ export function FounderHQ({ userId }: { userId: string }) {
 
 function FounderPanel({ userId }: { userId: string }) {
   const client = useQueryClient();
+  const [showBilling, setShowBilling] = useState(false);
   const [targetId, setTargetId] = useState("");
   const [reason, setReason] = useState("");
   const [grant, setGrant] = useState(true);
@@ -143,6 +146,14 @@ function FounderPanel({ userId }: { userId: string }) {
               確認權限異動
             </Button>
           </form>
+          <Button variant="outline" onClick={() => setShowBilling((value) => !value)}>
+            {showBilling ? "收起刊登方案管理" : "開啟刊登方案管理"}
+          </Button>
+          {showBilling && (
+            <Suspense fallback={<p role="status">載入收費管理…</p>}>
+              <BillingHQ key={userId} userId={userId} />
+            </Suspense>
+          )}
           <section className="space-y-2">
             <h3 className="font-bold">最近50筆權限稽核紀錄</h3>
             {data.audit.length === 0 && <p>尚無異動紀錄</p>}
