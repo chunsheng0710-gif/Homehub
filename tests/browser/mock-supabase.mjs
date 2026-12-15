@@ -91,10 +91,17 @@ createServer((req, res) => {
   const offset = Number(url.searchParams.get("offset") || 0);
   const limit = Number(url.searchParams.get("limit") || count);
   result = result.slice(offset, offset + limit);
-  res.setHeader("Content-Range", result.length ? offset + "-" + (offset + result.length - 1) + "/" + count : "*/" + count);
+  res.setHeader(
+    "Content-Range",
+    result.length ? offset + "-" + (offset + result.length - 1) + "/" + count : "*/" + count,
+  );
   if ((req.headers.accept || "").includes("vnd.pgrst.object")) {
     if (result.length === 1) return send(200, result[0]);
-    return send(406, { code: "PGRST116", message: "Cannot coerce result", details: "The result contains 0 rows" });
+    return send(406, {
+      code: "PGRST116",
+      message: "Cannot coerce result",
+      details: "The result contains 0 rows",
+    });
   }
   return send(200, result);
 }).listen(54321, "127.0.0.1");
