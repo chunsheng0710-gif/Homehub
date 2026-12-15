@@ -8,6 +8,45 @@ export type Database = {
   };
   public: {
     Tables: {
+      member_favorites: {
+        Row: { user_id: string; listing_id: string; created_at: string };
+        Insert: { user_id: string; listing_id: string; created_at?: string };
+        Update: { user_id?: string; listing_id?: string; created_at?: string };
+        Relationships: [];
+      };
+      member_recent_views: {
+        Row: { user_id: string; listing_id: string; viewed_at: string };
+        Insert: { user_id: string; listing_id: string; viewed_at?: string };
+        Update: { user_id?: string; listing_id?: string; viewed_at?: string };
+        Relationships: [];
+      };
+      member_saved_searches: {
+        Row: {
+          id: string;
+          user_id: string;
+          label: string;
+          transaction_type: Database["public"]["Enums"]["listing_transaction"];
+          filters: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          label: string;
+          transaction_type: Database["public"]["Enums"]["listing_transaction"];
+          filters: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          label?: string;
+          transaction_type?: Database["public"]["Enums"]["listing_transaction"];
+          filters?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       agent_application_reviews: {
         Row: {
           application_id: string;
@@ -339,6 +378,23 @@ export type Database = {
       };
     };
     Functions: {
+      set_member_favorite: {
+        Args: { _expected: string; _listing: string; _save: boolean };
+        Returns: boolean;
+      };
+      save_member_search: {
+        Args: {
+          _expected: string;
+          _label: string;
+          _mode: Database["public"]["Enums"]["listing_transaction"];
+          _filters: Json;
+        };
+        Returns: string;
+      };
+      record_member_view: {
+        Args: { _expected: string; _listing: string };
+        Returns: undefined;
+      };
       can_manage_listing_photos: { Args: { _listing: string }; Returns: boolean };
       begin_listing_photo_delete: {
         Args: { _listing: string; _photo: string };

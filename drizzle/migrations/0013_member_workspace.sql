@@ -86,7 +86,7 @@ BEGIN
   ELSIF k IN ('minPrice','maxPrice','minArea','maxArea','beds') THEN
    IF jsonb_typeof(v)<>'number' THEN RAISE EXCEPTION 'Invalid number' USING ERRCODE='22023'; END IF;
    n := (v#>>'{}')::numeric;
-   IF n<0 OR n>CASE WHEN k='beds' THEN 100 WHEN k IN ('minArea','maxArea') THEN 100000 ELSE 100000000000 END
+   IF n<0 OR n>(CASE WHEN k='beds' THEN 100 WHEN k IN ('minArea','maxArea') THEN 100000 ELSE 100000000000 END)
     OR (k IN ('beds','minPrice','maxPrice') AND n<>trunc(n)) THEN RAISE EXCEPTION 'Invalid range' USING ERRCODE='22023'; END IF;
   ELSE RAISE EXCEPTION 'Unknown filter' USING ERRCODE='22023';
   END IF;
