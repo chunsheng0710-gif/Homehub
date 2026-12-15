@@ -60,10 +60,10 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
-DO $ BEGIN
+DO $privacy$ BEGIN
  IF EXISTS(SELECT 1 FROM public.agent_application_reviews) THEN RAISE EXCEPTION 'foreign review leak'; END IF;
  IF EXISTS(SELECT 1 FROM public.founding_agent_benefits) THEN RAISE EXCEPTION 'foreign benefit leak'; END IF;
  BEGIN PERFORM public.review_agent_application('20000000-0000-0000-0000-000000000002','rejected','self'); RAISE EXCEPTION 'non-admin review accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: member review history and benefit privacy';
-END $;
+END $privacy$;
 ROLLBACK;
