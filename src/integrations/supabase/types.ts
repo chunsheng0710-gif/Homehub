@@ -446,6 +446,7 @@ export type Database = {
       };
     };
     Functions: {
+      current_member_active: { Args: Record<string, never>; Returns: boolean };
       create_agent_subscription_draft: {
         Args: {
           _expected: string;

@@ -4,9 +4,13 @@ export function SubscriptionSummary({ row }: { row: QuotaPreview }) {
   return (
     <div className="min-w-0 space-y-2 rounded-lg border p-3 text-sm">
       <p className="font-semibold">{row.status === "draft" ? "未啟用草稿" : "已取消草稿"}</p>
-      <p>價格版本 V{row.priceVersion} · NT$ {row.priceTwd.toLocaleString()}</p>
+      <p>
+        價格版本 V{row.priceVersion} · NT$ {row.priceTwd.toLocaleString()}
+      </p>
       <p>預定開始：{new Date(row.startsAt).toLocaleString("zh-TW")}</p>
-      <p>預定到期：{new Date(row.endsAt).toLocaleString("zh-TW")}（{row.durationDays}天）</p>
+      <p>
+        預定到期：{new Date(row.endsAt).toLocaleString("zh-TW")}（{row.durationDays}天）
+      </p>
       <p>目前刊登狀態物件：{row.publishedCount}件</p>
       <dl className="grid grid-cols-2 gap-2">
         <div className="rounded-md border p-2">

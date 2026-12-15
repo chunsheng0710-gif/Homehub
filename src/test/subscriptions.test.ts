@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { createSubscriptionInput, cancelSubscriptionInput, subscriptionKey, verifyPreview } from "@/lib/subscriptions";
+import {
+  createSubscriptionInput,
+  cancelSubscriptionInput,
+  subscriptionKey,
+  verifyPreview,
+} from "@/lib/subscriptions";
 
 const owner = "91000000-0000-4000-8000-000000000001";
 const agent = "91000000-0000-4000-8000-000000000002";
 const id = "91000000-0000-4000-8000-000000000003";
-const input = { expectedOwner: owner, agentId: agent, priceId: id, starts: "2030-01-01T00:00:00Z", reason: "test" };
+const input = {
+  expectedOwner: owner,
+  agentId: agent,
+  priceId: id,
+  starts: "2030-01-01T00:00:00Z",
+  reason: "test",
+};
 const preview = {
   ownerId: owner,
   subscriptionId: id,
@@ -31,7 +42,10 @@ describe("subscription draft security", () => {
   });
 
   it("requires cancellation reason and valid identity", () => {
-    expect(cancelSubscriptionInput.safeParse({ expectedOwner: owner, subscriptionId: id, reason: " " }).success).toBe(false);
+    expect(
+      cancelSubscriptionInput.safeParse({ expectedOwner: owner, subscriptionId: id, reason: " " })
+        .success,
+    ).toBe(false);
     expect(createSubscriptionInput.safeParse({ ...input, agentId: "other" }).success).toBe(false);
   });
 

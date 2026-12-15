@@ -53,17 +53,19 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
   const plans =
     canDisplayPublicData(catalog) && catalog.data?.ownerId === userId ? catalog.data : null;
   const startMs = new Date(starts).getTime();
-  const versions = plans ? plans.prices.filter(
-    (price) =>
-      plans.plans.some((plan) => plan.id === price.plan_id && plan.status === "draft") &&
-      Date.parse(price.effective_at) <= startMs &&
-      !plans.prices.some(
-        (other) =>
-          other.plan_id === price.plan_id &&
-          Date.parse(other.effective_at) <= startMs &&
-          Date.parse(other.effective_at) > Date.parse(price.effective_at),
-      ),
-  ) : [];
+  const versions = plans
+    ? plans.prices.filter(
+        (price) =>
+          plans.plans.some((plan) => plan.id === price.plan_id && plan.status === "draft") &&
+          Date.parse(price.effective_at) <= startMs &&
+          !plans.prices.some(
+            (other) =>
+              other.plan_id === price.plan_id &&
+              Date.parse(other.effective_at) <= startMs &&
+              Date.parse(other.effective_at) > Date.parse(price.effective_at),
+          ),
+      )
+    : [];
   const selected = versions.find((price) => price.id === priceId);
   const cancel = data?.subscriptions.find(
     (row) => row.subscriptionId === cancelId && row.status === "draft",
@@ -146,7 +148,11 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
               <>
                 <label className="block text-sm">
                   房仲會員 UUID
-                  <input className={field} value={agentId} onChange={(e) => setAgentId(e.target.value)} />
+                  <input
+                    className={field}
+                    value={agentId}
+                    onChange={(e) => setAgentId(e.target.value)}
+                  />
                 </label>
                 <label className="block text-sm">
                   預定開始時間（裝置本地時間）
@@ -171,16 +177,20 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
                     <option value="">請選擇</option>
                     {versions.map((price) => (
                       <option key={price.id} value={price.id}>
-                        {plans.plans.find((plan) => plan.id === price.plan_id)?.name} V{price.version}
-                        {" · NT$ "}{price.price_twd}
+                        {plans.plans.find((plan) => plan.id === price.plan_id)?.name} V
+                        {price.version}
+                        {" · NT$ "}
+                        {price.price_twd}
                       </option>
                     ))}
                   </select>
                 </label>
                 {selected && (
                   <p className="text-sm">
-                    預計到期：{new Date(startMs + selected.duration_days * 86400000).toLocaleString("zh-TW")}
-                    {" · "}{selected.listing_quota}件 · {selected.duration_days}天
+                    預計到期：
+                    {new Date(startMs + selected.duration_days * 86400000).toLocaleString("zh-TW")}
+                    {" · "}
+                    {selected.listing_quota}件 · {selected.duration_days}天
                   </p>
                 )}
               </>
@@ -194,25 +204,42 @@ export default function SubscriptionHQ({ userId }: { userId: string }) {
                   onChange={(e) => setCancelId(e.target.value)}
                 >
                   <option value="">請選擇</option>
-                  {data.subscriptions.filter((row) => row.status === "draft").map((row) => (
-                    <option key={row.subscriptionId} value={row.subscriptionId}>
-                      {row.agentId} · V{row.priceVersion}
-                    </option>
-                  ))}
+                  {data.subscriptions
+                    .filter((row) => row.status === "draft")
+                    .map((row) => (
+                      <option key={row.subscriptionId} value={row.subscriptionId}>
+                        {row.agentId} · V{row.priceVersion}
+                      </option>
+                    ))}
                 </select>
               </label>
             )}
             <label className="block text-sm">
               訂閱異動原因
-              <textarea className={field} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+              <textarea
+                className={field}
+                maxLength={500}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
             </label>
           </fieldset>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={confirmed} disabled={busy} onChange={(e) => setConfirmed(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={confirmed}
+              disabled={busy}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
             確認房仲、價格版本及訂閱異動內容。
           </label>
           <Button
-            disabled={busy || !confirmed || !reason.trim() || (operation === "create" ? !selected || !agentId.trim() : !cancel)}
+            disabled={
+              busy ||
+              !confirmed ||
+              !reason.trim() ||
+              (operation === "create" ? !selected || !agentId.trim() : !cancel)
+            }
             onClick={() => void submit()}
           >
             確認訂閱草稿異動

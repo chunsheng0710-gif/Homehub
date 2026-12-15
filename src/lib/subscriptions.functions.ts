@@ -35,19 +35,26 @@ export const getFounderSubscriptions = createServerFn({ method: "POST" })
     ]);
     if (rows.error || audit.error) throw new Error("無法讀取訂閱草稿");
     const subscriptions = await Promise.all(
-      subscriptionRow.array().parse(rows.data).map(async (row) => {
-        const result = await context.supabase.rpc("preview_agent_subscription_quota", {
-          _expected: context.userId,
-          _subscription: row.id,
-        });
-        if (result.error) throw new Error("額度試算失敗");
-        const preview: QuotaPreview = verifyPreview(result.data, context.userId, row.id);
-        return { agentId: row.agent_id, ...preview };
-      }),
+      subscriptionRow
+        .array()
+        .parse(rows.data)
+        .map(async (row) => {
+          const result = await context.supabase.rpc("preview_agent_subscription_quota", {
+            _expected: context.userId,
+            _subscription: row.id,
+          });
+          if (result.error) throw new Error("額度試算失敗");
+          const preview: QuotaPreview = verifyPreview(result.data, context.userId, row.id);
+          return { agentId: row.agent_id, ...preview };
+        }),
     );
     const check = await context.supabase.rpc("current_platform_founder");
     requireFounderSession(data.expectedOwner, context.userId, !check.error && check.data === true);
-    return { ownerId: context.userId, subscriptions, audit: subscriptionAudit.array().parse(audit.data) };
+    return {
+      ownerId: context.userId,
+      subscriptions,
+      audit: subscriptionAudit.array().parse(audit.data),
+    };
   });
 
 export const getOwnSubscriptions = createServerFn({ method: "POST" })
@@ -65,15 +72,18 @@ export const getOwnSubscriptions = createServerFn({ method: "POST" })
       .limit(20);
     if (rows.error) throw new Error("無法讀取本人訂閱");
     const subscriptions = await Promise.all(
-      subscriptionRow.array().parse(rows.data).map(async (row) => {
-        if (row.agent_id !== context.userId) throw new Error("訂閱身分不符");
-        const result = await context.supabase.rpc("preview_agent_subscription_quota", {
-          _expected: context.userId,
-          _subscription: row.id,
-        });
-        if (result.error) throw new Error("額度試算失敗");
-        return verifyPreview(result.data, context.userId, row.id);
-      }),
+      subscriptionRow
+        .array()
+        .parse(rows.data)
+        .map(async (row) => {
+          if (row.agent_id !== context.userId) throw new Error("訂閱身分不符");
+          const result = await context.supabase.rpc("preview_agent_subscription_quota", {
+            _expected: context.userId,
+            _subscription: row.id,
+          });
+          if (result.error) throw new Error("額度試算失敗");
+          return verifyPreview(result.data, context.userId, row.id);
+        }),
     );
     return { ownerId: context.userId, subscriptions };
   });

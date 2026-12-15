@@ -31,7 +31,9 @@ export function OwnSubscriptions({ userId }: { userId: string }) {
       ) : (
         <>
           {data.subscriptions.length === 0 && <p>尚無訂閱草稿</p>}
-          {data.subscriptions.map((row) => <SubscriptionSummary key={row.subscriptionId} row={row} />)}
+          {data.subscriptions.map((row) => (
+            <SubscriptionSummary key={row.subscriptionId} row={row} />
+          ))}
         </>
       )}
     </section>
