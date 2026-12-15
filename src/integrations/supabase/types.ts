@@ -152,6 +152,7 @@ export type Database = {
           id: string;
           listing_id: string;
           object_path: string;
+          thumbnail_path: string | null;
           position: number;
           ready: boolean;
           created_at: string;
@@ -160,6 +161,7 @@ export type Database = {
           id?: string;
           listing_id: string;
           object_path: string;
+          thumbnail_path?: string | null;
           position: number;
           ready?: boolean;
           created_at?: string;
@@ -328,6 +330,10 @@ export type Database = {
     };
     Functions: {
       can_manage_listing_photos: { Args: { _listing: string }; Returns: boolean };
+      begin_listing_photo_delete: {
+        Args: { _listing: string; _photo: string };
+        Returns: Database["public"]["Tables"]["listing_photos"]["Row"];
+      };
       reserve_listing_photo: {
         Args: { _listing: string };
         Returns: Database["public"]["Tables"]["listing_photos"]["Row"];
