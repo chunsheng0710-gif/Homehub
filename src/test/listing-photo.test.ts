@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { detectImage, isCleanJpeg, MAX_PHOTO_BYTES, safeSourceDimensions, sourceDimensions } from "@/lib/listing-photo";
+import {
+  detectImage,
+  isCleanJpeg,
+  MAX_PHOTO_BYTES,
+  safeSourceDimensions,
+  sourceDimensions,
+} from "@/lib/listing-photo";
 
 describe("photo content gate", () => {
   it("rejects disguised and truncated data", () => {
@@ -26,7 +32,7 @@ describe("photo content gate", () => {
   });
 });
 
- describe("pre-decode memory gate", () => {
+describe("pre-decode memory gate", () => {
   it("rejects unsafe pixel budgets", () => {
     expect(safeSourceDimensions([20000, 10000])).toBe(false);
     expect(safeSourceDimensions([6000, 4000])).toBe(true);

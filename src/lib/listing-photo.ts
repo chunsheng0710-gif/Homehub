@@ -106,9 +106,9 @@ export function sourceDimensions(b: Uint8Array): [number, number] | null {
 export function safeSourceDimensions(dimensions: [number, number] | null): boolean {
   return Boolean(
     dimensions &&
-      dimensions[0] > 0 &&
-      dimensions[1] > 0 &&
-      dimensions[0] * dimensions[1] <= SAFE_DECODE_PIXELS,
+    dimensions[0] > 0 &&
+    dimensions[1] > 0 &&
+    dimensions[0] * dimensions[1] <= SAFE_DECODE_PIXELS,
   );
 }
 
@@ -116,14 +116,12 @@ export async function preparePhoto(file: File): Promise<Blob> {
   if (file.size > ORIGINAL_PHOTO_BYTES || !PHOTO_TYPES.includes(file.type))
     throw new Error("照片格式不支援或超過150MB");
   const header = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
-  if (detectImage(header, ORIGINAL_PHOTO_BYTES) !== file.type)
-    throw new Error("圖片格式不符");
+  if (detectImage(header, ORIGINAL_PHOTO_BYTES) !== file.type) throw new Error("圖片格式不符");
   const dimensions = sourceDimensions(header);
   if (!safeSourceDimensions(dimensions)) throw new Error("圖片超過目前安全解碼限制");
   const bitmap = await createImageBitmap(file);
   try {
-    if (!safeSourceDimensions([bitmap.width, bitmap.height]))
-      throw new Error("圖片尺寸過大");
+    if (!safeSourceDimensions([bitmap.width, bitmap.height])) throw new Error("圖片尺寸過大");
     const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
