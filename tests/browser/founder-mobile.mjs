@@ -89,6 +89,74 @@ try {
   assert.equal(await page.getByText("CI billing draft").count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   console.log("PASS: ordinary admin cannot see founder HQ or audit after account switch");
+  // Exercise the isolated RPC boundary independently of whether the UI hides controls.
+  async function sessionFor(member) {
+    const response = await fetch(api + "/__test/session?member=" + member);
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  async function rpc(name, session, body) {
+    const headers = { "Content-Type": "application/json" };
+    if (session) headers.Authorization = "Bearer " + session.access_token;
+    return fetch(api + "/rest/v1/rpc/" + name, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+  }
+  const founderSession = await sessionFor("founder");
+  const overview = () =>
+    rpc("platform_founder_overview", founderSession, {
+      _expected: founderSession.user.id,
+    });
+  const beforeResponse = await overview();
+  assert.equal(beforeResponse.status, 200);
+  const before = await beforeResponse.json();
+  assert.equal(before.audit.length, 2);
+  for (const member of ["a", "agent", "admin", "target"]) {
+    const session = await sessionFor(member);
+    for (const expected of [session.user.id, founderSession.user.id]) {
+      const read = await rpc("platform_founder_overview", session, { _expected: expected });
+      assert.equal(read.status, 403, member + " overview");
+      const write = await rpc("manage_platform_admin", session, {
+        _expected: expected,
+        _target: target,
+        _grant: true,
+        _reason: "CI rejected escalation",
+      });
+      assert.equal(write.status, 403, member + " grant");
+    }
+  }
+  const anonymous = await rpc("platform_founder_overview", null, {
+    _expected: founderSession.user.id,
+  });
+  assert.equal(anonymous.status, 401);
+  const stale = await rpc("manage_platform_admin", founderSession, {
+    _expected: target,
+    _target: target,
+    _grant: true,
+    _reason: "CI stale session",
+  });
+  assert.equal(stale.status, 403);
+  const afterResponse = await overview();
+  assert.equal(afterResponse.status, 200);
+  const after = await afterResponse.json();
+  assert.equal(after.admins, before.admins);
+  assert.deepEqual(after.audit, before.audit);
+  console.log("PASS: founder RPC isolation, spoofed owner and rejected writes leave audit intact");
+  for (const member of ["a", "agent", "target"]) {
+    await login(member);
+    await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
+    assert.equal(await heading.count(), 0);
+    assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
+  }
+  await login("founder");
+  await heading.waitFor({ timeout: 45000 });
+  await page.getByText("原因：CI founder grant", { exact: true }).waitFor();
+  await page.getByText("原因：CI founder revoke", { exact: true }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS: founder audit restored only after authorized account switch");
+
 } finally {
   await browser.close();
 }
