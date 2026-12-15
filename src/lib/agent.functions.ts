@@ -62,9 +62,17 @@ export const getAdminReviewQueue = createServerFn({ method: "GET" })
     const admin = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
     if (admin.error || !admin.data) throw new Error("需要管理員權限");
     const [applications, benefits, reviews] = await Promise.all([
-      supabase.from("agent_applications").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase
+        .from("agent_applications")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
       supabase.from("founding_agent_benefits").select("*").order("founding_slot"),
-      supabase.from("agent_application_reviews").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase
+        .from("agent_application_reviews")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
     if (applications.error || benefits.error || reviews.error) throw new Error("無法讀取審核資料");
     return { applications: applications.data, benefits: benefits.data, reviews: reviews.data };

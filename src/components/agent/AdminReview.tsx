@@ -7,7 +7,10 @@ import { reviewSchema } from "@/lib/agent-validation";
 
 export function AdminReview({ userId }: { userId: string }) {
   const client = useQueryClient();
-  const query = useQuery({ queryKey: ["admin-review", userId], queryFn: () => getAdminReviewQueue() });
+  const query = useQuery({
+    queryKey: ["admin-review", userId],
+    queryFn: () => getAdminReviewQueue(),
+  });
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入審核後台…</p>;
   if (query.isError) return <p role="alert">無法讀取後台或權限不足。</p>;
@@ -43,24 +46,33 @@ export function AdminReview({ userId }: { userId: string }) {
       <p>創始房仲名額：{benefits.length} / 30（90 天、15 件）</p>
       {benefits.map((b) => (
         <p key={b.user_id} className="break-all text-sm">
-          名額 {b.founding_slot}｜{b.user_id}｜到期 {new Date(b.ends_at).toLocaleDateString("zh-TW")}
+          名額 {b.founding_slot}｜{b.user_id}｜到期{" "}
+          {new Date(b.ends_at).toLocaleDateString("zh-TW")}
         </p>
       ))}
       <p className="text-sm">顯示最近 100 筆申請與審核紀錄。</p>
       {applications.map((a) => (
         <article key={a.id} className="space-y-2 rounded-lg border p-3 text-sm">
-          <h3 className="font-semibold">{a.brokerage_name ?? "資料未齊"}｜{a.status}</h3>
+          <h3 className="font-semibold">
+            {a.brokerage_name ?? "資料未齊"}｜{a.status}
+          </h3>
           <p className="break-all">會員：{a.user_id}</p>
           <p>分店：{a.branch_name}</p>
           <p>許可字號：{a.brokerage_license_number}</p>
-          <p>證照：{a.credential_type} {a.credential_number}</p>
-          <p className="break-all">聯絡：{a.contact_email} {a.contact_phone}</p>
+          <p>
+            證照：{a.credential_type} {a.credential_number}
+          </p>
+          <p className="break-all">
+            聯絡：{a.contact_email} {a.contact_phone}
+          </p>
           {a.status === "pending" && a.user_id !== userId && (
             <form className="grid gap-2" onSubmit={(event) => void review(event, a.id)}>
               <label>
                 審核結果
                 <select name="status" required defaultValue="" className="ml-2 border">
-                  <option value="" disabled>請選擇</option>
+                  <option value="" disabled>
+                    請選擇
+                  </option>
                   <option value="approved">核准</option>
                   <option value="rejected">拒絕</option>
                   <option value="needs_revision">退回補件</option>
@@ -70,7 +82,9 @@ export function AdminReview({ userId }: { userId: string }) {
                 原因（拒絕及補件必填）
                 <textarea name="note" maxLength={1000} className="rounded border p-2" />
               </label>
-              <Button disabled={busy} type="submit">確認審核</Button>
+              <Button disabled={busy} type="submit">
+                確認審核
+              </Button>
             </form>
           )}
         </article>

@@ -24,7 +24,10 @@ const statusNames = {
 
 export function AgentQualification({ userId }: { userId: string }) {
   const client = useQueryClient();
-  const query = useQuery({ queryKey: ["agent-progress", userId], queryFn: () => getAgentProgress() });
+  const query = useQuery({
+    queryKey: ["agent-progress", userId],
+    queryFn: () => getAgentProgress(),
+  });
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入申請資料中…</p>;
   if (query.isError) return <p role="alert">無法讀取申請資料，請重新整理。</p>;
@@ -79,7 +82,8 @@ export function AgentQualification({ userId }: { userId: string }) {
       {benefit && (
         <div className="rounded-lg bg-secondary p-4">
           創始房仲第 {benefit.founding_slot} 名｜免費 {benefit.free_days} 天｜同時刊登上限{" "}
-          {benefit.max_concurrent_listings} 件。期限：{new Date(benefit.ends_at).toLocaleDateString("zh-TW")}
+          {benefit.max_concurrent_listings} 件。期限：
+          {new Date(benefit.ends_at).toLocaleDateString("zh-TW")}
         </div>
       )}
       <h3 className="font-semibold">審核歷史</h3>
