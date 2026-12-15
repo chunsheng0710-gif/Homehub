@@ -1,11 +1,13 @@
 import { createHmac } from "node:crypto";
 import { billingRead, billingWrite, resetBilling } from "./billing-mock.mjs";
 
+import { agentIds, resetSubscriptions, subscriptionRead, subscriptionRpc } from "./subscription-mock.mjs";
+
 const ids = ["70000000-0000-4000-8000-000000000001", "70000000-0000-4000-8000-000000000002"];
 const founder = "80000000-0000-4000-8000-000000000001";
 const ordinaryAdmin = "80000000-0000-4000-8000-000000000002";
 const target = "80000000-0000-4000-8000-000000000003";
-ids.push(founder, ordinaryAdmin, target);
+ids.push(founder, ordinaryAdmin, target, ...agentIds);
 const admins = new Set([ordinaryAdmin]);
 const audit = [];
 const state = new Map();
@@ -61,6 +63,7 @@ export async function memberMock(req, url, send, rows, hidden) {
   if (path === "/__test/member-reset" && req.method === "POST") {
     state.clear();
     resetBilling();
+    resetSubscriptions();
     admins.clear();
     admins.add(ordinaryAdmin);
     audit.length = 0;
@@ -69,7 +72,15 @@ export async function memberMock(req, url, send, rows, hidden) {
   }
   if (path === "/__test/session" && req.method === "GET") {
     const member = url.searchParams.get("member");
-    const selected = { a: ids[0], b: ids[1], founder, admin: ordinaryAdmin, target }[member];
+    const selected = {
+      a: ids[0],
+      b: ids[1],
+      founder,
+      admin: ordinaryAdmin,
+      target,
+      agent: agentIds[0],
+      otherAgent: agentIds[1],
+    }[member];
     send(200, session(selected ?? ids[0]));
     return true;
   }
@@ -87,6 +98,8 @@ export async function memberMock(req, url, send, rows, hidden) {
     return true;
   }
   const tables = [
+    "agent_subscriptions",
+    "subscription_draft_audit",
     "listing_plans",
     "listing_plan_prices",
     "billing_audit_logs",
@@ -105,6 +118,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     send(401, { message: "unauthorized" });
     return true;
   }
+  if (subscriptionRead(name, id, founder, req, url, send)) return true;
   if (billingRead(name, id, founder, send)) return true;
   if (!state.has(id))
     state.set(id, { member_favorites: [], member_saved_searches: [], member_recent_views: [] });
@@ -122,7 +136,11 @@ export async function memberMock(req, url, send, rows, hidden) {
     return true;
   }
   if (name === "user_roles") {
-    result([{ role: "consumer" }, ...(admins.has(id) ? [{ role: "admin" }] : [])]);
+    result([
+      { role: "consumer" },
+      ...(admins.has(id) ? [{ role: "admin" }] : []),
+      ...(agentIds.includes(id) ? [{ role: "agent" }] : []),
+    ]);
     return true;
   }
   if (
@@ -135,6 +153,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    if (subscriptionRpc(name, id, founder, input, send)) return true;
     if (billingWrite(name, id, founder, input, send)) return true;
     if (name === "current_platform_founder") {
       send(200, id === founder);

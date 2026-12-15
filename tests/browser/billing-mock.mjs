@@ -96,3 +96,20 @@ export function billingWrite(name, id, founder, input, send) {
   send(200, row.id);
   return true;
 }
+
+export function subscriptionPrice(id, starts) {
+  const price = prices.find((p) => p.id === id);
+  if (!price || starts === undefined) return price;
+  if (!plans.some((p) => p.id === price.plan_id && p.status === "draft")) return undefined;
+  if (
+    Date.parse(price.effective_at) > starts ||
+    prices.some(
+      (p) =>
+        p.plan_id === price.plan_id &&
+        Date.parse(p.effective_at) <= starts &&
+        Date.parse(p.effective_at) > Date.parse(price.effective_at),
+    )
+  )
+    return undefined;
+  return price;
+}
