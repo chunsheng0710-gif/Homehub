@@ -156,7 +156,6 @@ try {
   await page.getByText("原因：CI founder revoke", { exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder audit restored only after authorized account switch");
-
 } finally {
   await browser.close();
 }
