@@ -50,6 +50,13 @@
       "when": 1797344000000,
       "tag": "0006_listing_public_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797345000000,
+      "tag": "0007_listing_photos",
+      "breakpoints": true
     }
   ]
 }
