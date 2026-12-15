@@ -6,19 +6,28 @@ const api = "http://127.0.0.1:54321";
 const id = "12345678-1234-4234-8234-000000000001";
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
   await context.route("**/*", (route) => {
     const origin = new URL(route.request().url()).origin;
     return origin === base || origin === api ? route.continue() : route.abort();
   });
   const page = await context.newPage();
-  const control = async (path) => assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
+  const control = async (path) =>
+    assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
   const visible = (locator) => locator.waitFor({ state: "visible", timeout: 45000 });
   const button = (name) => page.getByRole("button", { name, exact: true });
   async function login(member) {
     const session = await (await fetch(api + "/__test/session?member=" + member)).json();
     await page.goto(base + "/buy");
-    await page.evaluate((s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)), session);
+    await page.evaluate(
+      (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+      session,
+    );
     await page.reload();
   }
   await control("/__test/reset");
