@@ -17,6 +17,7 @@ DO $test$
 DECLARE
  f jsonb := '{"title":"Synthetic","transaction_type":"sale","property_type":"apartment","city":"Taichung","district":"West","street_label":"Example road","price_twd":1000000,"area_ping":20,"bedrooms":2,"living_rooms":1,"bathrooms":1,"has_parking":false,"description":""}';
  id_saved uuid;
+ field_name text;
 BEGIN
  id_saved:=public.save_listing_draft(NULL,f,'Synthetic private address');
  IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND status='draft' AND agent_id=auth.uid()) THEN RAISE EXCEPTION 'draft missing'; END IF;
@@ -26,10 +27,15 @@ BEGIN
  BEGIN PERFORM public.save_listing_draft(NULL,f,''); RAISE EXCEPTION 'empty address accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN PERFORM public.save_listing_draft(NULL,f||'{"price_twd":-1}','Private'); RAISE EXCEPTION 'invalid price accepted'; EXCEPTION WHEN check_violation THEN NULL; END;
  BEGIN PERFORM public.save_listing_draft(NULL,f||'{"street_label":"Example 12號"}','Private'); RAISE EXCEPTION 'address leak accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ FOREACH field_name IN ARRAY ARRAY['title','city','district','description','street_label'] LOOP
+ BEGIN PERFORM public.save_listing_draft(NULL,f||jsonb_build_object(field_name,'Synthetic １２ 號'),'Private'); RAISE EXCEPTION 'public address leaked'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ END LOOP;
  IF (SELECT count(*) FROM public.property_listings)<>1 THEN RAISE EXCEPTION 'invalid draft persisted'; END IF;
  BEGIN UPDATE public.property_listings SET title='Bypass'; RAISE EXCEPTION 'direct update allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  PERFORM public.save_listing_draft(id_saved,f||'{"transaction_type":"rent","price_twd":20000}','Updated private address');
  IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND transaction_type='rent' AND price_twd=20000) THEN RAISE EXCEPTION 'edit failed'; END IF;
+ BEGIN PERFORM public.save_listing_draft(id_saved,f||'{"description":"Private exact address"}','Private exact address'); RAISE EXCEPTION 'leaking edit allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND transaction_type='rent' AND price_twd=20000) OR NOT EXISTS(SELECT 1 FROM public.property_listing_addresses WHERE listing_id=id_saved AND exact_address='Updated private address') THEN RAISE EXCEPTION 'failed edit changed data'; END IF;
  PERFORM set_config('test.listing_id',id_saved::text,true);
  PERFORM public.set_listing_publication(id_saved,true);
  BEGIN PERFORM public.save_listing_draft(id_saved,f,'Private'); RAISE EXCEPTION 'published edit allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;

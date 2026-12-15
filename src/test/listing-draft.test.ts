@@ -64,3 +64,24 @@ describe("listing draft validation", () => {
     ).toBe(false);
   });
 });
+
+describe("public address privacy", () => {
+  it("rejects copied private addresses across public fields", () => {
+    for (const key of ["title", "city", "district", "description", "street_label"]) {
+      expect(
+        saveDraftInput.safeParse({
+          ...valid,
+          fields: { ...valid.fields, [key]: "EXAMPLE ROAD １２ 號" },
+        }).success,
+      ).toBe(false);
+    }
+  });
+  it("rejects partial door numbers in public descriptions", () => {
+    expect(
+      saveDraftInput.safeParse({
+        ...valid,
+        fields: { ...valid.fields, description: "門牌 １２－３號" },
+      }).success,
+    ).toBe(false);
+  });
+});

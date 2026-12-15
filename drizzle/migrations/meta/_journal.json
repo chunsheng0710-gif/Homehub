@@ -43,6 +43,13 @@
       "when": 1797343000000,
       "tag": "0005_atomic_listing_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797344000000,
+      "tag": "0006_listing_public_privacy",
+      "breakpoints": true
     }
   ]
 }
