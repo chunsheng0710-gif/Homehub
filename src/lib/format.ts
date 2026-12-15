@@ -23,9 +23,14 @@ export function formatOptionalArea(ping?: number | null): string {
   return ping != null && Number.isFinite(ping) ? formatArea(ping) : "未提供";
 }
 
-export function formatManagementFee(amount?: number | null, frequency?: Listing["managementFeeFrequency"]): string {
+export function formatManagementFee(
+  amount?: number | null,
+  frequency?: Listing["managementFeeFrequency"],
+): string {
   if (amount == null || !Number.isFinite(amount)) return "未提供";
-  const suffix = frequency ? { monthly: "/月", quarterly: "/季", yearly: "/年", per_ping_monthly: "/坪/月" }[frequency] : "（計費週期未提供）";
+  const suffix = frequency
+    ? { monthly: "/月", quarterly: "/季", yearly: "/年", per_ping_monthly: "/坪/月" }[frequency]
+    : "（計費週期未提供）";
   return `NT$${n.format(amount)}${suffix}`;
 }
 
@@ -33,6 +38,7 @@ export function formatManagementFee(amount?: number | null, frequency?: Listing[
 export function formatListingDate(value?: string | null): string {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "未提供";
   const date = new Date(`${value}T00:00:00Z`);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) return "未提供";
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value)
+    return "未提供";
   return value.replaceAll("-", "/");
 }

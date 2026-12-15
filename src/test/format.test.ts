@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatArea, formatLayout, formatPrice, formatOptionalArea, formatManagementFee, formatListingDate } from "@/lib/format";
+import {
+  formatArea,
+  formatLayout,
+  formatPrice,
+  formatOptionalArea,
+  formatManagementFee,
+  formatListingDate,
+} from "@/lib/format";
 
 describe("Taiwan formatting", () => {
   it("formats sale prices in 萬", () => expect(formatPrice(18_800_000, "sale")).toBe("1,880萬"));

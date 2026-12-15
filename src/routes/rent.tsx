@@ -4,7 +4,11 @@ import { searchListings } from "@/lib/listings";
 import { toFilters, validateSearchParams, type SearchParams } from "@/lib/search-params";
 import { SearchPage } from "@/components/search/SearchPage";
 
-const listQuery = (s: SearchParams) => queryOptions({ queryKey: ["listings", "rent", s], queryFn: () => searchListings(toFilters(s, "rent")) });
+const listQuery = (s: SearchParams) =>
+  queryOptions({
+    queryKey: ["listings", "rent", s],
+    queryFn: () => searchListings(toFilters(s, "rent")),
+  });
 
 export const Route = createFileRoute("/rent")({
   validateSearch: (raw: Record<string, unknown>): SearchParams => validateSearchParams(raw),
@@ -33,7 +37,9 @@ function Page() {
       title="台中租屋"
       search={search}
       listings={data}
-      onChange={(patch) => navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })}
+      onChange={(patch) =>
+        navigate({ search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false })
+      }
       onClear={() => navigate({ search: {}, replace: true, resetScroll: false })}
     />
   );

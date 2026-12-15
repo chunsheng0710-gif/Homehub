@@ -1,7 +1,13 @@
 // URL search params for /buy and /rent. Unknown or invalid values are dropped,
 // so a shared or hand-edited link never breaks the page.
 import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
-import type { DistrictId, ListingFilters, PropertyType, SortOption, TransactionType } from "@/types/listing";
+import type {
+  DistrictId,
+  ListingFilters,
+  PropertyType,
+  SortOption,
+  TransactionType,
+} from "@/types/listing";
 
 export interface SearchParams {
   district?: string | undefined;
@@ -59,5 +65,7 @@ export function toFilters(s: SearchParams, transactionType: TransactionType): Li
 
 /** Number of active filters, excluding sort. */
 export function activeFilterCount(s: SearchParams): number {
-  return (["district", "type", "minPrice", "maxPrice", "minArea", "maxArea", "beds", "q"] as const).filter((k) => s[k] !== undefined).length;
+  return (
+    ["district", "type", "minPrice", "maxPrice", "minArea", "maxArea", "beds", "q"] as const
+  ).filter((k) => s[k] !== undefined).length;
 }

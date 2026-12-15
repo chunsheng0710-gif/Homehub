@@ -8,14 +8,24 @@ import { HeroSearch } from "@/components/home/HeroSearch";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { ListingGrid } from "@/components/listings/ListingGrid";
 
-const featuredSale = queryOptions({ queryKey: ["listings", "featured", "sale"], queryFn: () => searchListings({ transactionType: "sale", featuredOnly: true, limit: 3 }) });
-const featuredRent = queryOptions({ queryKey: ["listings", "featured", "rent"], queryFn: () => searchListings({ transactionType: "rent", featuredOnly: true, limit: 3 }) });
+const featuredSale = queryOptions({
+  queryKey: ["listings", "featured", "sale"],
+  queryFn: () => searchListings({ transactionType: "sale", featuredOnly: true, limit: 3 }),
+});
+const featuredRent = queryOptions({
+  queryKey: ["listings", "featured", "rent"],
+  queryFn: () => searchListings({ transactionType: "rent", featuredOnly: true, limit: 3 }),
+});
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "HOMEHUB 房域｜台中買屋・租屋找房平台" },
-      { name: "description", content: "HOMEHUB 房域：從台中出發的買屋、租屋平台，西屯、南屯、北屯、西區、北區、太平好房一次看。" },
+      {
+        name: "description",
+        content:
+          "HOMEHUB 房域：從台中出發的買屋、租屋平台，西屯、南屯、北屯、西區、北區、太平好房一次看。",
+      },
       { property: "og:title", content: "HOMEHUB 房域｜台中買屋・租屋找房平台" },
       { property: "og:description", content: "從台中出發的買屋、租屋平台。" },
       { property: "og:type", content: "website" },
@@ -25,7 +35,10 @@ export const Route = createFileRoute("/")({
     ],
   }),
   loader: async ({ context }) => {
-    await Promise.all([context.queryClient.ensureQueryData(featuredSale), context.queryClient.ensureQueryData(featuredRent)]);
+    await Promise.all([
+      context.queryClient.ensureQueryData(featuredSale),
+      context.queryClient.ensureQueryData(featuredRent),
+    ]);
   },
   component: Index,
 });
@@ -46,23 +59,56 @@ function Index() {
         <p className="mb-3 text-sm font-semibold text-primary">熱門行政區</p>
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
           {DISTRICTS.map((d) => (
-            <Link key={d.id} to="/buy" search={{ district: d.id }} className="shrink-0 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft">{d.name}</Link>
+            <Link
+              key={d.id}
+              to="/buy"
+              search={{ district: d.id }}
+              className="shrink-0 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
+            >
+              {d.name}
+            </Link>
           ))}
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 py-12">
-        <SectionHeading eyebrow="FOR SALE" title="精選出售物件" action={<Link to="/buy" className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep">看更多<ArrowRight className="size-4" /></Link>} />
+        <SectionHeading
+          eyebrow="FOR SALE"
+          title="精選出售物件"
+          action={
+            <Link
+              to="/buy"
+              className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+            >
+              看更多
+              <ArrowRight className="size-4" />
+            </Link>
+          }
+        />
         <ListingGrid listings={sale} />
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
-        <SectionHeading eyebrow="FOR RENT" title="精選出租物件" action={<Link to="/rent" className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep">看更多<ArrowRight className="size-4" /></Link>} />
+        <SectionHeading
+          eyebrow="FOR RENT"
+          title="精選出租物件"
+          action={
+            <Link
+              to="/rent"
+              className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+            >
+              看更多
+              <ArrowRight className="size-4" />
+            </Link>
+          }
+        />
         <ListingGrid listings={rent} />
       </section>
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">
           {VALUES.map(({ icon: Icon, title, text }) => (
             <div key={title} className="rounded-2xl bg-background p-6 shadow-card">
-              <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary"><Icon className="size-5" /></span>
+              <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary">
+                <Icon className="size-5" />
+              </span>
               <h3 className="mt-4 text-lg font-bold text-primary">{title}</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
             </div>
@@ -73,8 +119,15 @@ function Index() {
         <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>
           <h2 className="mt-2 text-2xl font-bold md:text-3xl">你是經紀人或屋主嗎？</h2>
-          <p className="mt-2 max-w-lg text-primary-foreground/80">刊登與管理物件的功能正在開發中，敬請期待。</p>
-          <Link to="/agent" className="mt-6 inline-flex rounded-full bg-sky px-6 py-3 text-sm font-semibold text-primary">搶先了解經紀人後台</Link>
+          <p className="mt-2 max-w-lg text-primary-foreground/80">
+            刊登與管理物件的功能正在開發中，敬請期待。
+          </p>
+          <Link
+            to="/agent"
+            className="mt-6 inline-flex rounded-full bg-sky px-6 py-3 text-sm font-semibold text-primary"
+          >
+            搶先了解經紀人後台
+          </Link>
         </div>
       </section>
     </>

@@ -28,26 +28,59 @@ describe("Phase 2.5A data integrity", () => {
 
   it("preserves every original ID, price, area, district, transaction and publication date", async () => {
     for (const [id, price, areaPing, districtId, transactionType, listedAt] of original) {
-      expect(await getListing(id)).toMatchObject({ id, price, areaPing, districtId, transactionType, listedAt, isSample: true });
+      expect(await getListing(id)).toMatchObject({
+        id,
+        price,
+        areaPing,
+        districtId,
+        transactionType,
+        listedAt,
+        isSample: true,
+      });
     }
   });
 
   it("keeps unavailable area breakdowns, fees, registration and update dates null", async () => {
     for (const listing of await searchListings()) {
-      expect(listing).toMatchObject({ mainBuildingAreaPing: null, accessoryBuildingAreaPing: null, sharedAreaPing: null, landAreaPing: null, managementFeeTwd: null, managementFeeFrequency: null, buildingStructure: null, registeredUsage: null, communityName: null, updatedAt: null, parkingPriceIncluded: null });
+      expect(listing).toMatchObject({
+        mainBuildingAreaPing: null,
+        accessoryBuildingAreaPing: null,
+        sharedAreaPing: null,
+        landAreaPing: null,
+        managementFeeTwd: null,
+        managementFeeFrequency: null,
+        buildingStructure: null,
+        registeredUsage: null,
+        communityName: null,
+        updatedAt: null,
+        parkingPriceIncluded: null,
+      });
     }
   });
 
   it("never invents credentials, verified identities or public contacts for fictional agents", async () => {
     for (const listing of await searchListings()) {
-      expect(getAgent(listing.agentId)).toMatchObject({ isSample: true, credentialNumber: null, verificationStatus: "not_verified", photoUrl: null, publicPhone: null, publicEmail: null });
+      expect(getAgent(listing.agentId)).toMatchObject({
+        isSample: true,
+        credentialNumber: null,
+        verificationStatus: "not_verified",
+        photoUrl: null,
+        publicPhone: null,
+        publicEmail: null,
+      });
     }
   });
 
   it("structures existing description facts without adding guessed quantities or fees", async () => {
     expect(await getListing("s-103")).toMatchObject({ parkingSpaces: 2, facilities: ["前院"] });
-    expect(await getListing("s-101")).toMatchObject({ facilities: ["健身房", "交誼廳"], parkingSpaces: null });
-    expect(await getListing("r-202")).toMatchObject({ managementFeeIncludedInRent: true, managementFeeTwd: null });
+    expect(await getListing("s-101")).toMatchObject({
+      facilities: ["健身房", "交誼廳"],
+      parkingSpaces: null,
+    });
+    expect(await getListing("r-202")).toMatchObject({
+      managementFeeIncludedInRent: true,
+      managementFeeTwd: null,
+    });
   });
 });
 
@@ -58,15 +91,51 @@ describe("search compatibility", () => {
   });
 
   it("retains district matching through URL parameters for buy and rent", async () => {
-    for (const [mode, id] of [["sale", "s-101"], ["rent", "r-201"]] as const) {
+    for (const [mode, id] of [
+      ["sale", "s-101"],
+      ["rent", "r-201"],
+    ] as const) {
       const filters = toFilters(validateSearchParams({ district: "xitun" }), mode);
       expect((await searchListings(filters)).map((l) => l.id)).toEqual([id]);
     }
   });
 
   it("retains numeric price, area, bedroom, property type and keyword filters", async () => {
-    expect((await searchListings(toFilters(validateSearchParams({ minPrice: "18000000", maxPrice: "23000000", minArea: "30", maxArea: "40", beds: "3", type: "elevator_building", q: "青桐" }), "sale"))).map((l) => l.id)).toEqual(["s-105"]);
-    expect((await searchListings(toFilters(validateSearchParams({ minPrice: "20000", maxPrice: "30000", minArea: "30", maxArea: "40", beds: "3", type: "elevator_building" }), "rent"))).map((l) => l.id)).toEqual(["r-203"]);
+    expect(
+      (
+        await searchListings(
+          toFilters(
+            validateSearchParams({
+              minPrice: "18000000",
+              maxPrice: "23000000",
+              minArea: "30",
+              maxArea: "40",
+              beds: "3",
+              type: "elevator_building",
+              q: "青桐",
+            }),
+            "sale",
+          ),
+        )
+      ).map((l) => l.id),
+    ).toEqual(["s-105"]);
+    expect(
+      (
+        await searchListings(
+          toFilters(
+            validateSearchParams({
+              minPrice: "20000",
+              maxPrice: "30000",
+              minArea: "30",
+              maxArea: "40",
+              beds: "3",
+              type: "elevator_building",
+            }),
+            "rent",
+          ),
+        )
+      ).map((l) => l.id),
+    ).toEqual(["r-203"]);
   });
 
   it("keeps all four sale sorting orders based on original values", async () => {
@@ -77,7 +146,9 @@ describe("search compatibility", () => {
       area_desc: ["s-103", "s-101", "s-105", "s-102", "s-106", "s-104"],
     } as const;
     for (const sort of ["latest", "price_asc", "price_desc", "area_desc"] as const) {
-      expect((await searchListings({ transactionType: "sale", sort })).map((l) => l.id)).toEqual(expected[sort]);
+      expect((await searchListings({ transactionType: "sale", sort })).map((l) => l.id)).toEqual(
+        expected[sort],
+      );
     }
   });
 
@@ -89,7 +160,9 @@ describe("search compatibility", () => {
       area_desc: ["r-206", "r-203", "r-201", "r-205", "r-204", "r-202"],
     } as const;
     for (const sort of ["latest", "price_asc", "price_desc", "area_desc"] as const) {
-      expect((await searchListings({ transactionType: "rent", sort })).map((l) => l.id)).toEqual(expected[sort]);
+      expect((await searchListings({ transactionType: "rent", sort })).map((l) => l.id)).toEqual(
+        expected[sort],
+      );
     }
   });
 });

@@ -39,17 +39,3 @@ jobs:
       - name: Production build (no deployment)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run build
-      - name: Generate formatting repair candidate (diagnostic only)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          git restore --worktree -- .
-          bun run lint --fix || true
-          node --input-type=module <<'NODE'
-          import { execFileSync } from 'node:child_process';
-          import { readFileSync } from 'node:fs';
-          const paths = execFileSync('git', ['diff', '--name-only', '-z'], {encoding:'utf8'}).split('\0').filter(Boolean);
-          for (const path of paths) {
-            if (!/^(src\/[\w.\-/$]+\.(ts|tsx)|(?:drizzle\/schema|drizzle\.config|vite\.config|vitest\.config)\.ts|eslint\.config\.js)$/.test(path)) continue;
-            console.log('HOMEHUB_FORMAT_CANDIDATE ' + JSON.stringify({path,content:readFileSync(path,'utf8')}));
-          }
-          NODE

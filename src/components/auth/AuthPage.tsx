@@ -117,7 +117,11 @@ export function AuthPage() {
           <Button asChild className="mt-6 h-12 w-full rounded-full">
             <Link to="/account">前往會員中心</Link>
           </Button>
-          <Button variant="outline" className="mt-3 h-12 w-full rounded-full" onClick={() => void signOut()}>
+          <Button
+            variant="outline"
+            className="mt-3 h-12 w-full rounded-full"
+            onClick={() => void signOut()}
+          >
             登出
           </Button>
         </div>
@@ -133,11 +137,16 @@ export function AuthPage() {
           {mode === "login" ? "歡迎回來" : mode === "register" ? "建立會員帳號" : "重設密碼"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          {mode === "register" ? "註冊後請完成信箱驗證，新帳號一律為一般會員。" : "登入後可管理會員資料與房仲申請。"}
+          {mode === "register"
+            ? "註冊後請完成信箱驗證，新帳號一律為一般會員。"
+            : "登入後可管理會員資料與房仲申請。"}
         </p>
 
         {mode !== "forgot" && (
-          <div className="mt-6 grid grid-cols-2 rounded-full bg-secondary p-1" aria-label="登入或註冊">
+          <div
+            className="mt-6 grid grid-cols-2 rounded-full bg-secondary p-1"
+            aria-label="登入或註冊"
+          >
             <button
               type="button"
               className={`min-h-10 rounded-full text-sm font-semibold ${mode === "login" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
@@ -158,57 +167,177 @@ export function AuthPage() {
         )}
 
         {mode === "forgot" && (
-          <button type="button" className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary" onClick={() => changeMode("login")}>
+          <button
+            type="button"
+            className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary"
+            onClick={() => changeMode("login")}
+          >
             <ArrowLeft className="size-4" /> 返回登入
           </button>
         )}
 
-        {error && <p role="alert" className="mt-5 rounded-lg bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive">{error}</p>}
-        {success && <p role="status" className="mt-5 rounded-lg bg-secondary px-4 py-3 text-sm leading-6 text-primary">{success}</p>}
+        {error && (
+          <p
+            role="alert"
+            className="mt-5 rounded-lg bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        {success && (
+          <p
+            role="status"
+            className="mt-5 rounded-lg bg-secondary px-4 py-3 text-sm leading-6 text-primary"
+          >
+            {success}
+          </p>
+        )}
 
         {mode === "login" && (
           <form className="mt-6 space-y-5" onSubmit={(event) => void handleLogin(event)} noValidate>
             <Field id="login-email" label="電子信箱" icon={<Mail className="size-4" />}>
-              <Input id="login-email" type="email" inputMode="email" autoComplete="email" className="h-12" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required />
+              <Input
+                id="login-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="h-12"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
             <Field id="login-password" label="密碼" icon={<LockKeyhole className="size-4" />}>
-              <Input id="login-password" type="password" autoComplete="current-password" className="h-12" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required />
+              <Input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                className="h-12"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
-            <Button type="submit" className="h-12 w-full rounded-full" disabled={busy || authLoading}>
+            <Button
+              type="submit"
+              className="h-12 w-full rounded-full"
+              disabled={busy || authLoading}
+            >
               {busy && <LoaderCircle className="animate-spin" />} 登入
             </Button>
-            <button type="button" className="mx-auto block min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => changeMode("forgot")}>
+            <button
+              type="button"
+              className="mx-auto block min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              onClick={() => changeMode("forgot")}
+            >
               忘記密碼？
             </button>
           </form>
         )}
 
         {mode === "register" && (
-          <form className="mt-6 space-y-5" onSubmit={(event) => void handleRegister(event)} noValidate>
+          <form
+            className="mt-6 space-y-5"
+            onSubmit={(event) => void handleRegister(event)}
+            noValidate
+          >
             <Field id="register-name" label="顯示名稱" icon={<UserRound className="size-4" />}>
-              <Input id="register-name" autoComplete="name" maxLength={50} className="h-12" value={displayName} onChange={(event) => setDisplayName(event.target.value)} disabled={busy} required />
+              <Input
+                id="register-name"
+                autoComplete="name"
+                maxLength={50}
+                className="h-12"
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
             <Field id="register-email" label="電子信箱" icon={<Mail className="size-4" />}>
-              <Input id="register-email" type="email" inputMode="email" autoComplete="email" className="h-12" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required />
+              <Input
+                id="register-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="h-12"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
-            <Field id="register-password" label="密碼（至少 8 個字元）" icon={<LockKeyhole className="size-4" />}>
-              <Input id="register-password" type="password" autoComplete="new-password" className="h-12" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} required />
+            <Field
+              id="register-password"
+              label="密碼（至少 8 個字元）"
+              icon={<LockKeyhole className="size-4" />}
+            >
+              <Input
+                id="register-password"
+                type="password"
+                autoComplete="new-password"
+                className="h-12"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
-            <Field id="register-confirm" label="再次輸入密碼" icon={<LockKeyhole className="size-4" />}>
-              <Input id="register-confirm" type="password" autoComplete="new-password" className="h-12" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} required />
+            <Field
+              id="register-confirm"
+              label="再次輸入密碼"
+              icon={<LockKeyhole className="size-4" />}
+            >
+              <Input
+                id="register-confirm"
+                type="password"
+                autoComplete="new-password"
+                className="h-12"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
-            <Button type="submit" className="h-12 w-full rounded-full" disabled={busy || authLoading}>
+            <Button
+              type="submit"
+              className="h-12 w-full rounded-full"
+              disabled={busy || authLoading}
+            >
               {busy && <LoaderCircle className="animate-spin" />} 註冊並寄出驗證信
             </Button>
           </form>
         )}
 
         {mode === "forgot" && (
-          <form className="mt-6 space-y-5" onSubmit={(event) => void handleForgot(event)} noValidate>
-            <Field id="forgot-email" label="註冊時使用的電子信箱" icon={<Mail className="size-4" />}>
-              <Input id="forgot-email" type="email" inputMode="email" autoComplete="email" className="h-12" value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} required />
+          <form
+            className="mt-6 space-y-5"
+            onSubmit={(event) => void handleForgot(event)}
+            noValidate
+          >
+            <Field
+              id="forgot-email"
+              label="註冊時使用的電子信箱"
+              icon={<Mail className="size-4" />}
+            >
+              <Input
+                id="forgot-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className="h-12"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+                required
+              />
             </Field>
-            <Button type="submit" className="h-12 w-full rounded-full" disabled={busy || authLoading}>
+            <Button
+              type="submit"
+              className="h-12 w-full rounded-full"
+              disabled={busy || authLoading}
+            >
               {busy && <LoaderCircle className="animate-spin" />} 寄出密碼重設信
             </Button>
           </form>
@@ -218,11 +347,24 @@ export function AuthPage() {
   );
 }
 
-function Field({ id, label, icon, children }: { id: string; label: string; icon: ReactNode; children: ReactNode }) {
+function Field({
+  id,
+  label,
+  icon,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div>
       <Label htmlFor={id} className="mb-2 flex items-center gap-2 text-foreground">
-        <span className="text-sky-deep" aria-hidden="true">{icon}</span>{label}
+        <span className="text-sky-deep" aria-hidden="true">
+          {icon}
+        </span>
+        {label}
       </Label>
       {children}
     </div>

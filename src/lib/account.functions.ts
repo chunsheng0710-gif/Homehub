@@ -7,9 +7,17 @@ export const getMyAccount = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const [profileResult, rolesResult, applicationResult] = await Promise.all([
-      supabase.from("profiles").select("id, display_name, email, status, created_at").eq("id", userId).maybeSingle(),
+      supabase
+        .from("profiles")
+        .select("id, display_name, email, status, created_at")
+        .eq("id", userId)
+        .maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
-      supabase.from("agent_applications").select("status, created_at").eq("user_id", userId).maybeSingle(),
+      supabase
+        .from("agent_applications")
+        .select("status, created_at")
+        .eq("user_id", userId)
+        .maybeSingle(),
     ]);
 
     if (profileResult.error || rolesResult.error || applicationResult.error) {
