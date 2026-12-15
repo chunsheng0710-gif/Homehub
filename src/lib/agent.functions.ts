@@ -19,7 +19,12 @@ export const getAgentProgress = createServerFn({ method: "GET" })
           .order("created_at", { ascending: false })
       : { data: [], error: null };
     if (reviews.error) throw new Error("無法讀取審核紀錄");
-    return { ownerId: userId, application: application.data, benefit: benefit.data, reviews: reviews.data ?? [] };
+    return {
+      ownerId: userId,
+      application: application.data,
+      benefit: benefit.data,
+      reviews: reviews.data ?? [],
+    };
   });
 
 export const submitQualification = createServerFn({ method: "POST" })
@@ -75,7 +80,12 @@ export const getAdminReviewQueue = createServerFn({ method: "GET" })
         .limit(100),
     ]);
     if (applications.error || benefits.error || reviews.error) throw new Error("無法讀取審核資料");
-    return { ownerId: userId, applications: applications.data, benefits: benefits.data, reviews: reviews.data };
+    return {
+      ownerId: userId,
+      applications: applications.data,
+      benefits: benefits.data,
+      reviews: reviews.data,
+    };
   });
 
 export const reviewQualification = createServerFn({ method: "POST" })

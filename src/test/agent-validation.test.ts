@@ -42,8 +42,12 @@ describe("review security boundaries", () => {
   it("rejects injected owner and reviewer identities", () => {
     expect(qualificationSchema.safeParse({ ...valid, user_id: applicationId }).success).toBe(false);
     expect(
-      reviewSchema.safeParse({ applicationId, status: "approved", note: "", reviewer_id: applicationId })
-        .success,
+      reviewSchema.safeParse({
+        applicationId,
+        status: "approved",
+        note: "",
+        reviewer_id: applicationId,
+      }).success,
     ).toBe(false);
   });
   it("rejects pending status and oversized notes", () => {
