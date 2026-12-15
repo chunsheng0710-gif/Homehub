@@ -1,6 +1,12 @@
 import { createHmac } from "node:crypto";
 
 const ids = ["70000000-0000-4000-8000-000000000001", "70000000-0000-4000-8000-000000000002"];
+const founder = "80000000-0000-4000-8000-000000000001";
+const ordinaryAdmin = "80000000-0000-4000-8000-000000000002";
+const target = "80000000-0000-4000-8000-000000000003";
+ids.push(founder, ordinaryAdmin, target);
+const admins = new Set([ordinaryAdmin]);
+const audit = [];
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id) {
@@ -53,11 +59,16 @@ export async function memberMock(req, url, send, rows, hidden) {
   const path = url.pathname;
   if (path === "/__test/member-reset" && req.method === "POST") {
     state.clear();
+    admins.clear();
+    admins.add(ordinaryAdmin);
+    audit.length = 0;
     send(200, {});
     return true;
   }
   if (path === "/__test/session" && req.method === "GET") {
-    send(200, session(ids[url.searchParams.get("member") === "b" ? 1 : 0]));
+    const member = url.searchParams.get("member");
+    const selected = { a: ids[0], b: ids[1], founder, admin: ordinaryAdmin, target }[member];
+    send(200, session(selected ?? ids[0]));
     return true;
   }
   if (path === "/auth/v1/.well-known/jwks.json") {
@@ -105,7 +116,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     return true;
   }
   if (name === "user_roles") {
-    result([{ role: "consumer" }]);
+    result([{ role: "consumer" }, ...(admins.has(id) ? [{ role: "admin" }] : [])]);
     return true;
   }
   if (
@@ -118,8 +129,54 @@ export async function memberMock(req, url, send, rows, hidden) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    if (name === "current_platform_founder") {
+      send(200, id === founder);
+      return true;
+    }
+    if (name === "has_role") {
+      send(200, input._user_id === id && input._role === "admin" && admins.has(id));
+      return true;
+    }
     if (input._expected !== id) {
       send(403, { message: "owner mismatch" });
+      return true;
+    }
+    if (name === "platform_founder_overview" || name === "manage_platform_admin") {
+      if (id !== founder) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      if (name === "platform_founder_overview") {
+        send(200, {
+          ownerId: id,
+          members: ids.length,
+          activeMembers: ids.length,
+          agents: 0,
+          admins: admins.size,
+          pendingApplications: 0,
+          publishedListings: rows.filter((r) => !hidden.has(r.id)).length,
+          audit: [...audit].reverse().slice(0, 50),
+        });
+        return true;
+      }
+      if (input._target !== target || typeof input._grant !== "boolean" || !input._reason?.trim()) {
+        send(400, { message: "invalid admin change" });
+        return true;
+      }
+      const changed = admins.has(target) !== input._grant;
+      if (changed) {
+        if (input._grant) admins.add(target);
+        else admins.delete(target);
+        audit.push({
+          id: "81000000-0000-4000-8000-" + String(audit.length + 1).padStart(12, "0"),
+          actor_id: id,
+          target_id: target,
+          action: input._grant ? "grant_admin" : "revoke_admin",
+          reason: input._reason,
+          created_at: new Date().toISOString(),
+        });
+      }
+      send(200, changed);
       return true;
     }
     const valid = rows.some((r) => r.id === input._listing && !hidden.has(r.id));

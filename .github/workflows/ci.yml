@@ -51,7 +51,7 @@ jobs:
           mkdir -p /tmp/homehub-browser
           npm install --prefix /tmp/homehub-browser --no-audit --no-fund playwright@1.51.1
           /tmp/homehub-browser/node_modules/.bin/playwright install --with-deps chromium
-          cp tests/browser/mobile.mjs tests/browser/member-mobile.mjs /tmp/homehub-browser/
+          cp tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs /tmp/homehub-browser/
           node tests/browser/mock-supabase.mjs >/tmp/homehub-mock.log 2>&1 &
           mock_pid=$!
           bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
@@ -63,3 +63,4 @@ jobs:
           done
           node /tmp/homehub-browser/mobile.mjs
           node /tmp/homehub-browser/member-mobile.mjs
+          node /tmp/homehub-browser/founder-mobile.mjs

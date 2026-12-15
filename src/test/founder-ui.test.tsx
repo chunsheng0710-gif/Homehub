@@ -1,0 +1,103 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FounderHQ } from "@/components/founder/FounderHQ";
+
+const m = vi.hoisted(() => ({ access: vi.fn(), overview: vi.fn(), change: vi.fn() }));
+vi.mock("@/lib/founder.functions", () => ({
+  getFounderAccess: m.access,
+  getFounderOverview: m.overview,
+  changePlatformAdmin: m.change,
+}));
+const a = "80000000-0000-4000-8000-000000000001";
+const b = "80000000-0000-4000-8000-000000000002";
+const overview = {
+  ownerId: a,
+  members: 3,
+  activeMembers: 3,
+  agents: 0,
+  admins: 1,
+  pendingApplications: 0,
+  publishedListings: 0,
+  audit: [],
+};
+let client: QueryClient;
+beforeEach(() => {
+  vi.resetAllMocks();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  m.access.mockResolvedValue({ ownerId: a, allowed: true });
+  m.overview.mockResolvedValue(overview);
+  m.change.mockResolvedValue({ ownerId: a, changed: true });
+});
+afterEach(() => {
+  cleanup();
+  client.clear();
+});
+function view(id: string) {
+  return (
+    <QueryClientProvider client={client}>
+      <FounderHQ key={id} userId={id} />
+    </QueryClientProvider>
+  );
+}
+
+describe("founder HQ interface", () => {
+  it("never loads overview for an ordinary administrator", async () => {
+    m.access.mockResolvedValue({ ownerId: b, allowed: false });
+    render(view(b));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(m.access).toHaveBeenCalled();
+    expect(m.overview).not.toHaveBeenCalled();
+    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+  });
+
+  it("requires confirmation and sends the founder identity for grant and revoke", async () => {
+    render(view(a));
+    const target = await screen.findByLabelText("目標會員 UUID");
+    fireEvent.change(target, { target: { value: b } });
+    fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test grant" } });
+    const submit = screen.getByRole("button", { name: "確認權限異動" });
+    expect(submit).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(m.change).toHaveBeenCalledWith({
+        data: { expectedOwner: a, targetId: b, reason: "test grant", grant: true },
+      }),
+    );
+    const nextTarget = await screen.findByLabelText("目標會員 UUID");
+    fireEvent.change(nextTarget, { target: { value: b } });
+    fireEvent.change(screen.getByLabelText("操作"), { target: { value: "revoke" } });
+    fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test revoke" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "確認權限異動" }));
+    await waitFor(() =>
+      expect(m.change).toHaveBeenLastCalledWith({
+        data: { expectedOwner: a, targetId: b, reason: "test revoke", grant: false },
+      }),
+    );
+  });
+
+  it("hides founder audit when switching to an unauthorized account", async () => {
+    m.overview.mockResolvedValue({
+      ...overview,
+      audit: [
+        {
+          id: b,
+          actor_id: a,
+          target_id: b,
+          action: "grant_admin",
+          reason: "private audit",
+          created_at: "2026-01-01T00:00:00Z",
+        },
+      ],
+    });
+    const result = render(view(a));
+    expect(await screen.findByText("原因：private audit")).toBeInTheDocument();
+    m.access.mockResolvedValue({ ownerId: a, allowed: true });
+    result.rerender(view(b));
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(screen.queryByText("原因：private audit")).not.toBeInTheDocument();
+    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+  });
+});
