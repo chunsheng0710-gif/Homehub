@@ -33,49 +33,53 @@ rows.push({
   price_twd: 20000,
 });
 const taichungDistricts = [
-  ["xitun","西屯區"],
-  ["nantun","南屯區"],
-  ["beitun","北屯區"],
-  ["west","西區"],
-  ["north","北區"],
-  ["taiping","太平區"],
-  ["central","中區"],
-  ["east","東區"],
-  ["south","南區"],
-  ["fengyuan","豐原區"],
-  ["dongshi","東勢區"],
-  ["dajia","大甲區"],
-  ["qingshui","清水區"],
-  ["shalu","沙鹿區"],
-  ["wuqi","梧棲區"],
-  ["houli","后里區"],
-  ["shengang","神岡區"],
-  ["tanzi","潭子區"],
-  ["daya","大雅區"],
-  ["xinshe","新社區"],
-  ["shigang","石岡區"],
-  ["waipu","外埔區"],
-  ["daan","大安區"],
-  ["wuri","烏日區"],
-  ["dadu","大肚區"],
-  ["longjing","龍井區"],
-  ["wufeng","霧峰區"],
-  ["dali","大里區"],
-  ["heping","和平區"],
+  ["xitun", "西屯區"],
+  ["nantun", "南屯區"],
+  ["beitun", "北屯區"],
+  ["west", "西區"],
+  ["north", "北區"],
+  ["taiping", "太平區"],
+  ["central", "中區"],
+  ["east", "東區"],
+  ["south", "南區"],
+  ["fengyuan", "豐原區"],
+  ["dongshi", "東勢區"],
+  ["dajia", "大甲區"],
+  ["qingshui", "清水區"],
+  ["shalu", "沙鹿區"],
+  ["wuqi", "梧棲區"],
+  ["houli", "后里區"],
+  ["shengang", "神岡區"],
+  ["tanzi", "潭子區"],
+  ["daya", "大雅區"],
+  ["xinshe", "新社區"],
+  ["shigang", "石岡區"],
+  ["waipu", "外埔區"],
+  ["daan", "大安區"],
+  ["wuri", "烏日區"],
+  ["dadu", "大肚區"],
+  ["longjing", "龍井區"],
+  ["wufeng", "霧峰區"],
+  ["dali", "大里區"],
+  ["heping", "和平區"],
 ];
-const districtRows = taichungDistricts.flatMap(([, district], index) =>
-  ["sale", "rent"].flatMap((transaction_type, mode) =>
-    ["台中市", "臺中市"].map((city, spelling) => ({
-      ...rows[0],
-      id: "12345678-1234-4234-8234-" + String(100 + index * 4 + mode * 2 + spelling).padStart(12, "0"),
-      title: "CI 區域 " + district + " " + (mode ? "出租" : "出售") + " " + city[0],
-      city,
-      district,
-      transaction_type,
-      price_twd: mode ? 20000 + index * 100 : 10000000 + index * 10000,
-    })),
-  ),
-);
+const districtRows = [];
+for (const [index, [, district]] of taichungDistricts.entries()) {
+  for (const [mode, transaction_type] of ["sale", "rent"].entries()) {
+    for (const [spelling, city] of ["台中市", "臺中市"].entries()) {
+      const suffix = String(100 + index * 4 + mode * 2 + spelling).padStart(12, "0");
+      districtRows.push({
+        ...rows[0],
+        id: "12345678-1234-4234-8234-" + suffix,
+        title: "CI 區域 " + district + " " + (mode ? "出租" : "出售") + " " + city[0],
+        city,
+        district,
+        transaction_type,
+        price_twd: mode ? 20000 + index * 100 : 10000000 + index * 10000,
+      });
+    }
+  }
+}
 let districtMode = false;
 let hidden = new Set();
 let unavailable = false;
