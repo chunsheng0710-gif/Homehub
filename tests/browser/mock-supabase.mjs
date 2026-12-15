@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { memberMock } from "./member-mock.mjs";
 
 const rows = Array.from({ length: 24 }, (_, index) => {
   const n = index + 1;
@@ -34,12 +35,12 @@ rows.push({
 let hidden = new Set();
 let unavailable = false;
 
-createServer((req, res) => {
+createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1:54321");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Headers", "*");
   res.setHeader("Access-Control-Expose-Headers", "Content-Range");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
   res.setHeader("Content-Type", "application/json");
   res.setHeader("Cache-Control", "no-store");
   function send(status, data) {
@@ -47,6 +48,7 @@ createServer((req, res) => {
     res.end(JSON.stringify(data));
   }
   if (req.method === "OPTIONS") return send(200, {});
+  if (await memberMock(req, url, send, rows, hidden)) return;
   if (url.pathname === "/__test/reset" && req.method === "POST") {
     hidden = new Set();
     unavailable = false;
@@ -72,6 +74,7 @@ createServer((req, res) => {
     const val = value.slice(dot + 1);
     result = result.filter((r) => {
       if (op === "eq") return String(r[key]) === val;
+      if (op === "in") return val.slice(1, -1).split(",").includes(String(r[key]));
       if (op === "gte") return Number(r[key]) >= Number(val);
       if (op === "lte") return Number(r[key]) <= Number(val);
       if (op === "ilike") return String(r[key]).includes(val.replace(/^%|%$/g, ""));

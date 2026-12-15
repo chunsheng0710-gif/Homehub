@@ -1,0 +1,55 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const base = "http://127.0.0.1:5173";
+const api = "http://127.0.0.1:54321";
+const id = "12345678-1234-4234-8234-000000000001";
+const browser = await chromium.launch();
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
+  await context.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return origin === base || origin === api ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  const control = async (path) => assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
+  const visible = (locator) => locator.waitFor({ state: "visible", timeout: 45000 });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  async function login(member) {
+    const session = await (await fetch(api + "/__test/session?member=" + member)).json();
+    await page.goto(base + "/buy");
+    await page.evaluate((s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)), session);
+    await page.reload();
+  }
+  await control("/__test/reset");
+  await control("/__test/member-reset");
+  await login("a");
+  await page.goto(base + "/property/" + id);
+  await button("收藏物件").click({ timeout: 45000 });
+  await button("取消收藏").click({ timeout: 45000 });
+  await button("收藏物件").click({ timeout: 45000 });
+  await button("記錄此次瀏覽").click({ timeout: 45000 });
+  await page.goto(base + "/buy?city=台中市");
+  await page.getByLabel("搜尋名稱").fill("CI A private search");
+  await button("儲存搜尋").click();
+  await visible(page.getByText("搜尋條件已儲存", { exact: true }));
+  await page.goto(base + "/account");
+  await visible(page.getByText("CI A private search", { exact: true }));
+  await visible(page.getByRole("heading", { name: "我的收藏（1/200）" }));
+  await visible(page.getByRole("heading", { name: "最近瀏覽（1/50）" }));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS: authenticated 390px favorites, removal, search and explicit history");
+  await control("/__test/hide?id=" + id);
+  await visible(page.getByText("物件已不公開", { exact: true }).first());
+  await button("取消收藏").click({ timeout: 45000 });
+  await button("清除全部瀏覽紀錄").click({ timeout: 45000 });
+  await visible(page.getByRole("heading", { name: "最近瀏覽（0/50）" }));
+  await login("b");
+  await page.goto(base + "/account");
+  await visible(page.getByRole("heading", { name: "我的收藏（0/200）" }));
+  await visible(page.getByText("尚無儲存搜尋"));
+  assert.equal(await page.getByText("CI A private search").count(), 0);
+  console.log("PASS: hidden references, history clearing and account switch");
+} finally {
+  await browser.close();
+}
