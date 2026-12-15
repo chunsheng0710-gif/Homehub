@@ -57,6 +57,13 @@
       "when": 1797345000000,
       "tag": "0007_listing_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797346000000,
+      "tag": "0008_photo_read_guard",
+      "breakpoints": true
     }
   ]
 }
