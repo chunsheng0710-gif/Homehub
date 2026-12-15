@@ -1,8 +1,12 @@
-export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+export const ORIGINAL_PHOTO_BYTES = 150 * 1024 * 1024;
+export const DESIGN_MAX_PIXELS = 250000000;
+// Conservative mobile gate until device-specific decoding is verified.
+export const SAFE_DECODE_PIXELS = 40000000;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export function detectImage(bytes: Uint8Array) {
-  if (bytes.length < 12 || bytes.length > MAX_PHOTO_BYTES) return null;
+export function detectImage(bytes: Uint8Array, limit = MAX_PHOTO_BYTES) {
+  if (bytes.length < 12 || bytes.length > limit) return null;
   if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
   if ([137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v)) return "image/png";
   const text = (start: number) => String.fromCharCode(...bytes.slice(start, start + 4));
@@ -30,7 +34,7 @@ export function isCleanJpeg(b: Uint8Array): boolean {
       if (frame || length < 11 || b[i + 2] !== 8) return false;
       const height = (b[i + 3]! << 8) | b[i + 4]!;
       const width = (b[i + 5]! << 8) | b[i + 6]!;
-      if (!width || !height || width > 4096 || height > 4096) return false;
+      if (!width || !height || width > 2560 || height > 2560) return false;
       frame = true;
     } else if (marker === 0xdb) {
       tables = true;
@@ -55,15 +59,72 @@ export function isCleanJpeg(b: Uint8Array): boolean {
   return false;
 }
 
+// Read bounded headers before invoking the browser decoder. Unknown formats fail closed.
+export function sourceDimensions(b: Uint8Array): [number, number] | null {
+  const type = detectImage(b, ORIGINAL_PHOTO_BYTES);
+  if (type === "image/png" && b.length >= 24) {
+    const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (String.fromCharCode(...b.slice(12, 16)) !== "IHDR") return null;
+    return [view.getUint32(16), view.getUint32(20)];
+  }
+  if (type === "image/jpeg") {
+    let i = 2;
+    while (i + 8 < b.length) {
+      if (b[i++] !== 255) return null;
+      const marker = b[i++];
+      const size = (b[i]! << 8) | b[i + 1]!;
+      if (size < 2 || i + size > b.length) return null;
+      if (marker === 192 || marker === 194) {
+        if (size < 8) return null;
+        return [(b[i + 5]! << 8) | b[i + 6]!, (b[i + 3]! << 8) | b[i + 4]!];
+      }
+      if (marker === 218 || marker === 217) return null;
+      i += size;
+    }
+  }
+  if (type === "image/webp" && b.length >= 30) {
+    const chunk = String.fromCharCode(...b.slice(12, 16));
+    if (chunk === "VP8X" && !(b[20]! & 2)) {
+      return [
+        1 + b[24]! + (b[25]! << 8) + (b[26]! << 16),
+        1 + b[27]! + (b[28]! << 8) + (b[29]! << 16),
+      ];
+    }
+    if (chunk === "VP8 " && b[23] === 157 && b[24] === 1 && b[25] === 42) {
+      return [(b[26]! | (b[27]! << 8)) & 16383, (b[28]! | (b[29]! << 8)) & 16383];
+    }
+    if (chunk === "VP8L" && b[20] === 47) {
+      return [
+        1 + (b[21]! | ((b[22]! & 63) << 8)),
+        1 + ((b[22]! >> 6) | (b[23]! << 2) | ((b[24]! & 15) << 10)),
+      ];
+    }
+  }
+  return null;
+}
+
+export function safeSourceDimensions(dimensions: [number, number] | null): boolean {
+  return Boolean(
+    dimensions &&
+      dimensions[0] > 0 &&
+      dimensions[1] > 0 &&
+      dimensions[0] * dimensions[1] <= SAFE_DECODE_PIXELS,
+  );
+}
+
 export async function preparePhoto(file: File): Promise<Blob> {
-  if (file.size > MAX_PHOTO_BYTES || !PHOTO_TYPES.includes(file.type))
-    throw new Error("僅支援 10MB 內 JPEG、PNG、WebP");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (detectImage(bytes) !== file.type) throw new Error("圖片格式不符");
+  if (file.size > ORIGINAL_PHOTO_BYTES || !PHOTO_TYPES.includes(file.type))
+    throw new Error("照片格式不支援或超過150MB");
+  const header = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
+  if (detectImage(header, ORIGINAL_PHOTO_BYTES) !== file.type)
+    throw new Error("圖片格式不符");
+  const dimensions = sourceDimensions(header);
+  if (!safeSourceDimensions(dimensions)) throw new Error("圖片超過目前安全解碼限制");
   const bitmap = await createImageBitmap(file);
   try {
-    if (bitmap.width * bitmap.height > 40000000) throw new Error("圖片尺寸過大");
-    const scale = Math.min(1, 4096 / Math.max(bitmap.width, bitmap.height));
+    if (!safeSourceDimensions([bitmap.width, bitmap.height]))
+      throw new Error("圖片尺寸過大");
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
     canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -72,15 +133,18 @@ export async function preparePhoto(file: File): Promise<Blob> {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        (value) => (value ? resolve(value) : reject(new Error("圖片轉換失敗"))),
-        "image/jpeg",
-        0.85,
-      ),
-    );
-    if (!isCleanJpeg(new Uint8Array(await blob.arrayBuffer()))) throw new Error("圖片驗證失敗");
-    return blob;
+    for (const quality of [0.85, 0.75, 0.65, 0.5]) {
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (value) => (value ? resolve(value) : reject(new Error("圖片轉換失敗"))),
+          "image/jpeg",
+          quality,
+        ),
+      );
+      if (blob.size <= MAX_PHOTO_BYTES && isCleanJpeg(new Uint8Array(await blob.arrayBuffer())))
+        return blob;
+    }
+    throw new Error("無法安全壓縮圖片");
   } finally {
     bitmap.close();
   }

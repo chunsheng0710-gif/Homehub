@@ -43,41 +43,14 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     assertSessionOwner(data.expectedOwner, context.userId);
     const bytes = new Uint8Array(await data.photo.arrayBuffer());
     if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const reserved = await context.supabase.rpc("reserve_listing_photo", {
-      _listing: data.listingId,
-    });
-    if (reserved.error || !reserved.data) throw new Error("無法保留照片名額");
-    const row = reserved.data;
-    const bucket = supabaseAdmin.storage.from("listing-photos");
-    const uploaded = await bucket.upload(row.object_path, bytes, {
-      contentType: "image/jpeg",
-      upsert: false,
-    });
-    if (uploaded.error) {
-      await supabaseAdmin.from("listing_photos").delete().eq("id", row.id).eq("ready", false);
-      throw new Error("照片上傳失敗");
-    }
-    const ready = await supabaseAdmin
-      .from("listing_photos")
-      .update({ ready: true })
-      .eq("id", row.id)
-      .eq("ready", false)
-      .select("id")
-      .single();
-    if (ready.error) {
-      const removed = await bucket.remove([row.object_path]);
-      if (!removed.error)
-        await supabaseAdmin.from("listing_photos").delete().eq("id", row.id).eq("ready", false);
-      throw new Error("照片確認失敗");
-    }
-    return { ownerId: context.userId };
+    // Fail closed until trusted server decoding and both variants are integrated.
+    throw new Error("照片完整解碼服務尚未啟用");
   });
 
 export const reorderPhotos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
-    identity.extend({ ids: z.array(z.string().uuid()).max(20) }).parse(input),
+    identity.extend({ ids: z.array(z.string().uuid()).max(30) }).parse(input),
   )
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);

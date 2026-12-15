@@ -40,14 +40,14 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
   const ready = photos.filter((p) => p.ready);
   return (
     <section className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-bold">物件照片（{photos.length}/20）</h2>
+      <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
       <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
       <label className="block">
-        選取照片（JPEG、PNG、WebP，10MB 內）
+        選取照片（JPEG、PNG、WebP，150MB 內，暫限4000萬畫素）
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={busy || photos.length >= 20}
+          disabled={busy || photos.length >= 30}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
@@ -85,7 +85,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
               })
             }
           >
-            查看原圖（下載）
+            下載最佳化照片
           </Button>
           <Button
             disabled={busy || index === 0 || ready.length !== photos.length}
