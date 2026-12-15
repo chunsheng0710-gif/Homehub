@@ -32,6 +32,22 @@ try {
   await login("founder");
   await heading.waitFor({ timeout: 45000 });
   const button = (name) => page.getByRole("button", { name, exact: true });
+  const metrics = page.getByRole("region", { name: "營運統計" });
+  await metrics.waitFor({ timeout: 45000 });
+  const updated = metrics.locator("time");
+  const firstUpdate = await updated.getAttribute("datetime");
+  assert.ok(Number.isFinite(Date.parse(firstUpdate)));
+  for (const label of ["會員總數", "正常會員", "房仲角色數", "管理員數", "待審核申請", "公開物件"]) {
+    await metrics.getByText(label, { exact: true }).waitFor();
+  }
+  await button("重新整理營運數據").click();
+  await metrics.waitFor({ timeout: 45000 });
+  await page.waitForFunction((previous) => {
+    const value = document.querySelector('[aria-label="營運統計"] time')?.dateTime;
+    return value && Date.parse(value) > Date.parse(previous);
+  }, firstUpdate);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS: founder operating metrics and manual refresh at 390px");
   const billing = page.getByRole("heading", { name: "刊登方案與價格管理" });
   const submit = page.getByRole("button", { name: "確認權限異動" });
   async function change(grant) {
@@ -86,6 +102,7 @@ try {
   await page.getByRole("heading", { name: "個人找房中心" }).waitFor({ timeout: 45000 });
   assert.equal(await heading.count(), 0);
   assert.equal(await billing.count(), 0);
+  assert.equal(await metrics.count(), 0);
   assert.equal(await page.getByText("CI billing draft").count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   console.log("PASS: ordinary admin cannot see founder HQ or audit after account switch");

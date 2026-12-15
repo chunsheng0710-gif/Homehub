@@ -73,21 +73,38 @@ function FounderPanel({ userId }: { userId: string }) {
         <p role="status">正在確認管理權限…</p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3">
-            {[
-              ["會員總數", data.members],
-              ["正常會員", data.activeMembers],
-              ["房仲角色數", data.agents],
-              ["管理員數", data.admins],
-              ["待審核申請", data.pendingApplications],
-              ["公開物件", data.publishedListings],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-lg border p-3">
-                <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="break-all text-xl font-bold">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <section aria-label="營運統計" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold">營運數據總覽</h3>
+              <Button variant="outline" disabled={busy} onClick={() => void query.refetch()}>
+                重新整理營運數據
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              最後更新：
+              <time dateTime={new Date(query.dataUpdatedAt).toISOString()}>
+                {new Intl.DateTimeFormat("zh-TW", {
+                  dateStyle: "short",
+                  timeStyle: "medium",
+                }).format(query.dataUpdatedAt)}
+              </time>
+            </p>
+            <dl className="grid grid-cols-2 gap-3">
+              {[
+                ["會員總數", data.members],
+                ["正常會員", data.activeMembers],
+                ["房仲角色數", data.agents],
+                ["管理員數", data.admins],
+                ["待審核申請", data.pendingApplications],
+                ["公開物件", data.publishedListings],
+              ].map(([label, value]) => (
+                <div key={label} className="min-w-0 rounded-lg border p-3">
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="break-all text-xl font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
           <form
             className="space-y-3 rounded-xl border p-3"
             onSubmit={(event) => {
