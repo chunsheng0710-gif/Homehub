@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { DISTRICTS } from "@/data/districts";
 import { Button } from "@/components/ui/button";
 import { readDraft, saveDraft } from "@/lib/listing-draft.functions";
 import { saveDraftInput } from "@/lib/listing-draft";
@@ -66,6 +67,7 @@ function DraftForm({
   onSaved: () => Promise<void>;
 }) {
   const [transaction, setTransaction] = useState(initial?.transaction_type ?? "sale");
+  const [city, setCity] = useState(initial?.city ?? "台中市");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -147,8 +149,6 @@ function DraftForm({
         {(
           [
             ["title", "物件標題", 120],
-            ["city", "縣市", 50],
-            ["district", "行政區", 50],
             ["street_label", "公開路段（勿填門牌）", 120],
           ] as const
         ).map(([key, label, max]) => (
@@ -163,6 +163,46 @@ function DraftForm({
             />
           </label>
         ))}
+        <label className="grid gap-1">
+          縣市
+          <input
+            name="city"
+            value={city}
+            onChange={(event) => setCity(event.target.value)}
+            required
+            maxLength={50}
+            className={inputClass}
+          />
+        </label>
+        <label className="grid gap-1">
+          行政區
+          {city === "台中市" || city === "臺中市" ? (
+            <select
+              name="district"
+              defaultValue={initial?.district ?? ""}
+              required
+              className={inputClass}
+            >
+              <option value="">請選擇行政區</option>
+              {initial?.district && !DISTRICTS.some((d) => d.name === initial.district) && (
+                <option value={initial.district}>{initial.district}（既有資料）</option>
+              )}
+              {DISTRICTS.map((district) => (
+                <option key={district.id} value={district.name}>
+                  {district.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              name="district"
+              defaultValue={initial?.district ?? ""}
+              required
+              maxLength={50}
+              className={inputClass}
+            />
+          )}
+        </label>
         <label className="grid gap-1 sm:col-span-2">
           完整地址（非公開）
           <input

@@ -1,6 +1,35 @@
 // Shapes mirror the future database tables, so swapping sample data for Supabase changes only src/lib/listings.ts.
 export type CityId = "taichung";
-export type DistrictId = "xitun" | "nantun" | "beitun" | "west" | "north" | "taiping";
+export type DistrictId =
+  | "xitun"
+  | "nantun"
+  | "beitun"
+  | "west"
+  | "north"
+  | "taiping"
+  | "central"
+  | "east"
+  | "south"
+  | "fengyuan"
+  | "dongshi"
+  | "dajia"
+  | "qingshui"
+  | "shalu"
+  | "wuqi"
+  | "houli"
+  | "shengang"
+  | "tanzi"
+  | "daya"
+  | "xinshe"
+  | "shigang"
+  | "waipu"
+  | "daan"
+  | "wuri"
+  | "dadu"
+  | "longjing"
+  | "wufeng"
+  | "dali"
+  | "heping";
 export type TransactionType = "sale" | "rent";
 export type PropertyType = "apartment" | "elevator_building" | "townhouse" | "walkup" | "studio";
 
