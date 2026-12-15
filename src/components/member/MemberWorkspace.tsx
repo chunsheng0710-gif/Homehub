@@ -1,0 +1,132 @@
+import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
+import { formatPrice } from "@/lib/format";
+import { savedFilters } from "@/lib/member-workspace";
+import {
+  changeMemberFavorite,
+  clearMemberViews,
+  removeMemberSearch,
+} from "@/lib/member-workspace.functions";
+import { useMemberWorkspace, useWorkspaceAction } from "./useMemberWorkspace";
+
+export function MemberWorkspace({ userId }: { userId: string }) {
+  const { query, data } = useMemberWorkspace(userId);
+  const { busy, run } = useWorkspaceAction(userId);
+  return (
+    <section className="mt-6 min-w-0 space-y-5 rounded-2xl border bg-card p-4 sm:p-6">
+      <h2 className="text-xl font-bold">個人找房中心</h2>
+      {query.isError ? (
+        <div role="alert">
+          <p>無法取得私人找房資料</p>
+          <Button onClick={() => void query.refetch()}>重新讀取</Button>
+        </div>
+      ) : !data ? (
+        <p role="status">正在確認會員資料及公開物件…</p>
+      ) : (
+        <>
+          <section className="space-y-2">
+            <h3 className="font-bold">我的收藏（{data.favorites.length}/200）</h3>
+            {data.favorites.length === 0 && <p>尚無收藏</p>}
+            {data.favorites.map(({ reference, listing }) => (
+              <div key={reference.listing_id} className="space-y-2 rounded-lg border p-3">
+                {listing ? (
+                  <Link
+                    className="block break-words underline"
+                    to="/property/$id"
+                    params={{ id: listing.id }}
+                  >
+                    {listing.title}・{formatPrice(listing.price_twd, listing.transaction_type)}
+                  </Link>
+                ) : (
+                  <p>物件已不公開</p>
+                )}
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        changeMemberFavorite({
+                          data: {
+                            expectedOwner: userId,
+                            listingId: reference.listing_id,
+                            save: false,
+                          },
+                        }),
+                      "已取消收藏",
+                    )
+                  }
+                >
+                  取消收藏
+                </Button>
+              </div>
+            ))}
+          </section>
+          <section className="space-y-2">
+            <h3 className="font-bold">儲存搜尋（{data.searches.length}/30）</h3>
+            {data.searches.length === 0 && <p>尚無儲存搜尋</p>}
+            {data.searches.map((search) => {
+              const filters = savedFilters.safeParse(search.filters);
+              return (
+                <div key={search.id} className="space-y-2 rounded-lg border p-3">
+                  <p className="break-words">{search.label}</p>
+                  {filters.success && (
+                    <Link
+                      className="mr-3 underline"
+                      to={search.transaction_type === "sale" ? "/buy" : "/rent"}
+                      search={filters.data}
+                    >
+                      重新搜尋
+                    </Link>
+                  )}
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(
+                        () =>
+                          removeMemberSearch({
+                            data: { expectedOwner: userId, searchId: search.id },
+                          }),
+                        "已刪除搜尋",
+                      )
+                    }
+                  >
+                    刪除搜尋
+                  </Button>
+                </div>
+              );
+            })}
+          </section>
+          <section className="space-y-2">
+            <h3 className="font-bold">最近瀏覽（{data.views.length}/50）</h3>
+            <p className="text-sm text-muted-foreground">僅儲存你主動記錄的物件。</p>
+            {data.views.map(({ reference, listing }) => (
+              <div key={reference.listing_id} className="break-words rounded-lg border p-3">
+                {listing ? (
+                  <Link to="/property/$id" params={{ id: listing.id }} className="underline">
+                    {listing.title}
+                  </Link>
+                ) : (
+                  "物件已不公開"
+                )}
+              </div>
+            ))}
+            <Button
+              variant="outline"
+              disabled={busy || data.views.length === 0}
+              onClick={() =>
+                void run(
+                  () => clearMemberViews({ data: { expectedOwner: userId } }),
+                  "已清除瀏覽紀錄",
+                )
+              }
+            >
+              清除全部瀏覽紀錄
+            </Button>
+          </section>
+        </>
+      )}
+    </section>
+  );
+}

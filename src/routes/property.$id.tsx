@@ -5,6 +5,7 @@ import { getPublicListing, type PublicListing } from "@/lib/public-listings";
 import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
+import { ListingMemberActions } from "@/components/member/ListingMemberActions";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
 
 export const Route = createFileRoute("/property/$id")({
@@ -50,6 +51,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
       </p>
       <h1 className="break-words text-2xl font-bold">{l.title}</h1>
+      <ListingMemberActions listingId={l.id} />
       <p className="text-3xl font-bold text-primary">
         {formatPrice(l.price_twd, l.transaction_type)}
       </p>

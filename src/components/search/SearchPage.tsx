@@ -7,6 +7,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { SaveSearch } from "@/components/member/SaveSearch";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 import type { PublicListing } from "@/lib/public-listings";
 import { FilterPanel } from "./FilterPanel";
@@ -56,6 +57,7 @@ export function SearchPage({
         {mode === "sale" ? "FOR SALE" : "FOR RENT"}
       </p>
       <h1 className="mt-1 text-2xl font-bold text-primary md:text-3xl">{title}</h1>
+      <SaveSearch search={search} mode={mode} />
 
       <div className="mt-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden lg:block" aria-label="篩選條件">
