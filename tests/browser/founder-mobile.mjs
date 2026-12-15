@@ -37,9 +37,12 @@ try {
   const updated = metrics.locator("time");
   const firstUpdate = await updated.getAttribute("datetime");
   assert.ok(Number.isFinite(Date.parse(firstUpdate)));
-  for (const label of ["會員總數", "正常會員", "房仲角色數", "管理員數", "待審核申請", "公開物件"]) {
-    await metrics.getByText(label, { exact: true }).waitFor();
-  }
+  await metrics.getByText("會員總數", { exact: true }).waitFor();
+  await metrics.getByText("正常會員", { exact: true }).waitFor();
+  await metrics.getByText("房仲角色數", { exact: true }).waitFor();
+  await metrics.getByText("管理員數", { exact: true }).waitFor();
+  await metrics.getByText("待審核申請", { exact: true }).waitFor();
+  await metrics.getByText("公開物件", { exact: true }).waitFor();
   await button("重新整理營運數據").click();
   await metrics.waitFor({ timeout: 45000 });
   await page.waitForFunction((previous) => {
