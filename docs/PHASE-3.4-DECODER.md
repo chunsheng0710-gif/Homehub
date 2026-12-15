@@ -1,0 +1,3 @@
+# Phase 3.4 server decoder
+
+Cloudflare Images binding adapter: input(stream), transform, output. WebP preferred; JPEG fallback. Both output variants pass metadata and dimension gates. The binding is dependency-injected and not yet wired to a real runtime. Upload API remains intentionally disabled; no automatic activation, no production resources. Storage helper is not called by upload until the decoder is verified. Existing .jpg database paths require a later format-aware migration before WebP storage. Delete uses the locked database transition and deletes both variants; failed cleanup leaves pending records for future recovery. Do not enable until real binding, full decode fixtures, storage integration and recovery are tested.
