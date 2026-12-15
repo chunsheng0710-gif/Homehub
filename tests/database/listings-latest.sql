@@ -25,7 +25,10 @@ DO $test$ DECLARE item record; n integer:=0; BEGIN
  IF (SELECT count(*) FROM public.property_listings WHERE status='published')<>15 THEN RAISE EXCEPTION 'wrong quota'; END IF;
  BEGIN UPDATE public.property_listings SET status='published'; RAISE EXCEPTION 'direct publish allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN UPDATE public.property_listings SET agent_id='30000000-0000-0000-0000-000000000002'; RAISE EXCEPTION 'owner change allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
- PERFORM public.set_listing_publication((SELECT id FROM public.property_listings WHERE status='published' LIMIT 1),false);
+ SELECT id INTO item FROM public.property_listings WHERE status='published' LIMIT 1;
+ PERFORM public.set_listing_publication(item.id,false);
+ IF EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=item.id) THEN RAISE EXCEPTION 'unlisted detail visible'; END IF;
+ RAISE NOTICE 'PASS: unlisted detail hidden even from owner';
  PERFORM public.set_listing_publication((SELECT id FROM public.property_listings WHERE status='draft' LIMIT 1),true);
  IF (SELECT count(*) FROM public.property_listings WHERE status='published')<>15 THEN RAISE EXCEPTION 'slot reuse failed'; END IF;
  IF (SELECT count(*) FROM public.public_property_listings)<>15 THEN RAISE EXCEPTION 'owner sees private rows via public view'; END IF;

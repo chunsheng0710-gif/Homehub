@@ -62,3 +62,18 @@ export async function searchPublicListings(
   if (result.error || result.count === null) throw new Error("公開物件查詢失敗");
   return { listings: result.data ?? [], total: result.count, page: p.page, size: p.size };
 }
+
+export function isPublicListingId(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+}
+
+export async function getPublicListing(id: string): Promise<PublicListing | null> {
+  if (!isPublicListingId(id)) return null;
+  const result = await supabase
+    .from("public_property_listings")
+    .select(PUBLIC_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (result.error) throw new Error("公開物件載入失敗");
+  return result.data;
+}
