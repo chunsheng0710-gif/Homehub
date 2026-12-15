@@ -51,6 +51,13 @@ try {
   assert.equal(await page.locator("article").count(), 2);
   await noOverflow();
   console.log("PASS: mobile filter sheet and city/district query");
+  for (const city of ["台中市", "臺中市"]) {
+    await page.goto(base + "/buy?city=" + encodeURIComponent(city) + "&district=xitun");
+    await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
+    await visible(page.getByText("CI 合成出售物件 02", { exact: true }));
+    await noOverflow();
+  }
+  console.log("PASS: both Taichung city spellings include legacy and canonical rows");
   await page.goto(base + "/rent");
   await visible(page.getByText("CI 合成出租物件", { exact: true }));
   assert.equal(await page.locator("article").count(), 1);

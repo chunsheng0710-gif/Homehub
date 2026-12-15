@@ -8,7 +8,7 @@ const rows = Array.from({ length: 24 }, (_, index) => {
     title: "CI 合成出售物件 " + String(n).padStart(2, "0"),
     transaction_type: "sale",
     property_type: "apartment",
-    city: n <= 22 ? "台中市" : "高雄市",
+    city: n === 2 ? "臺中市" : n <= 22 ? "台中市" : "高雄市",
     district: n <= 22 ? "西屯區" : "左營區",
     street_label: "合成路段",
     price_twd: n * 1000000,

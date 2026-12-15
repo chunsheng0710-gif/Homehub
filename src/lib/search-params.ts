@@ -1,5 +1,6 @@
 // URL search params for /buy and /rent. Unknown or invalid values are dropped,
 // so a shared or hand-edited link never breaks the page.
+import { normalizeCity } from "@/lib/location";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import type {
   DistrictId,
@@ -38,7 +39,7 @@ export function validateSearchParams(raw: Record<string, unknown>): SearchParams
   const district = str(raw["district"]);
   const location = /^[\p{L}\p{N} -]{1,50}$/u;
   const city = str(raw["city"]);
-  if (city && location.test(city)) out.city = city;
+  if (city && location.test(city)) out.city = normalizeCity(city);
   if (district && location.test(district)) out.district = district;
   const page = num(raw["page"]);
   if (page !== undefined && Number.isInteger(page) && page >= 1 && page <= 10000) out.page = page;

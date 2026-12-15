@@ -1,3 +1,4 @@
+import { normalizeCity } from "@/lib/location";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { readDraftInput, saveDraftInput } from "@/lib/listing-draft";
@@ -12,7 +13,7 @@ export const saveDraft = createServerFn({ method: "POST" })
     assertSessionOwner(data.expectedOwner, userId);
     const result = await supabase.rpc("save_listing_draft", {
       _listing_id: data.listingId,
-      _fields: data.fields,
+      _fields: { ...data.fields, city: normalizeCity(data.fields.city) },
       _exact_address: data.exactAddress,
     });
     if (result.error) throw new Error("草稿儲存失敗，請確認資料與房仲資格");

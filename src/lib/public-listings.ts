@@ -1,3 +1,4 @@
+import { citySearchValues } from "@/lib/location";
 import { supabase } from "@/integrations/supabase/client";
 import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
 import type { Database } from "@/integrations/supabase/types";
@@ -44,7 +45,7 @@ export async function searchPublicListings(
     .from("public_property_listings")
     .select(PUBLIC_COLUMNS, { count: "exact" })
     .eq("transaction_type", mode);
-  if (p.city) q = q.eq("city", p.city);
+  if (p.city) q = q.in("city", citySearchValues(p.city));
   if (p.district) q = q.eq("district", p.district);
   if (p.type && Object.hasOwn(PROPERTY_TYPE_NAMES, p.type))
     q = q.eq("property_type", p.type as PublicListing["property_type"]);
