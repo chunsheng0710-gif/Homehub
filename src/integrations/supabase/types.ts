@@ -147,6 +147,37 @@ export type Database = {
           },
         ];
       };
+      listing_photos: {
+        Row: {
+          id: string;
+          listing_id: string;
+          object_path: string;
+          position: number;
+          ready: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          listing_id: string;
+          object_path: string;
+          position: number;
+          ready?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          position?: number;
+          ready?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listing_photos_listing_id_fkey";
+            columns: ["listing_id"];
+            isOneToOne: false;
+            referencedRelation: "property_listings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       property_listings: {
         Row: {
           id: string;
@@ -296,6 +327,15 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      can_manage_listing_photos: { Args: { _listing: string }; Returns: boolean };
+      reserve_listing_photo: {
+        Args: { _listing: string };
+        Returns: Database["public"]["Tables"]["listing_photos"]["Row"];
+      };
+      reorder_listing_photos: {
+        Args: { _listing: string; _ids: string[] };
+        Returns: undefined;
+      };
       save_listing_draft: {
         Args: { _listing_id: string | null; _fields: Json; _exact_address: string };
         Returns: string;
