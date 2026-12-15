@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { getAgentProgress, submitQualification } from "@/lib/agent.functions";
 import { qualificationSchema, type Qualification } from "@/lib/agent-validation";
 
@@ -25,8 +26,12 @@ const statusNames = {
 export function AgentQualification({ userId }: { userId: string }) {
   const client = useQueryClient();
   const query = useQuery({
-    queryKey: ["agent-progress", userId],
-    queryFn: () => getAgentProgress(),
+    queryKey: privateQueryKey("agent-progress", userId),
+    queryFn: async () => {
+      const data = await getAgentProgress();
+      assertSessionOwner(userId, data.ownerId);
+      return data;
+    },
   });
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入申請資料中…</p>;
@@ -46,8 +51,8 @@ export function AgentQualification({ userId }: { userId: string }) {
     setBusy(true);
     try {
       await submitQualification({ data: parsed.data });
-      await client.invalidateQueries({ queryKey: ["agent-progress", userId] });
-      await client.invalidateQueries({ queryKey: ["my-account"] });
+      await client.invalidateQueries({ queryKey: privateQueryKey("agent-progress", userId) });
+      await client.invalidateQueries({ queryKey: privateQueryKey("account", userId) });
       toast.success("資格申請已送出");
     } catch {
       toast.error("送出失敗，請重新整理並確認申請狀態");

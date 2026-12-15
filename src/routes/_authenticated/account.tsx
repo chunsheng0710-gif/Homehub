@@ -16,11 +16,18 @@ import { Button } from "@/components/ui/button";
 import { getMyAccount } from "@/lib/account.functions";
 import { AgentQualification } from "@/components/agent/AgentQualification";
 import { AdminReview } from "@/components/agent/AdminReview";
+import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
-const accountQueryOptions = queryOptions({
-  queryKey: ["my-account"],
-  queryFn: () => getMyAccount(),
-});
+const accountQueryOptions = (userId: string) =>
+  queryOptions({
+    queryKey: privateQueryKey("account", userId),
+    queryFn: async () => {
+      const data = await getMyAccount();
+      assertSessionOwner(userId, data.profile.id);
+      return data;
+    },
+    staleTime: 0,
+  });
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
@@ -34,14 +41,19 @@ export const Route = createFileRoute("/_authenticated/account")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(accountQueryOptions),
   component: AccountPage,
 });
 
 const roleNames = { consumer: "一般會員", agent: "房仲會員", admin: "管理員" } as const;
 
 function AccountPage() {
-  const { data } = useSuspenseQuery(accountQueryOptions);
+  const { user, isLoading } = useAuth();
+  if (isLoading || !user) return <p>確認登入身分中…</p>;
+  return <AccountContent key={user.id} userId={user.id} />;
+}
+
+function AccountContent({ userId }: { userId: string }) {
+  const { data } = useSuspenseQuery(accountQueryOptions(userId));
   const { signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
 

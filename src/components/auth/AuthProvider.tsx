@@ -3,6 +3,7 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { clearPrivateQueries } from "@/lib/private-cache";
 
 type AuthContextValue = {
   user: User | null;
@@ -21,14 +22,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let observed = false;
+    let currentId: string | null = null;
     void supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
+      if (!active || observed) return;
+      currentId = data.session?.user.id ?? null;
       setUser(data.session?.user ?? null);
       setIsLoading(false);
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
+      observed = true;
+      const nextId = session?.user.id ?? null;
+      if (currentId !== nextId || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        clearPrivateQueries(queryClient);
+      }
+      currentId = nextId;
       setUser(session?.user ?? null);
       setIsLoading(false);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;

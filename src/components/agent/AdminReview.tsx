@@ -2,14 +2,19 @@ import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { getAdminReviewQueue, reviewQualification } from "@/lib/agent.functions";
 import { reviewSchema } from "@/lib/agent-validation";
 
 export function AdminReview({ userId }: { userId: string }) {
   const client = useQueryClient();
   const query = useQuery({
-    queryKey: ["admin-review", userId],
-    queryFn: () => getAdminReviewQueue(),
+    queryKey: privateQueryKey("admin-review", userId),
+    queryFn: async () => {
+      const data = await getAdminReviewQueue();
+      assertSessionOwner(userId, data.ownerId);
+      return data;
+    },
   });
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入審核後台…</p>;
@@ -31,7 +36,7 @@ export function AdminReview({ userId }: { userId: string }) {
     setBusy(true);
     try {
       await reviewQualification({ data: parsed.data });
-      await client.invalidateQueries({ queryKey: ["admin-review", userId] });
+      await client.invalidateQueries({ queryKey: privateQueryKey("admin-review", userId) });
       toast.success("審核完成");
     } catch {
       toast.error("審核失敗，請重新整理並確認權限與狀態");
