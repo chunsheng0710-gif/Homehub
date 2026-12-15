@@ -1,7 +1,12 @@
 import { createHmac } from "node:crypto";
 import { billingRead, billingWrite, resetBilling } from "./billing-mock.mjs";
 
-import { agentIds, resetSubscriptions, subscriptionRead, subscriptionRpc } from "./subscription-mock.mjs";
+import {
+  agentIds,
+  resetSubscriptions,
+  subscriptionRead,
+  subscriptionRpc,
+} from "./subscription-mock.mjs";
 
 const ids = ["70000000-0000-4000-8000-000000000001", "70000000-0000-4000-8000-000000000002"];
 const founder = "80000000-0000-4000-8000-000000000001";

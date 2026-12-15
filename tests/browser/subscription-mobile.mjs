@@ -114,34 +114,42 @@ try {
   assert.equal(await submit.count(), 0);
   assert.equal(await page.getByText("原因：CI subscription create").count(), 0);
   assert.equal(
-    (await rpc(owner, "cancel_agent_subscription_draft", {
-      _expected: owner.user.id,
-      _subscription: row.id,
-      _reason: "forbidden",
-    })).status,
+    (
+      await rpc(owner, "cancel_agent_subscription_draft", {
+        _expected: owner.user.id,
+        _subscription: row.id,
+        _reason: "forbidden",
+      })
+    ).status,
     403,
   );
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  console.log("PASS: 390px subscription create, historical price, exact term and own read-only quota");
+  console.log(
+    "PASS: 390px subscription create, historical price, exact term and own read-only quota",
+  );
   const other = await login("otherAgent");
   await page.getByRole("heading", { name: "我的訂閱草稿" }).waitFor();
   await page.getByText("尚無訂閱草稿", { exact: true }).waitFor();
   assert.equal(await page.getByText("價格版本 V2 · NT$ 399").count(), 0);
   assert.equal(
-    (await rpc(other, "preview_agent_subscription_quota", {
-      _expected: other.user.id,
-      _subscription: row.id,
-    })).status,
+    (
+      await rpc(other, "preview_agent_subscription_quota", {
+        _expected: other.user.id,
+        _subscription: row.id,
+      })
+    ).status,
     403,
   );
   const admin = await login("admin");
   await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
   assert.equal(await button("開啟房仲訂閱管理").count(), 0);
   assert.equal(
-    (await rpc(admin, "preview_agent_subscription_quota", {
-      _expected: admin.user.id,
-      _subscription: row.id,
-    })).status,
+    (
+      await rpc(admin, "preview_agent_subscription_quota", {
+        _expected: admin.user.id,
+        _subscription: row.id,
+      })
+    ).status,
     403,
   );
   console.log("PASS: subscription cross-agent and ordinary-admin isolation");
