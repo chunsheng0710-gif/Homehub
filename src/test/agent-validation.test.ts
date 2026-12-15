@@ -36,3 +36,26 @@ describe("agent qualification", () => {
     );
   });
 });
+
+describe("review security boundaries", () => {
+  const applicationId = "00000000-0000-4000-8000-000000000001";
+  it("rejects injected owner and reviewer identities", () => {
+    expect(qualificationSchema.safeParse({ ...valid, user_id: applicationId }).success).toBe(false);
+    expect(
+      reviewSchema.safeParse({ applicationId, status: "approved", note: "", reviewer_id: applicationId })
+        .success,
+    ).toBe(false);
+  });
+  it("rejects pending status and oversized notes", () => {
+    expect(reviewSchema.safeParse({ applicationId, status: "pending", note: "" }).success).toBe(
+      false,
+    );
+    expect(
+      reviewSchema.safeParse({ applicationId, status: "approved", note: "x".repeat(1001) }).success,
+    ).toBe(false);
+  });
+  it("requires complete qualification data on resubmission", () => {
+    expect(qualificationSchema.safeParse({ ...valid, credential_number: "" }).success).toBe(false);
+    expect(qualificationSchema.safeParse({ ...valid, branch_name: " " }).success).toBe(false);
+  });
+});
