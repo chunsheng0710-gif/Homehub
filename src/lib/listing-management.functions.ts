@@ -35,7 +35,10 @@ export const getListingDashboard = createServerFn({ method: "POST" })
       count("published"),
       count("unlisted"),
       supabase.from("founding_agent_benefits").select("*").eq("user_id", userId).maybeSingle(),
-      list.order("updated_at", { ascending: false }).order("id").range(data.page * 20, data.page * 20 + 19),
+      list
+        .order("updated_at", { ascending: false })
+        .order("id")
+        .range(data.page * 20, data.page * 20 + 19),
     ]);
     if (draft.error || published.error || unlisted.error || benefit.error || rows.error)
       throw new Error("無法讀取物件資料");

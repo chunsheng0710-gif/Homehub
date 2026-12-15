@@ -36,7 +36,9 @@ describe("listing dashboard", () => {
     expect(() => requireApprovedAgent(true, "approved")).not.toThrow();
   });
   it("rejects foreign owner input and invalid pagination", () => {
-    expect(dashboardInput.safeParse({ status: "all", page: 0, agent_id: "other" }).success).toBe(false);
+    expect(dashboardInput.safeParse({ status: "all", page: 0, agent_id: "other" }).success).toBe(
+      false,
+    );
     expect(dashboardInput.safeParse({ status: "all", page: -1 }).success).toBe(false);
   });
   it("rejects malformed publication requests", () => {

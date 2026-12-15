@@ -4,10 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
-import {
-  changeListingPublication,
-  getListingDashboard,
-} from "@/lib/listing-management.functions";
+import { changeListingPublication, getListingDashboard } from "@/lib/listing-management.functions";
 
 const labels = { all: "全部", draft: "草稿", published: "已上架", unlisted: "已下架" } as const;
 type Filter = keyof typeof labels;
@@ -114,8 +111,8 @@ export function ListingDashboard({ userId }: { userId: string }) {
         <article key={row.id} className="space-y-2 rounded-xl border bg-card p-4">
           <h3 className="font-bold">{row.title}</h3>
           <p>
-            {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜
-            NT$ {row.price_twd.toLocaleString("zh-TW")}
+            {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜ NT${" "}
+            {row.price_twd.toLocaleString("zh-TW")}
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
           <Button
