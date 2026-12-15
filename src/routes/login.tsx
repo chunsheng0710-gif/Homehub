@@ -1,0 +1,16 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { AuthPage } from "@/components/auth/AuthPage";
+
+export const Route = createFileRoute("/login")({
+  head: () => ({
+    meta: [
+      { title: "登入與註冊｜HOMEHUB 房域" },
+      { name: "description", content: "使用電子信箱安全登入或註冊 HOMEHUB，完成驗證後管理會員資料與房仲申請。" },
+      { property: "og:title", content: "登入與註冊｜HOMEHUB 房域" },
+      { property: "og:description", content: "使用電子信箱安全登入或註冊 HOMEHUB，完成驗證後管理會員資料與房仲申請。" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: AuthPage,
+});
