@@ -330,7 +330,13 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      public_property_listings: {
+        Row: Omit<
+          Database["public"]["Tables"]["property_listings"]["Row"],
+          "agent_id" | "status" | "created_at"
+        >;
+        Relationships: [];
+      };
     };
     Functions: {
       can_manage_listing_photos: { Args: { _listing: string }; Returns: boolean };
