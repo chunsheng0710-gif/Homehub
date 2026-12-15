@@ -1,0 +1,3 @@
+# Phase 3.4 runtime integration
+
+IMAGES binding is read from the Worker request environment using AsyncLocalStorage, not a mutable shared global. The explicit release gate always rejects. No binding configuration, remote resources, secrets or deployment have been created. The upload path now connects validated variants to format-aware reservation and compensation. Real Cloudflare decoding, metadata fixtures, storage service behavior, uncertain commit outcomes, and orphan reconciliation must be verified before enabling. Cleanup remains best effort; failed cleanup leaves a pending row and blocks publication. Do not interpret passing mocked tests as runtime acceptance.

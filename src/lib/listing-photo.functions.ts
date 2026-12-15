@@ -43,8 +43,57 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     assertSessionOwner(data.expectedOwner, context.userId);
     const bytes = new Uint8Array(await data.photo.arrayBuffer());
     if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
-    // Fail closed until trusted server decoding and both variants are integrated.
-    throw new Error("照片完整解碼服務尚未啟用");
+    const { requirePhotoBinding, requirePhotoUploadVerified } = await import(
+      "@/lib/photo-runtime.server"
+    );
+    requirePhotoUploadVerified();
+    const { transformVariants } = await import("@/lib/photo-decoder.server");
+    const variants = await transformVariants(requirePhotoBinding(), bytes);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const allowed = await context.supabase.rpc("reserve_listing_photo_format", {
+      _listing: data.listingId,
+      _mime: variants.format,
+    });
+    if (allowed.error || !allowed.data?.thumbnail_path) throw new Error("無法保留照片名額");
+    const photo = allowed.data;
+    const paths: [string, string] = [photo.object_path, allowed.data.thumbnail_path];
+    const bucket = supabaseAdmin.storage.from("listing-photos");
+    const { storeVariants } = await import("@/lib/photo-storage.server");
+    await storeVariants(
+      {
+        put: async (path, contents, format) => {
+          const result = await bucket.upload(path, contents, { contentType: format, upsert: false });
+          if (result.error) throw new Error("照片上傳失敗");
+        },
+        remove: async (names) => {
+          const result = await bucket.remove(names);
+          if (result.error) throw new Error("照片清理失敗");
+        },
+        finish: async () => {
+          const result = await supabaseAdmin
+            .from("listing_photos")
+            .update({ ready: true })
+            .eq("id", photo.id)
+            .eq("ready", false)
+            .select("id")
+            .single();
+          if (result.error) throw new Error("照片確認失敗");
+        },
+        release: async () => {
+          const result = await supabaseAdmin
+            .from("listing_photos")
+            .delete()
+            .eq("id", photo.id)
+            .eq("ready", false);
+          if (result.error) throw new Error("照片名額清理失敗");
+        },
+      },
+      paths,
+      variants.main,
+      variants.thumbnail,
+      variants.format,
+    );
+    return { ownerId: context.userId };
   });
 
 export const reorderPhotos = createServerFn({ method: "POST" })

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { cleanWebp, transformVariants } from "@/lib/photo-decoder.server";
 import { removeVariants, storeVariants } from "@/lib/photo-storage.server";
+import { requirePhotoBinding, requirePhotoUploadVerified, withPhotoRuntime } from "@/lib/photo-runtime.server";
 
 describe("server photo safety", () => {
   it("rejects malformed WebP", () => {
@@ -41,5 +42,27 @@ describe("server photo safety", () => {
       ]),
     ).rejects.toThrow("storage");
     expect(release).not.toHaveBeenCalled();
+  });
+});
+
+describe("photo runtime gate", () => {
+  it("rejects missing binding and preserves the explicit release gate", () => {
+    expect(() => requirePhotoBinding()).toThrow();
+    expect(() => requirePhotoUploadVerified()).toThrow();
+  });
+  it("isolates bindings per asynchronous request", async () => {
+    const a = { input: vi.fn() };
+    const b = { input: vi.fn() };
+    await Promise.all([
+      withPhotoRuntime({ IMAGES: a }, async () => {
+        await Promise.resolve();
+        expect(requirePhotoBinding()).toBe(a);
+      }),
+      withPhotoRuntime({ IMAGES: b }, async () => {
+        await Promise.resolve();
+        expect(requirePhotoBinding()).toBe(b);
+      }),
+    ]);
+    expect(() => requirePhotoBinding()).toThrow();
   });
 });

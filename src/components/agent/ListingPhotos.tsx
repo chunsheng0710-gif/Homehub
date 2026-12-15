@@ -43,11 +43,11 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
       <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
       <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
       <label className="block">
-        選取照片（JPEG、PNG、WebP，150MB 內，暫限4000萬畫素）
+        照片上傳暫停：等待伺服器解碼安全驗收
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={busy || photos.length >= 30}
+          disabled={true}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
@@ -79,7 +79,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
                 const url = URL.createObjectURL(result.data);
                 const link = document.createElement("a");
                 link.href = url;
-                link.download = "photo.jpg";
+                link.download = photo.mime_type === "image/webp" ? "photo.webp" : "photo.jpg";
                 link.click();
                 URL.revokeObjectURL(url);
               })
