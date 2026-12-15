@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { adminChange, founderKey, founderOverview, requireFounderSession } from "@/lib/founder";
+import {
+  adminChange,
+  founderKey,
+  founderOverview,
+  memberStatusChange,
+  requireFounderSession,
+} from "@/lib/founder";
 
 const a = "80000000-0000-4000-8000-000000000001";
 const b = "80000000-0000-4000-8000-000000000002";
@@ -16,6 +22,20 @@ describe("founder security", () => {
     expect(adminChange.safeParse({ ...input, targetId: a }).success).toBe(false);
     expect(adminChange.safeParse({ ...input, reason: " " }).success).toBe(false);
     expect(adminChange.safeParse(input).success).toBe(true);
+  });
+
+  it("rejects self suspension, unchanged status and missing reasons", () => {
+    const change = {
+      expectedOwner: a,
+      targetId: b,
+      from: "active",
+      to: "suspended",
+      reason: "test",
+    };
+    expect(memberStatusChange.safeParse(change).success).toBe(true);
+    expect(memberStatusChange.safeParse({ ...change, targetId: a }).success).toBe(false);
+    expect(memberStatusChange.safeParse({ ...change, to: "active" }).success).toBe(false);
+    expect(memberStatusChange.safeParse({ ...change, reason: " " }).success).toBe(false);
   });
 
   it("rejects extra identity fields", () => {

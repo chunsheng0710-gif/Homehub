@@ -15,6 +15,7 @@ const target = "80000000-0000-4000-8000-000000000003";
 ids.push(founder, ordinaryAdmin, target, ...agentIds);
 const admins = new Set([ordinaryAdmin]);
 const audit = [];
+const suspended = new Set();
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id) {
@@ -72,6 +73,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     admins.clear();
     admins.add(ordinaryAdmin);
     audit.length = 0;
+    suspended.clear();
     send(200, {});
     return true;
   }
@@ -137,7 +139,8 @@ export async function memberMock(req, url, send, rows, hidden) {
     } else send(200, list);
   };
   if (name === "profiles") {
-    result([{ ...user(id), display_name: "CI member", status: "active" }]);
+    const status = suspended.has(id) ? "suspended" : "active";
+    result([{ ...user(id), display_name: "CI member", status }]);
     return true;
   }
   if (name === "user_roles") {
@@ -172,6 +175,36 @@ export async function memberMock(req, url, send, rows, hidden) {
       send(403, { message: "owner mismatch" });
       return true;
     }
+    if (name === "set_founder_member_status") {
+      if (id !== founder) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      const current = suspended.has(input._target) ? "suspended" : "active";
+      if (
+        !ids.includes(input._target) ||
+        input._target === id ||
+        current !== input._from ||
+        !["active", "suspended"].includes(input._to) ||
+        current === input._to ||
+        !input._reason?.trim()
+      ) {
+        send(400, { message: "invalid status change" });
+        return true;
+      }
+      if (input._to === "suspended") suspended.add(input._target);
+      else suspended.delete(input._target);
+      audit.push({
+        id: "81000000-0000-4000-8000-" + String(audit.length + 1).padStart(12, "0"),
+        actor_id: id,
+        target_id: input._target,
+        action: input._to === "suspended" ? "suspend_member" : "restore_member",
+        reason: input._reason,
+        created_at: new Date().toISOString(),
+      });
+      send(200, true);
+      return true;
+    }
     if (name === "search_founder_members") {
       if (id !== founder) {
         send(403, { message: "founder required" });
@@ -188,7 +221,7 @@ export async function memberMock(req, url, send, rows, hidden) {
         .map((member) => ({
           id: member,
           display_name: "CI member",
-          status: "active",
+          status: suspended.has(member) ? "suspended" : "active",
           created_at: "2026-01-01T00:00:00Z",
           roles: [
             "consumer",
@@ -208,7 +241,7 @@ export async function memberMock(req, url, send, rows, hidden) {
         send(200, {
           ownerId: id,
           members: ids.length,
-          activeMembers: ids.length,
+          activeMembers: ids.length - suspended.size,
           agents: 0,
           admins: admins.size,
           pendingApplications: 0,

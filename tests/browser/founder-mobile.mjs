@@ -57,6 +57,18 @@ try {
   await directory.getByText("UUID：" + target, { exact: true }).waitFor();
   assert.equal(await directory.getByText("搜尋結果：1 筆").count(), 1);
   assert.equal(await directory.getByText(target + "@example.test").count(), 0);
+  async function updateStatus(action, reason, expected) {
+    const control = directory.getByRole("button", { name: action, exact: true });
+    await directory.getByLabel("狀態異動原因").fill(reason);
+    assert.ok(await control.isDisabled());
+    await directory.getByRole("checkbox", { name: "確認會員身分及狀態異動" }).check();
+    await control.click();
+    await directory.getByText(expected, { exact: true }).waitFor({ timeout: 45000 });
+    await page.getByText("原因：" + reason, { exact: true }).waitFor({ timeout: 45000 });
+  }
+  await updateStatus("停權會員", "CI suspension", "帳號已停用");
+  await updateStatus("恢復會員", "CI restoration", "帳號正常");
+  console.log("PASS: founder member status confirmation, restoration and audit");
   await directory.getByLabel("會員名稱或 UUID").fill("no such CI member xyz");
   await directory.getByRole("button", { name: "搜尋會員" }).click();
   await directory.getByText("搜尋結果：0 筆").waitFor();
@@ -143,7 +155,7 @@ try {
   const beforeResponse = await overview();
   assert.equal(beforeResponse.status, 200);
   const before = await beforeResponse.json();
-  assert.equal(before.audit.length, 2);
+  assert.equal(before.audit.length, 4);
   for (const member of ["a", "agent", "admin", "target"]) {
     const session = await sessionFor(member);
     for (const expected of [session.user.id, founderSession.user.id]) {
@@ -154,6 +166,14 @@ try {
         _query: target,
       });
       assert.equal(search.status, 403, member + " directory");
+      const statusChange = await rpc("set_founder_member_status", session, {
+        _expected: expected,
+        _target: target,
+        _from: "active",
+        _to: "suspended",
+        _reason: "CI rejected suspension",
+      });
+      assert.equal(statusChange.status, 403, member + " suspension");
       const write = await rpc("manage_platform_admin", session, {
         _expected: expected,
         _target: target,
