@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { billingRead, billingWrite, resetBilling } from "./billing-mock.mjs";
 
 const ids = ["70000000-0000-4000-8000-000000000001", "70000000-0000-4000-8000-000000000002"];
 const founder = "80000000-0000-4000-8000-000000000001";
@@ -59,6 +60,7 @@ export async function memberMock(req, url, send, rows, hidden) {
   const path = url.pathname;
   if (path === "/__test/member-reset" && req.method === "POST") {
     state.clear();
+    resetBilling();
     admins.clear();
     admins.add(ordinaryAdmin);
     audit.length = 0;
@@ -85,6 +87,9 @@ export async function memberMock(req, url, send, rows, hidden) {
     return true;
   }
   const tables = [
+    "listing_plans",
+    "listing_plan_prices",
+    "billing_audit_logs",
     "profiles",
     "user_roles",
     "agent_applications",
@@ -100,6 +105,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     send(401, { message: "unauthorized" });
     return true;
   }
+  if (billingRead(name, id, founder, send)) return true;
   if (!state.has(id))
     state.set(id, { member_favorites: [], member_saved_searches: [], member_recent_views: [] });
   const data = state.get(id);
@@ -129,6 +135,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    if (billingWrite(name, id, founder, input, send)) return true;
     if (name === "current_platform_founder") {
       send(200, id === founder);
       return true;
