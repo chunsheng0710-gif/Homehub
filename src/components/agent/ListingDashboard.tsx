@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ListingEditor } from "@/components/agent/ListingEditor";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { changeListingPublication, getListingDashboard } from "@/lib/listing-management.functions";
 
@@ -13,6 +14,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [editor, setEditor] = useState<string | null | undefined>(undefined);
   const client = useQueryClient();
   const key = privateQueryKey("listing-dashboard", userId);
   const query = useQuery({
@@ -57,6 +59,20 @@ export function ListingDashboard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
+      {editor !== undefined ? (
+        <ListingEditor
+          key={editor ?? "new"}
+          userId={userId}
+          listingId={editor}
+          onClose={() => setEditor(undefined)}
+          onSaved={async () => {
+            setEditor(undefined);
+            await client.invalidateQueries({ queryKey: key });
+          }}
+        />
+      ) : (
+        <Button onClick={() => setEditor(null)}>新增物件</Button>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["全部", total],
@@ -115,8 +131,13 @@ export function ListingDashboard({ userId }: { userId: string }) {
             {row.price_twd.toLocaleString("zh-TW")}
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
+          {row.status !== "published" && (
+            <Button variant="outline" disabled={busy || editor !== undefined} onClick={() => setEditor(row.id)}>
+              編輯物件
+            </Button>
+          )}
           <Button
-            disabled={busy || (row.status !== "published" && allowance.remaining === 0)}
+            disabled={editor !== undefined || busy || (row.status !== "published" && allowance.remaining === 0)}
             onClick={() => void change(row.id, row.status !== "published")}
           >
             {row.status === "published" ? "下架" : "上架"}
