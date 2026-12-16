@@ -1,0 +1,48 @@
+name: HOMEHUB isolated Storage acceptance
+on:
+  push:
+    branches: ['ci/photo-storage-acceptance']
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.122.1'
+      - name: Install locked dependencies and real decoder
+        run: |
+          bun install --frozen-lockfile
+          python3 -m venv /tmp/homehub-photo-venv
+          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0
+          /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
+      - name: Start disposable local Storage stack
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_SERVICE_ROLE_KEY
+          test ! -f supabase/config.toml
+          supabase init
+          sed -i 's/^project_id = .*/project_id = "homehub-photo-storage"/' supabase/config.toml
+          supabase start >/tmp/homehub-storage-start.log 2>&1 || { echo "Local stack startup failed"; exit 1; }
+          umask 077
+          supabase status -o json >/tmp/homehub-storage-status.json
+      - name: Apply existing migrations only to local database
+        run: |
+          for migration in drizzle/migrations/*.sql; do
+            docker exec -i supabase_db_homehub-photo-storage psql -X -U postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
+      - name: Test actual Storage and Auth with synthetic photos
+        run: node tests/integration/photo-storage.mjs
+      - name: Destroy disposable local stack
+        if: always()
+        run: |
+          rm -f /tmp/homehub-storage-status.json /tmp/homehub-storage-start.log
+          if [ -f supabase/config.toml ]; then supabase stop --no-backup >/dev/null 2>&1; fi
