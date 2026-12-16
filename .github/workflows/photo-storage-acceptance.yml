@@ -40,7 +40,7 @@ jobs:
             docker exec -i supabase_db_homehub-photo-storage psql -X -U postgres -v ON_ERROR_STOP=1 < "$migration"
           done
       - name: Test actual Storage and Auth with synthetic photos
-        run: node tests/integration/photo-storage.mjs
+        run: bun tests/integration/photo-storage.mjs
       - name: Destroy disposable local stack
         if: always()
         run: |

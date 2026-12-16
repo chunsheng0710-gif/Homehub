@@ -158,6 +158,88 @@ assert.equal(
 assert((await storage(admin).download(secondPaths[0])).error);
 log("actual partial upload recovered, late ready transition denied");
 
+// Load the actual server handler only after configuring the disposable loopback stack.
+process.env.SUPABASE_URL = url;
+process.env.SUPABASE_PUBLISHABLE_KEY = status.ANON_KEY;
+process.env.SUPABASE_SERVICE_ROLE_KEY = status.SERVICE_ROLE_KEY;
+const { default: server } = await import("../../src/server.ts");
+const base = "http://127.0.0.1:5173/api/listing-photos/" + listing;
+const request = (suffix = "", method = "GET") =>
+  server.fetch(new Request(base + suffix, { method }), {}, {});
+const mainUrl = "/" + p.id + "/main";
+const thumbUrl = "/" + p.id + "/thumb";
+async function denied() {
+  for (const suffix of ["", mainUrl, thumbUrl]) {
+    const response = await request(suffix);
+    assert.equal(response.status, 404);
+    assert.equal((await response.arrayBuffer()).byteLength, 0);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  }
+}
+async function visible() {
+  const response = await request();
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ids: [p.id] });
+  for (const [suffix, bytes] of [
+    [mainUrl, main],
+    [thumbUrl, thumb],
+  ]) {
+    const image = await request(suffix);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get("content-type"), "image/webp");
+    assert.match(image.headers.get("cache-control"), /no-store/);
+    assert.equal(image.headers.get("location"), null);
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), bytes);
+  }
+}
+await denied();
+sql(`
+insert into public.founding_agent_benefits(user_id,founding_slot)
+values ('${owner.id}',1);
+insert into public.property_listing_addresses(listing_id,exact_address)
+values ('${listing}','隔離測試地址');
+`);
+const publish = async (value) =>
+  ok(
+    await owner.c.rpc("set_listing_publication", { _listing_id: listing, _publish: value }),
+    "publication",
+  );
+await publish(true);
+await visible();
+assert.equal((await request(mainUrl, "POST")).status, 404);
+assert.equal((await request("/" + randomUUID() + "/main")).status, 404);
+assert((await storage(anon).download(paths[0])).error);
+log("actual public server handler serves ready published images without public bucket or redirect");
+
+await publish(false);
+await denied();
+await publish(true);
+sql("update public.profiles set status='suspended' where id='" + owner.id + "';");
+await denied();
+sql("update public.profiles set status='active' where id='" + owner.id + "';");
+sql(
+  "update public.founding_agent_benefits set ends_at=now()-interval '1 second' where user_id='" +
+    owner.id +
+    "';",
+);
+await denied();
+sql(
+  "update public.founding_agent_benefits set ends_at=now()+interval '90 days' where user_id='" +
+    owner.id +
+    "';",
+);
+await visible();
+await publish(false);
+sql("insert into public.listing_moderation_blocks(listing_id) values ('" + listing + "');");
+await denied();
+assert(
+  (await owner.c.rpc("set_listing_publication", { _listing_id: listing, _publish: true })).error,
+);
+sql("delete from public.listing_moderation_blocks where listing_id='" + listing + "';");
+await denied();
+log("actual public server handler denies draft, unlisted, suspended, expired and blocked listings");
+
+
 assert(
   (await other.c.rpc("begin_listing_photo_delete", { _listing: listing, _photo: p.id })).error,
 );

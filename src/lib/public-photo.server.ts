@@ -53,10 +53,7 @@ export async function servePublicPhoto(request: Request, deps: PublicPhotoDepend
     const rows = (await deps.rows(listing, photo)).filter((row) => safeRow(row, listing));
     if (!photo) {
       if (!(await deps.visible(listing))) return unavailable();
-      return Response.json(
-        { ids: rows.slice(0, 30).map((row) => row.id) },
-        { headers },
-      );
+      return Response.json({ ids: rows.slice(0, 30).map((row) => row.id) }, { headers });
     }
     const row = rows.find((candidate) => candidate.id === photo);
     if (!row) return unavailable();

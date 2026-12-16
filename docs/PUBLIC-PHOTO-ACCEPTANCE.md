@@ -1,3 +1,5 @@
 # Public photo delivery candidate
 
 Actual isolated Auth/Storage lifecycle passed (run 49715233525). This revision fixes integration-script formatting and adds a candidate same-origin read-only endpoint plus public cover and gallery. Every request uses a stateless anonymous client to verify the existing public listing view before touching private Storage; ready rows and strict generated paths only. Rechecks visibility and photo row after reading bytes; no signed URLs, no public bucket, no-cache responses. A user who already downloaded an image cannot be made to forget it. The route remains subject to CI, real stack integration, resource/abuse tests and live deployment verification. Upload gate unchanged. No production data or permission writes.
+
+The integration workflow now imports the actual server handler under Bun using only disposable local Supabase credentials and checks real main/thumbnail bytes, draft denial, publication, unlisting, suspension, expired entitlement, moderation blocking and method/ID validation. This remains a test candidate until CI reports success. Previously downloaded bytes cannot be revoked.
