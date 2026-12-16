@@ -5,7 +5,7 @@ import { ListingDashboard } from "@/components/agent/ListingDashboard";
 export const Route = createFileRoute("/agent")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "房仲物件後台｜HOMEHUB 房域" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "房仲物件後台｜ARELVONI 寓序里" }, { name: "robots", content: "noindex" }],
   }),
   component: AgentPage,
 });
