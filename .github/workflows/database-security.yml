@@ -17,7 +17,12 @@ jobs:
           persist-credentials: false
       - name: Test migrations on disposable PostgreSQL
         run: |
-          docker run --rm -d --name homehub-test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
+          for delay in 0 10 30; do
+            sleep "$delay"
+            if docker pull postgres:16; then break; fi
+          done
+          docker image inspect postgres:16 >/dev/null
+          docker run --pull=never --rm -d --name homehub-test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
           trap 'docker rm -f homehub-test >/dev/null 2>&1 || true' EXIT
           # The temporary init server listens on Unix sockets only.
           # TCP readiness proves the final server has started.
