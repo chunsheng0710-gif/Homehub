@@ -49,7 +49,7 @@ describe("founder HQ interface", () => {
     expect(m.access).toHaveBeenCalled();
     expect(m.overview).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("選擇測試照片")).not.toBeInTheDocument();
-    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+    expect(screen.queryByText("ARELVONI HQ 創辦人管理中心")).not.toBeInTheDocument();
   });
 
   it("offers a retry without exposing privileged data when access fails", async () => {
@@ -57,9 +57,9 @@ describe("founder HQ interface", () => {
     render(view(a));
     const retry = await screen.findByRole("button", { name: "重新確認管理權限" });
     expect(m.overview).not.toHaveBeenCalled();
-    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+    expect(screen.queryByText("ARELVONI HQ 創辦人管理中心")).not.toBeInTheDocument();
     fireEvent.click(retry);
-    expect(await screen.findByText("HOMEHUB HQ 創辦人管理中心")).toBeInTheDocument();
+    expect(await screen.findByText("ARELVONI HQ 創辦人管理中心")).toBeInTheDocument();
   });
 
   it("requires fresh confirmation after an unsuccessful write", async () => {
@@ -122,6 +122,6 @@ describe("founder HQ interface", () => {
     result.rerender(view(b));
     await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(screen.queryByText("原因：private audit")).not.toBeInTheDocument();
-    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+    expect(screen.queryByText("ARELVONI HQ 創辦人管理中心")).not.toBeInTheDocument();
   });
 });
