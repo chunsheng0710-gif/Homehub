@@ -17,9 +17,13 @@ export const getFounderAccess = createServerFn({ method: "POST" })
   .inputValidator((input) => founderOwner.parse(input))
   .handler(async ({ context, data }) => {
     requireFounderSession(data.expectedOwner, context.userId, true);
-    const result = await context.supabase.rpc("current_platform_founder");
-    if (result.error) throw new Error("無法確認創辦人權限");
-    return { ownerId: context.userId, allowed: result.data === true };
+    const [result, stepUp] = await Promise.all([
+      context.supabase.rpc("current_platform_founder"),
+      context.supabase.rpc("founder_requires_mfa"),
+    ]);
+    if (result.error || stepUp.error) throw new Error("無法確認創辦人權限");
+    const allowed = result.data === true && stepUp.data === false;
+    return { ownerId: context.userId, allowed, requiresMfa: stepUp.data === true && !allowed };
   });
 
 export const getFounderOverview = createServerFn({ method: "POST" })

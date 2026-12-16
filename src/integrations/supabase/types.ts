@@ -550,6 +550,7 @@ export type Database = {
         Returns: boolean;
       };
       current_platform_founder: { Args: Record<string, never>; Returns: boolean };
+      founder_requires_mfa: { Args: Record<string, never>; Returns: boolean };
       manage_platform_admin: {
         Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
         Returns: boolean;
