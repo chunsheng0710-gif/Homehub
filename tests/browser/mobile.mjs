@@ -184,7 +184,10 @@ try {
   } finally {
     await control("/__test/reset");
   }
-  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  const desktop = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    serviceWorkers: "block",
+  });
   try {
     await desktop.route("**/*", (route) => {
       const origin = new URL(route.request().url()).origin;
@@ -194,7 +197,9 @@ try {
     for (const path of ["/", "/buy", "/rent", "/property/" + id, "/login"]) {
       await wide.goto(base + path);
       await visible(wide.getByRole("heading", { level: 1 }).first());
-      assert.ok(await wide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      assert.ok(
+        await wide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      );
       await visible(wide.getByRole("navigation", { name: "主選單" }));
       assert.equal(await wide.getByRole("navigation", { name: "底部選單" }).isVisible(), false);
     }
