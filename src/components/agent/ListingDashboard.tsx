@@ -78,7 +78,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
           }}
         />
       ) : (
-        <Button onClick={() => setEditor(null)}>新增物件</Button>
+        <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>新增物件</Button>
       )}
       {photoListing && (
         <div>
@@ -93,14 +93,14 @@ export function ListingDashboard({ userId }: { userId: string }) {
           ["已上架", counts.published],
           ["已下架", counts.unlisted],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border bg-card p-4">
+          <div key={label} className="min-w-0 rounded-xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-bold">{value}</p>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary">{value}</p>
           </div>
         ))}
       </div>
       <section className="space-y-2 rounded-xl border bg-card p-4">
-        <h2 className="font-bold">刊登額度</h2>
+        <h2 className="text-lg font-semibold text-primary">刊登額度</h2>
         <p>
           已上架 {counts.published} 件｜可用額度 {allowance.limit} 件｜剩餘 {allowance.remaining} 件
         </p>
@@ -124,6 +124,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
         {(Object.keys(labels) as Filter[]).map((filter) => (
           <Button
             key={filter}
+            className="min-h-11 rounded-lg"
             variant={filter === status ? "default" : "outline"}
             aria-pressed={filter === status}
             onClick={() => {
@@ -138,7 +139,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
       {rows.length === 0 && <p>目前沒有符合條件的物件。</p>}
       {rows.map((row) => (
         <article key={row.id} className="space-y-2 rounded-xl border bg-card p-4">
-          <h3 className="font-bold">{row.title}</h3>
+          <h3 className="break-words font-semibold text-primary">{row.title}</h3>
           <p>
             {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜ NT${" "}
             {row.price_twd.toLocaleString("zh-TW")}
