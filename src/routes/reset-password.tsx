@@ -14,10 +14,10 @@ import {
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "設定新密碼｜HOMEHUB 房域" },
-      { name: "description", content: "透過密碼重設信的安全連結設定 HOMEHUB 新密碼。" },
-      { property: "og:title", content: "設定新密碼｜HOMEHUB 房域" },
-      { property: "og:description", content: "透過密碼重設信的安全連結設定 HOMEHUB 新密碼。" },
+      { title: "設定新密碼｜ARELVONI 寓序里" },
+      { name: "description", content: "透過密碼重設信的安全連結設定 ARELVONI 新密碼。" },
+      { property: "og:title", content: "設定新密碼｜ARELVONI 寓序里" },
+      { property: "og:description", content: "透過密碼重設信的安全連結設定 ARELVONI 新密碼。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
