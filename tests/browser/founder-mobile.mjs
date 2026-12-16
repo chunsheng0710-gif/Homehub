@@ -30,8 +30,23 @@ try {
   const heading = page.getByRole("heading", { name: "HOMEHUB HQ 創辦人管理中心" });
   assert.equal((await fetch(api + "/__test/reset", { method: "POST" })).status, 200);
   await fetch(api + "/__test/member-reset", { method: "POST" });
-  await login("founder");
+  await login("founderAal1");
+  const mfa = page.getByRole("region", { name: "創辦人雙重驗證" });
+  await mfa.waitFor({ timeout: 45000 });
+  assert.equal(await heading.count(), 0);
+  const code = mfa.getByLabel("驗證器動態密碼");
+  const verify = mfa.getByRole("button", { name: "完成雙重驗證" });
+  assert.ok(await verify.isDisabled());
+  await code.fill("000000");
+  await verify.click();
+  await mfa.getByRole("alert").waitFor();
+  assert.equal(await heading.count(), 0);
+  await code.fill("123456");
+  await verify.click();
   await heading.waitFor({ timeout: 45000 });
+  assert.equal(await mfa.count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS: founder AAL1 step-up, invalid code rejected and AAL2 HQ access");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const metrics = page.getByRole("region", { name: "營運統計" });
   await metrics.waitFor({ timeout: 45000 });
@@ -182,6 +197,11 @@ try {
     });
   }
   const founderSession = await sessionFor("founder");
+  const passwordOnly = await sessionFor("founderAal1");
+  const denied = await rpc("platform_founder_overview", passwordOnly, {
+    _expected: founderSession.user.id,
+  });
+  assert.equal(denied.status, 403);
   const overview = () =>
     rpc("platform_founder_overview", founderSession, {
       _expected: founderSession.user.id,

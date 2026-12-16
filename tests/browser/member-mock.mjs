@@ -23,7 +23,7 @@ const inquiries = [];
 const reports = [];
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
-function token(id) {
+function token(id, aal = id === founder ? "aal2" : "aal1") {
   const body =
     b64({ alg: "HS256", typ: "JWT" }) +
     "." +
@@ -31,6 +31,7 @@ function token(id) {
       sub: id,
       aud: "authenticated",
       role: "authenticated",
+      aal,
       exp: Math.floor(Date.now() / 1000) + 3600,
       iat: Math.floor(Date.now() / 1000),
     });
@@ -47,9 +48,9 @@ function user(id) {
     created_at: "2026-01-01T00:00:00Z",
   };
 }
-function session(id) {
+function session(id, aal) {
   return {
-    access_token: token(id),
+    access_token: token(id, aal),
     refresh_token: "local-ci-" + id,
     token_type: "bearer",
     expires_in: 3600,
@@ -93,12 +94,13 @@ export async function memberMock(req, url, send, rows, hidden) {
       a: ids[0],
       b: ids[1],
       founder,
+      founderAal1: founder,
       admin: ordinaryAdmin,
       target,
       agent: agentIds[0],
       otherAgent: agentIds[1],
     }[member];
-    send(200, session(selected ?? ids[0]));
+    send(200, session(selected ?? ids[0], member === "founderAal1" ? "aal1" : undefined));
     return true;
   }
   if (path === "/auth/v1/.well-known/jwks.json") {
@@ -106,8 +108,49 @@ export async function memberMock(req, url, send, rows, hidden) {
     return true;
   }
   const id = owner(req);
+  const aal = id
+    ? JSON.parse(Buffer.from(req.headers.authorization.slice(7).split(".")[1], "base64url")).aal
+    : null;
+  const privilegedFounder = aal === "aal2" ? founder : null;
+  const factor = {
+    id: "86000000-0000-4000-8000-000000000001",
+    friendly_name: "CI authenticator",
+    factor_type: "totp",
+    status: "verified",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  if (path === "/auth/v1/factors/" + factor.id + "/challenge" && req.method === "POST") {
+    send(id === founder ? 200 : 403, {
+      id: "86000000-0000-4000-8000-000000000002",
+      type: "totp",
+      expires_at: Math.floor(Date.now() / 1000) + 60,
+    });
+    return true;
+  }
+  if (path === "/auth/v1/factors/" + factor.id + "/verify" && req.method === "POST") {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const input = JSON.parse(raw || "{}");
+    if (
+      id !== founder ||
+      input.challenge_id !== "86000000-0000-4000-8000-000000000002" ||
+      input.code !== "123456"
+    ) {
+      send(400, { message: "invalid verification", code: "mfa_verification_failed" });
+    } else {
+      send(200, {
+        ...session(id, "aal2"),
+        user: { ...user(id), factors: [factor] },
+      });
+    }
+    return true;
+  }
   if (path === "/auth/v1/user") {
-    send(id ? 200 : 401, id ? user(id) : { message: "unauthorized" });
+    send(
+      id ? 200 : 401,
+      id ? { ...user(id), factors: id === founder ? [factor] : [] } : { message: "unauthorized" },
+    );
     return true;
   }
   if (path === "/auth/v1/logout") {
@@ -135,8 +178,8 @@ export async function memberMock(req, url, send, rows, hidden) {
     send(401, { message: "unauthorized" });
     return true;
   }
-  if (subscriptionRead(name, id, founder, req, url, send)) return true;
-  if (billingRead(name, id, founder, send)) return true;
+  if (subscriptionRead(name, id, privilegedFounder, req, url, send)) return true;
+  if (billingRead(name, id, privilegedFounder, send)) return true;
   if (!state.has(id))
     state.set(id, { member_favorites: [], member_saved_searches: [], member_recent_views: [] });
   const data = state.get(id);
@@ -171,10 +214,14 @@ export async function memberMock(req, url, send, rows, hidden) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
-    if (subscriptionRpc(name, id, founder, input, send)) return true;
-    if (billingWrite(name, id, founder, input, send)) return true;
+    if (subscriptionRpc(name, id, privilegedFounder, input, send)) return true;
+    if (billingWrite(name, id, privilegedFounder, input, send)) return true;
     if (name === "current_platform_founder") {
-      send(200, id === founder);
+      send(200, id === privilegedFounder && !suspended.has(id));
+      return true;
+    }
+    if (name === "founder_requires_mfa") {
+      send(200, id === founder && aal !== "aal2" && !suspended.has(id));
       return true;
     }
     if (name === "has_role") {
@@ -234,7 +281,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     }
     if (name === "my_listing_reports" || name === "founder_listing_reports") {
       const queue = name === "founder_listing_reports";
-      if (suspended.has(id) || (queue && id !== founder)) {
+      if (suspended.has(id) || (queue && id !== privilegedFounder)) {
         send(403, { message: "report authorization required" });
         return true;
       }
@@ -259,7 +306,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "review_listing_report") {
-      if (id !== founder || suspended.has(id)) {
+      if (id !== privilegedFounder || suspended.has(id)) {
         send(403, { message: "founder required" });
         return true;
       }
@@ -378,7 +425,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "set_founder_member_status") {
-      if (id !== founder) {
+      if (id !== privilegedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
@@ -408,7 +455,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "set_founder_listing_block") {
-      if (id !== founder) {
+      if (id !== privilegedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
@@ -443,7 +490,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "search_founder_operations") {
-      if (id !== founder) {
+      if (id !== privilegedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
@@ -493,7 +540,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "search_founder_members") {
-      if (id !== founder) {
+      if (id !== privilegedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
@@ -520,7 +567,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       return true;
     }
     if (name === "platform_founder_overview" || name === "manage_platform_admin") {
-      if (id !== founder) {
+      if (id !== privilegedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
