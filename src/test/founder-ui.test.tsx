@@ -48,6 +48,7 @@ describe("founder HQ interface", () => {
     await waitFor(() => expect(client.isFetching()).toBe(0));
     expect(m.access).toHaveBeenCalled();
     expect(m.overview).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("選擇測試照片")).not.toBeInTheDocument();
     expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
   });
 
