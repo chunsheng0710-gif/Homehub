@@ -78,7 +78,9 @@ export function ListingDashboard({ userId }: { userId: string }) {
           }}
         />
       ) : (
-        <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>新增物件</Button>
+        <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>
+          新增物件
+        </Button>
       )}
       {photoListing && (
         <div>
@@ -95,7 +97,9 @@ export function ListingDashboard({ userId }: { userId: string }) {
         ].map(([label, value]) => (
           <div key={label} className="min-w-0 rounded-xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary">{value}</p>
+            <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary">
+              {value}
+            </p>
           </div>
         ))}
       </div>
