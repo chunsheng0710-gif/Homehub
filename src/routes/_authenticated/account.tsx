@@ -78,7 +78,9 @@ function AccountContent({ userId }: { userId: string }) {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-primary">會員中心</h1>
-          <p className="mt-2 text-sm text-muted-foreground">管理你的帳號、收藏、找房紀錄與房仲服務。</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            管理你的帳號、收藏、找房紀錄與房仲服務。
+          </p>
         </div>
         <Button
           variant="outline"
@@ -96,7 +98,9 @@ function AccountContent({ userId }: { userId: string }) {
             <UserRound className="size-6" />
           </span>
           <div className="min-w-0">
-            <h2 className="break-words text-xl font-semibold text-primary">{data.profile.display_name}</h2>
+            <h2 className="break-words text-xl font-semibold text-primary">
+              {data.profile.display_name}
+            </h2>
             <p className="text-sm text-muted-foreground">
               {data.profile.status === "active" ? "帳號正常" : "帳號已停用"}
             </p>
