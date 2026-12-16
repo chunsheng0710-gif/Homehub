@@ -1,0 +1,34 @@
+name: HOMEHUB isolated mobile photo acceptance
+on:
+  push:
+    branches: ['ci/photo-mobile-acceptance']
+permissions:
+  contents: read
+jobs:
+  photo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - name: Install locked dependencies and generate synthetic images
+        run: |
+          bun install --frozen-lockfile
+          python3 -m venv /tmp/homehub-photo-venv
+          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0
+          /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
+          /tmp/homehub-photo-venv/bin/python tests/generate-mobile-photo-fixtures.py tests/generated-photos
+      - name: Compile the actual browser photo module
+        run: |
+          mkdir -p /tmp/homehub-photo-browser
+          bun build src/lib/listing-photo.ts --target=browser --format=esm --outfile=/tmp/homehub-photo-browser/photo-module.js
+      - name: Run 390px WebKit and Chromium preflight
+        run: |
+          npm install --prefix /tmp/homehub-photo-browser --no-audit --no-fund playwright@1.51.1
+          /tmp/homehub-photo-browser/node_modules/.bin/playwright install --with-deps webkit chromium
+          cp tests/browser/photo-mobile.mjs /tmp/homehub-photo-browser/
+          node /tmp/homehub-photo-browser/photo-mobile.mjs
