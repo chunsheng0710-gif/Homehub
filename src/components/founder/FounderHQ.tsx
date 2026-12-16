@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FounderMemberDirectory } from "./FounderMemberDirectory";
+import { FounderOperations } from "./FounderOperations";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -20,6 +21,7 @@ const auditLabels = {
 export function FounderHQ({ userId }: { userId: string }) {
   // Keep only search input across fail-closed refreshes, never cached member results.
   const [search, setSearch] = useState({ draft: "", term: "" });
+  const [operations, setOperations] = useState({ draft: "", term: "" });
   const access = useQuery({
     ...publicFreshness,
     queryKey: [...founderKey(userId), "access"],
@@ -30,7 +32,14 @@ export function FounderHQ({ userId }: { userId: string }) {
     },
   });
   if (!canDisplayPublicData(access) || access.data !== true) return null;
-  return <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />;
+  return (
+    <>
+      <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
+      <div className="mt-6">
+        <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
+      </div>
+    </>
+  );
 }
 
 function FounderPanel({

@@ -66,6 +66,43 @@ export const founderMemberResults = z
   })
   .strict();
 
+export const founderOperationsResults = z
+  .object({
+    ownerId: z.string().uuid(),
+    agents: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid(),
+            display_name: z.string(),
+            status: z.enum(["active", "suspended"]),
+            qualification: z.enum(["pending", "approved", "rejected", "needs_revision"]),
+            brokerage_name: z.string().nullable(),
+            founding_slot: z.number().int().nullable(),
+            ends_at: z.string().nullable(),
+          })
+          .strict(),
+      )
+      .max(20),
+    listings: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid(),
+            agent_id: z.string().uuid(),
+            title: z.string(),
+            city: z.string(),
+            district: z.string(),
+            transaction_type: z.enum(["sale", "rent"]),
+            status: z.enum(["draft", "published", "unlisted"]),
+            visible: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(20),
+  })
+  .strict();
+
 export const founderKey = (userId: string) => ["private", userId, "founder"] as const;
 
 export function requireFounderSession(expected: string, actual: string, allowed: boolean) {

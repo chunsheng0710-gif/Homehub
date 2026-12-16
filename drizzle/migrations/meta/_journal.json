@@ -134,6 +134,13 @@
       "when": 1797356000000,
       "tag": "0018_founder_member_status",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797357000000,
+      "tag": "0019_founder_operations_directory",
+      "breakpoints": true
     }
   ]
 }

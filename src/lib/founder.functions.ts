@@ -4,6 +4,7 @@ import {
   adminChange,
   founderMemberResults,
   founderMemberSearch,
+  founderOperationsResults,
   founderOwner,
   founderOverview,
   memberStatusChange,
@@ -78,4 +79,19 @@ export const changeFounderMemberStatus = createServerFn({ method: "POST" })
     });
     if (result.error || result.data !== true) throw new Error("會員狀態異動失敗");
     return { ownerId: context.userId, changed: true };
+  });
+
+export const searchFounderOperations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => founderMemberSearch.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("search_founder_operations", {
+      _expected: context.userId,
+      _query: data.query,
+    });
+    if (result.error) throw new Error("無法查詢營運資料");
+    const response = founderOperationsResults.parse(result.data);
+    requireFounderSession(context.userId, response.ownerId, true);
+    return response;
   });
