@@ -65,6 +65,13 @@ try {
   assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
   await noOverflow();
   console.log("PASS: ARELVONI homepage branding, favicon and 390px layout");
+  const tabBar = page.getByRole("navigation", { name: "底部選單" });
+  await visible(tabBar);
+  assert.equal(await tabBar.getByRole("link").count(), 5);
+  const homeTab = tabBar.getByRole("link", { name: "首頁", exact: true });
+  assert.equal(await homeTab.getAttribute("aria-current"), "page");
+  const tabBounds = await homeTab.boundingBox();
+  assert.ok(tabBounds && tabBounds.width >= 44 && tabBounds.height >= 44);
   const accountEntry = page.locator("header").getByRole("link", { name: "登入或註冊" });
   await visible(accountEntry);
   assert.equal(await accountEntry.getAttribute("href"), "/login");
@@ -113,6 +120,8 @@ try {
   await page.goto(base + "/property/" + id);
   await visible(page.getByRole("heading", { name: "CI 合成出售物件 01" }));
   await visible(page.getByText("尚無公開照片", { exact: true }));
+  await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
+  await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
   await noOverflow();
   await control("/__test/hide?id=" + id);
   await visible(page.getByRole("heading", { name: "找不到公開物件" }));
