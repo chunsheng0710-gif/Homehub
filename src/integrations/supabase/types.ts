@@ -500,6 +500,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      set_founder_listing_block: {
+        Args: { _expected: string; _listing: string; _block: boolean; _reason: string };
+        Returns: boolean;
+      };
       search_founder_operations: {
         Args: { _expected: string; _query: string };
         Returns: Json;

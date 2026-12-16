@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { ListingModerationControl } from "./ListingModerationControl";
 import { founderKey, founderMemberSearch } from "@/lib/founder";
 import { searchFounderOperations } from "@/lib/founder.functions";
 import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
@@ -33,7 +34,7 @@ export function FounderOperations({
   return (
     <section aria-label="房仲及物件查詢" className="min-w-0 space-y-3 rounded-xl border p-3">
       <h3 className="font-bold">房仲與物件管理</h3>
-      <p className="text-sm text-muted-foreground">各顯示最多20筆，僅供查詢，不變更刊登權限。</p>
+      <p className="text-sm text-muted-foreground">各顯示最多20筆，物件處分須確認並留下稽核紀錄。</p>
       <form
         className="space-y-2"
         onSubmit={(event) => {
@@ -85,6 +86,22 @@ export function FounderOperations({
               <p>{listing.transaction_type === "sale" ? "買屋" : "租屋"}</p>
               <p>刊登狀態：{statuses[listing.status]}</p>
               <p>{listing.visible ? "目前公開" : "目前未公開"}</p>
+              <ListingModerationControl
+                key={listing.id + String(listing.blocked)}
+                userId={userId}
+                listingId={listing.id}
+                blocked={listing.blocked}
+              />
+              <h5 className="font-medium">最近5筆物件處分</h5>
+              {listing.moderation_audit.length === 0 && <p>尚無處分紀錄</p>}
+              {listing.moderation_audit.map((entry) => (
+                <div key={entry.id} className="space-y-1 rounded border p-2">
+                  <p>{entry.action === "block" ? "強制下架並封鎖" : "解除刊登封鎖"}</p>
+                  <p>處分原因：{entry.reason}</p>
+                  <p className="break-all">操作者：{entry.actor_id}</p>
+                  <p>{entry.created_at}</p>
+                </div>
+              ))}
             </article>
           ))}
         </>

@@ -7,6 +7,7 @@ import {
   founderOperationsResults,
   founderOwner,
   founderOverview,
+  listingModerationChange,
   memberStatusChange,
   requireFounderSession,
 } from "@/lib/founder";
@@ -94,4 +95,19 @@ export const searchFounderOperations = createServerFn({ method: "POST" })
     const response = founderOperationsResults.parse(result.data);
     requireFounderSession(context.userId, response.ownerId, true);
     return response;
+  });
+
+export const changeFounderListingBlock = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => listingModerationChange.parse(input))
+  .handler(async ({ context, data }) => {
+    requireFounderSession(data.expectedOwner, context.userId, true);
+    const result = await context.supabase.rpc("set_founder_listing_block", {
+      _expected: context.userId,
+      _listing: data.listingId,
+      _block: data.block,
+      _reason: data.reason,
+    });
+    if (result.error) throw new Error("物件處分失敗");
+    return { ownerId: context.userId, changed: result.data === true };
   });

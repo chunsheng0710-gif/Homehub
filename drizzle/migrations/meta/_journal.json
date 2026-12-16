@@ -148,6 +148,13 @@
       "when": 1797358000000,
       "tag": "0020_listing_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797359000000,
+      "tag": "0021_listing_moderation_directory",
+      "breakpoints": true
     }
   ]
 }

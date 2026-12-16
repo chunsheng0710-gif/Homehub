@@ -66,6 +66,12 @@ export const founderMemberResults = z
   })
   .strict();
 
+export const listingModerationChange = founderOwner.extend({
+  listingId: z.string().uuid(),
+  block: z.boolean(),
+  reason: z.string().trim().min(1).max(500),
+});
+
 export const founderOperationsResults = z
   .object({
     ownerId: z.string().uuid(),
@@ -96,6 +102,20 @@ export const founderOperationsResults = z
             transaction_type: z.enum(["sale", "rent"]),
             status: z.enum(["draft", "published", "unlisted"]),
             visible: z.boolean(),
+            blocked: z.boolean(),
+            moderation_audit: z
+              .array(
+                z
+                  .object({
+                    id: z.string().uuid(),
+                    actor_id: z.string().uuid(),
+                    action: z.enum(["block", "release"]),
+                    reason: z.string().min(1).max(500),
+                    created_at: z.string(),
+                  })
+                  .strict(),
+              )
+              .max(5),
           })
           .strict(),
       )
