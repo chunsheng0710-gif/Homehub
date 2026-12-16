@@ -176,6 +176,13 @@
       "when": 1797360200000,
       "tag": "0024_listing_professional_details",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797360300000,
+      "tag": "0025_founder_mfa_gate",
+      "breakpoints": true
     }
   ]
 }
