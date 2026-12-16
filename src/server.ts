@@ -4,6 +4,7 @@ import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { withPhotoRuntime } from "./lib/photo-runtime.server";
 import { legacyRedirect } from "./lib/legacy-redirect.server";
+import { secureResponse } from "./lib/security-headers.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -56,20 +57,22 @@ export default {
         request,
         typeof process !== "undefined" && process.env["ARELVONI_LEGACY_REDIRECT"] === "1",
       );
-      if (redirect) return redirect;
+      if (redirect) return secureResponse(redirect);
       if (new URL(request.url).pathname.startsWith("/api/listing-photos/")) {
         const { handlePublicPhoto } = await import("./lib/public-photo-runtime.server");
-        return await handlePublicPhoto(request);
+        return secureResponse(await handlePublicPhoto(request));
       }
       const handler = await getServerEntry();
       const response = await withPhotoRuntime(env, () => handler.fetch(request, env, ctx));
-      return await normalizeCatastrophicSsrResponse(response);
+      return secureResponse(await normalizeCatastrophicSsrResponse(response));
     } catch (error) {
       console.error(error);
-      return new Response(renderErrorPage(), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
+      return secureResponse(
+        new Response(renderErrorPage(), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+      );
     }
   },
 };
