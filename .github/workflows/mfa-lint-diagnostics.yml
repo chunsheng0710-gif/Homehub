@@ -1,0 +1,57 @@
+name: MFA lint diagnostics
+on:
+  push:
+    branches: ['ci/founder-mfa']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      errors: ${{ steps.report.outputs.errors }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - id: report
+        shell: bash
+        run: |
+          set +e
+          ./node_modules/.bin/eslint . --format json --output-file /tmp/homehub-lint.json
+          status=$?
+          set -e
+          python3 - "$status" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          items = []
+          p = Path('/tmp/homehub-lint.json')
+          if p.exists():
+              for result in json.loads(p.read_text()):
+                  for m in result.get('messages', []):
+                      if m.get('severity') != 2:
+                          continue
+                      path = Path(result['filePath']).name
+                      msg = ' '.join(m.get('message', '').splitlines())
+                      label = f"{path}:{m.get('line', 0)}:{m.get('column', 0)} {m.get('ruleId') or 'parser'} {msg}"
+                      items.append({'label': label[:160]})
+          if not items:
+              items.append({'label': 'ESLint exit ' + sys.argv[1] + ' (no error messages)'})
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('errors=' + json.dumps({'include': items[:25]}, ensure_ascii=True) + '\n')
+          PY
+  display:
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.collect.outputs.errors) }}
+    name: ${{ matrix.label }}
+    steps:
+      - run: echo 'Read-only diagnostic; the regular CI remains required.'
