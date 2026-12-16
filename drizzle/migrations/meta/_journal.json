@@ -162,6 +162,13 @@
       "when": 1797360000000,
       "tag": "0022_listing_inquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797360100000,
+      "tag": "0023_listing_reports",
+      "breakpoints": true
     }
   ]
 }
