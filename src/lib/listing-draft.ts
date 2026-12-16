@@ -26,9 +26,26 @@ export const draftFields = z
     building_age_years: z.number().int().min(0).max(300).nullable(),
     has_parking: z.boolean(),
     description: z.string().trim().max(10000),
+    main_area_ping: z.number().min(0).max(100000).nullable().optional(),
+    ancillary_area_ping: z.number().min(0).max(100000).nullable().optional(),
+    shared_area_ping: z.number().min(0).max(100000).nullable().optional(),
+    parking_area_ping: z.number().min(0).max(100000).nullable().optional(),
+    management_fee_monthly: z.number().int().min(0).max(1000000).nullable().optional(),
+    deposit_months: z.number().min(0).max(2).nullable().optional(),
+    minimum_lease_months: z.number().int().min(1).max(120).nullable().optional(),
+    pets_allowed: z.boolean().nullable().optional(),
+    smoking_allowed: z.boolean().nullable().optional(),
   })
   .strict()
-  .refine((v) => v.floor === null || v.total_floors === null || v.floor <= v.total_floors);
+  .refine((v) => v.floor === null || v.total_floors === null || v.floor <= v.total_floors)
+  .refine(
+    (v) =>
+      v.transaction_type === "rent" ||
+      (v.deposit_months == null &&
+        v.minimum_lease_months == null &&
+        v.pets_allowed == null &&
+        v.smoking_allowed == null),
+  );
 
 export const saveDraftInput = z
   .object({

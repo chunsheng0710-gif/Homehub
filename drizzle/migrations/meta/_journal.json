@@ -169,6 +169,13 @@
       "when": 1797360100000,
       "tag": "0023_listing_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797360200000,
+      "tag": "0024_listing_professional_details",
+      "breakpoints": true
     }
   ]
 }

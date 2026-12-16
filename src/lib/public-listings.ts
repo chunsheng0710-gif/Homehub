@@ -9,7 +9,7 @@ export type PublicListing = Database["public"]["Views"]["public_property_listing
 export const PAGE_SIZE = 20;
 export const MAX_PAGE = 10000;
 export const PUBLIC_COLUMNS =
-  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at" as const;
+  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at,main_area_ping,ancillary_area_ping,shared_area_ping,parking_area_ping,management_fee_monthly,deposit_months,minimum_lease_months,pets_allowed,smoking_allowed" as const;
 
 export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit = PAGE_SIZE) {
   const s = validateSearchParams(raw as Record<string, unknown>);
