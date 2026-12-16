@@ -130,8 +130,7 @@ export function MfaSettings({ userId }: { userId: string }) {
               <p className="text-sm">
                 在 iPhone 的「密碼」App 新增驗證碼，或使用獨立驗證器。手動輸入下方設定金鑰。
               </p>
-              <p className="text-sm">請勿分享、截圖或傳送金鑰。
-              </p>
+              <p className="text-sm">請勿分享、截圖或傳送金鑰。</p>
               <p className="break-all font-mono text-sm">{enrollment.secret}</p>
               <Button variant="outline" disabled={busy} onClick={() => void run(cancelEnrollment)}>
                 取消本次綁定
@@ -180,7 +179,11 @@ export function MfaSettings({ userId }: { userId: string }) {
               </Button>
             </form>
           )}
-          {message && <p role="status" className="text-sm">{message}</p>}
+          {message && (
+            <p role="status" className="text-sm">
+              {message}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             建議先以雙重驗證登入，再綁定另一部裝置作為備用驗證器。
           </p>

@@ -107,7 +107,9 @@ export async function memberMock(req, url, send, rows, hidden) {
   }
   const id = owner(req);
   // Only inspect assurance after validating the synthetic JWT signature.
-  const aal = id ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")).aal : null;
+  const aal = id
+    ? JSON.parse(Buffer.from(req.headers.authorization.split(".")[1], "base64url")).aal
+    : null;
   const authorizedFounder = aal === "aal2" && !suspended.has(id) ? founder : null;
   if (path === "/auth/v1/user") {
     send(id ? 200 : 401, id ? user(id) : { message: "unauthorized" });

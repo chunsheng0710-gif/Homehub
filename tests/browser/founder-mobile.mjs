@@ -18,7 +18,9 @@ try {
   });
   const page = await context.newPage();
   async function login(member, aal = "aal2") {
-    const session = await (await fetch(api + "/__test/session?member=" + member + "&aal=" + aal)).json();
+    const session = await (
+      await fetch(api + "/__test/session?member=" + member + "&aal=" + aal)
+    ).json();
     await page.goto(base + "/buy");
     await page.evaluate(
       (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
@@ -195,9 +197,24 @@ try {
     ["platform_founder_overview", { _expected: ownerId }],
     ["search_founder_members", { _expected: ownerId, _query: target }],
     ["search_founder_operations", { _expected: ownerId, _query: "CI" }],
-    ["manage_platform_admin", { _expected: ownerId, _target: target, _grant: true, _reason: "CI AAL1" }],
-    ["set_founder_member_status", { _expected: ownerId, _target: target, _from: "active", _to: "suspended", _reason: "CI AAL1" }],
-    ["set_founder_listing_block", { _expected: ownerId, _listing: listingId, _block: true, _reason: "CI AAL1" }],
+    [
+      "manage_platform_admin",
+      { _expected: ownerId, _target: target, _grant: true, _reason: "CI AAL1" },
+    ],
+    [
+      "set_founder_member_status",
+      {
+        _expected: ownerId,
+        _target: target,
+        _from: "active",
+        _to: "suspended",
+        _reason: "CI AAL1",
+      },
+    ],
+    [
+      "set_founder_listing_block",
+      { _expected: ownerId, _listing: listingId, _block: true, _reason: "CI AAL1" },
+    ],
   ]) {
     assert.equal((await rpc(name, passwordOnly, body)).status, 403, name + " AAL1");
   }
