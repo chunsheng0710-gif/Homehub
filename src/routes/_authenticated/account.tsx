@@ -73,16 +73,16 @@ function AccountContent({ userId }: { userId: string }) {
   }
 
   return (
-    <section className="mx-auto max-w-3xl px-5 py-10 md:py-16">
+    <section className="mx-auto max-w-3xl px-5 py-8 md:py-14">
       <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">MEMBER CENTER</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-primary">會員中心</h1>
-          <p className="mt-2 text-sm text-muted-foreground">管理你的會員資料與房仲申請。</p>
+          <h1 className="text-3xl font-semibold tracking-tight text-primary">會員中心</h1>
+          <p className="mt-2 text-sm text-muted-foreground">管理你的帳號、收藏、找房紀錄與房仲服務。</p>
         </div>
         <Button
           variant="outline"
-          className="h-11 rounded-full"
+          className="h-11 rounded-xl"
           onClick={() => void handleSignOut()}
           disabled={signingOut}
         >
@@ -90,13 +90,13 @@ function AccountContent({ userId }: { userId: string }) {
         </Button>
       </div>
 
-      <div className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
+      <div className="mt-8 rounded-xl border border-border bg-card p-5 md:p-8">
         <div className="flex items-center gap-3">
-          <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-primary">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
             <UserRound className="size-6" />
           </span>
-          <div>
-            <h2 className="text-xl font-bold text-primary">{data.profile.display_name}</h2>
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-semibold text-primary">{data.profile.display_name}</h2>
             <p className="text-sm text-muted-foreground">
               {data.profile.status === "active" ? "帳號正常" : "帳號已停用"}
             </p>
@@ -144,13 +144,13 @@ function AccountContent({ userId }: { userId: string }) {
         <OwnSubscriptions key={userId} userId={userId} />
       )}
 
-      <div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
+      <div className="mt-6 rounded-xl border border-border bg-card p-5 md:p-8">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-soft text-primary">
             <Briefcase className="size-5" />
           </span>
           <div>
-            <h2 className="text-lg font-bold text-primary">申請成為房仲</h2>
+            <h2 className="text-lg font-semibold text-primary">申請成為房仲</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               送出後會以「審核中」保存。未來管理員核准前，不會取得房仲角色或物件刊登權限。
             </p>
