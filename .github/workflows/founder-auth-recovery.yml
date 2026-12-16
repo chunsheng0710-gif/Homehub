@@ -28,7 +28,36 @@ jobs:
           test ! -f supabase/config.toml
           supabase init
           sed -i 's/^project_id = .*/project_id = "homehub-recovery"/;s/^jwt_expiry = .*/jwt_expiry = 120/' supabase/config.toml
-          grep -q '^jwt_expiry = 120$' supabase/config.toml
+          grep -q '^jwt_expiry = 120          supabase start >/tmp/homehub-recovery-start.log 2>&1 || { echo "Local stack startup failed"; exit 1; }
+          umask 077
+          supabase status -o json >/tmp/homehub-recovery-status.json
+      - name: Apply existing migrations to local PostgreSQL only
+        run: |
+          for migration in drizzle/migrations/*.sql; do
+            docker exec -i supabase_db_homehub-recovery psql -X -U postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
+      - name: Real Auth MFA loss and recovery drill
+        run: node tests/recovery/founder-auth.mjs
+      - name: Destroy disposable local stack
+        if: always()
+        run: |
+          rm -f /tmp/homehub-recovery-status.json /tmp/homehub-recovery-start.log
+          if [ -f supabase/config.toml ]; then supabase stop --no-backup >/dev/null 2>&1; fi
+ supabase/config.toml
+          python3 - <<'PY'
+          import pathlib, re, tomllib
+          p = pathlib.Path("supabase/config.toml")
+          s = p.read_text()
+          pattern = r"(?ms)^\[auth\.mfa\.totp\][^\n]*\n.*?(?=^\[|\Z)"
+          block = "[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true\n\n"
+          s, n = re.subn(pattern, lambda _: block, s)
+          if n == 0:
+              s += "\n" + block
+          p.write_text(s)
+          config = tomllib.loads(s)
+          assert config["auth"]["mfa"]["totp"]["enroll_enabled"] is True
+          assert config["auth"]["mfa"]["totp"]["verify_enabled"] is True
+          PY
           supabase start >/tmp/homehub-recovery-start.log 2>&1 || { echo "Local stack startup failed"; exit 1; }
           umask 077
           supabase status -o json >/tmp/homehub-recovery-status.json
