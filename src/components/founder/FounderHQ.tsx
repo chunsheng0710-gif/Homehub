@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FounderMemberDirectory } from "./FounderMemberDirectory";
@@ -31,6 +31,16 @@ export function FounderHQ({ userId }: { userId: string }) {
       return result.allowed;
     },
   });
+  if (access.isError) {
+    return (
+      <section className="mt-6 space-y-2 rounded-2xl border p-4" role="alert">
+        <p>無法確認管理權限，管理資料暫時不顯示。</p>
+        <Button variant="outline" onClick={() => void access.refetch()}>
+          重新確認管理權限
+        </Button>
+      </section>
+    );
+  }
   if (!canDisplayPublicData(access) || access.data !== true) return null;
   return (
     <>
@@ -59,6 +69,7 @@ function FounderPanel({
   const [grant, setGrant] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const query = useQuery({
     ...publicFreshness,
     queryKey: [...founderKey(userId), "overview"],
@@ -68,7 +79,9 @@ function FounderPanel({
   const input = adminChange.safeParse({ expectedOwner: userId, targetId, reason, grant });
 
   async function submit() {
-    if (!input.success || !confirmed || !data || busy) return;
+    if (!input.success || !confirmed || !data || pending.current) return;
+    pending.current = true;
+    setConfirmed(false);
     setBusy(true);
     try {
       const result = await changePlatformAdmin({ data: input.data });
@@ -82,6 +95,7 @@ function FounderPanel({
       try {
         await client.invalidateQueries({ queryKey: founderKey(userId) });
       } finally {
+        pending.current = false;
         setBusy(false);
       }
     }
@@ -91,6 +105,9 @@ function FounderPanel({
     <section className="mt-6 min-w-0 space-y-5 rounded-2xl border bg-card p-4 sm:p-6">
       <h2 className="text-xl font-bold">HOMEHUB HQ 創辦人管理中心</h2>
       <p className="text-sm text-muted-foreground">營運統計及管理員授權。正式收費尚未開放。</p>
+      <p className="text-sm text-muted-foreground">
+        創辦人身分與一般會員角色分開管理。房仲資格審核由獲授權的管理員處理。
+      </p>
       {query.isError ? (
         <div role="alert">
           <p>無法確認創辦人管理資料</p>
@@ -141,11 +158,15 @@ function FounderPanel({
             }}
           >
             <h3 className="font-bold">管理員權限設定</h3>
+            <p className="text-sm text-muted-foreground">
+              先在會員搜尋確認目標會員，再填入其 UUID。不可變更自己的權限。
+            </p>
             <label className="block text-sm">
               目標會員 UUID
               <input
                 className="mt-1 h-11 w-full rounded-lg border bg-background px-3"
                 value={targetId}
+                disabled={busy}
                 onChange={(event) => {
                   setTargetId(event.target.value);
                   setConfirmed(false);
@@ -159,6 +180,7 @@ function FounderPanel({
                 aria-label="操作"
                 className="mt-1 h-11 w-full rounded-lg border bg-background px-3"
                 value={grant ? "grant" : "revoke"}
+                disabled={busy}
                 onChange={(event) => {
                   setGrant(event.target.value === "grant");
                   setConfirmed(false);
@@ -173,6 +195,7 @@ function FounderPanel({
               <textarea
                 className="mt-1 w-full rounded-lg border bg-background p-3"
                 value={reason}
+                disabled={busy}
                 maxLength={500}
                 onChange={(event) => {
                   setReason(event.target.value);
@@ -185,6 +208,7 @@ function FounderPanel({
               <input
                 type="checkbox"
                 checked={confirmed}
+                disabled={busy}
                 onChange={(event) => setConfirmed(event.target.checked)}
               />
               確認目標會員及權限異動，操作將留下稽核紀錄。

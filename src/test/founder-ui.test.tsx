@@ -51,6 +51,29 @@ describe("founder HQ interface", () => {
     expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
   });
 
+  it("offers a retry without exposing privileged data when access fails", async () => {
+    m.access.mockRejectedValueOnce(new Error("offline"));
+    render(view(a));
+    const retry = await screen.findByRole("button", { name: "重新確認管理權限" });
+    expect(m.overview).not.toHaveBeenCalled();
+    expect(screen.queryByText("HOMEHUB HQ 創辦人管理中心")).not.toBeInTheDocument();
+    fireEvent.click(retry);
+    expect(await screen.findByText("HOMEHUB HQ 創辦人管理中心")).toBeInTheDocument();
+  });
+
+  it("requires fresh confirmation after an unsuccessful write", async () => {
+    m.change.mockRejectedValueOnce(new Error("rejected"));
+    render(view(a));
+    const target = await screen.findByLabelText("目標會員 UUID");
+    fireEvent.change(target, { target: { value: b } });
+    fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test failure" } });
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "確認權限異動" }));
+    await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("button", { name: "確認權限異動" })).toBeDisabled();
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+  });
+
   it("requires confirmation and sends the founder identity for grant and revoke", async () => {
     render(view(a));
     const target = await screen.findByLabelText("目標會員 UUID");
