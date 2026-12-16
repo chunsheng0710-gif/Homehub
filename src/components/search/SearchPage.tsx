@@ -56,7 +56,9 @@ export function SearchPage({
       <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">
         {mode === "sale" ? "FOR SALE" : "FOR RENT"}
       </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">{title}</h1>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">
+        {title}
+      </h1>
       <SaveSearch search={search} mode={mode} />
 
       <div className="mt-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
