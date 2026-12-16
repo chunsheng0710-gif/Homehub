@@ -51,7 +51,7 @@ function Index() {
               key={d.id}
               to="/buy"
               search={{ district: d.id }}
-              className="shrink-0 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
+              className="shrink-0 rounded-full border border-border bg-background px-4 py-3 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
             >
               {d.name}
             </Link>
@@ -105,7 +105,7 @@ function Index() {
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">
           {VALUES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-2xl bg-background p-6 shadow-card">
+            <div key={title} className="rounded-xl border bg-background p-6">
               <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary">
                 <Icon className="size-5" />
               </span>
@@ -116,17 +116,17 @@ function Index() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 py-14">
-        <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
+        <div className="rounded-2xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>
           <h2 className="mt-2 text-2xl font-bold md:text-3xl">你是經紀人或屋主嗎？</h2>
           <p className="mt-2 max-w-lg text-primary-foreground/80">
-            刊登與管理物件的功能正在開發中，敬請期待。
+            了解經紀人申請、物件刊登與管理服務。
           </p>
           <Link
             to="/agent"
             className="mt-6 inline-flex rounded-full bg-sky px-6 py-3 text-sm font-semibold text-primary"
           >
-            搶先了解經紀人後台
+            了解經紀人服務
           </Link>
         </div>
       </section>
