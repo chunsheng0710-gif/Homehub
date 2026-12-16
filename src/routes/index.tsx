@@ -118,7 +118,9 @@ function Index() {
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-2xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">你是經紀人或屋主嗎？</h2>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">
+            你是經紀人或屋主嗎？
+          </h2>
           <p className="mt-2 max-w-lg text-primary-foreground/80">
             了解經紀人申請、物件刊登與管理服務。
           </p>
