@@ -63,7 +63,8 @@ try {
   await login("a");
   await page.goto(base + "/property/" + id);
   const form = page.getByRole("region", { name: "物件詢問" });
-  await form.getByRole("textbox", { name: "詢問內容", exact: true }).fill("CI private inquiry message");
+  const messageInput = form.getByRole("textbox", { name: "詢問內容", exact: true });
+  await messageInput.fill("CI private inquiry message");
   const send = form.getByRole("button", { name: "送出詢問" });
   assert.ok(await send.isDisabled());
   await form.getByRole("checkbox").check();
