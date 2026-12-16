@@ -23,7 +23,7 @@ export function HeroSearch() {
       <div className="absolute inset-0 -z-10 bg-hero-overlay" />
       <div className="mx-auto max-w-6xl px-5 pb-14 pt-14 md:pb-28 md:pt-28">
         <p className="text-sm font-medium tracking-[0.2em] text-sky">台中・TAICHUNG</p>
-        <h1 className="mt-3 max-w-2xl text-4xl font-bold leading-tight tracking-tight text-primary-foreground md:text-6xl">
+        <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-primary-foreground md:text-6xl">
           找到你在台中的
           <br />
           下一個家
@@ -40,10 +40,10 @@ export function HeroSearch() {
             };
             navigate({ to: mode === "sale" ? "/buy" : "/rent", search });
           }}
-          className="mt-8 max-w-2xl rounded-3xl bg-background p-2 shadow-elevated"
+          className="mt-8 max-w-2xl rounded-2xl bg-background p-3 shadow-elevated"
         >
           <div
-            className="grid grid-cols-2 gap-1 rounded-2xl bg-secondary p-1"
+            className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
             role="tablist"
             aria-label="交易類型"
           >
@@ -54,7 +54,7 @@ export function HeroSearch() {
                 role="tab"
                 aria-selected={mode === t}
                 onClick={() => setMode(t)}
-                className={`rounded-xl py-2.5 text-sm font-semibold transition-colors ${mode === t ? "bg-primary text-primary-foreground shadow-sm" : "text-primary/70"}`}
+                className={`min-h-11 rounded-lg py-2.5 text-base font-semibold transition-colors ${mode === t ? "bg-primary text-primary-foreground shadow-sm" : "text-primary/70"}`}
               >
                 {t === "sale" ? "買屋" : "租屋"}
               </button>
@@ -68,7 +68,7 @@ export function HeroSearch() {
               id="district"
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
-              className="h-12 rounded-2xl border border-input bg-background px-4 text-base text-foreground sm:w-40"
+              className="h-12 rounded-xl border border-input bg-background px-4 text-base text-foreground sm:w-40"
             >
               <option value="">全部行政區</option>
               {DISTRICTS.map((d) => (
@@ -85,11 +85,11 @@ export function HeroSearch() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="輸入路名、社區或關鍵字"
-              className="h-12 min-w-0 flex-1 rounded-2xl border border-input bg-background px-4 text-base placeholder:text-muted-foreground"
+              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base placeholder:text-muted-foreground"
             />
             <button
               type="submit"
-              className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
+              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
             >
               <Search className="size-4" />
               搜尋
