@@ -30,6 +30,10 @@ INSERT INTO public.agent_applications(user_id) VALUES(auth.uid());
 DO $$ BEGIN
  IF public.has_role('00000000-0000-0000-0000-000000000002','admin') THEN RAISE EXCEPTION 'cross-user role leak'; END IF;
  IF (SELECT count(*) FROM public.profiles) <> 1 THEN RAISE EXCEPTION 'profile leak'; END IF;
+ BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'member founder overview allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.manage_platform_admin(auth.uid(),'00000000-0000-0000-0000-000000000002',true,'synthetic'); RAISE EXCEPTION 'member admin grant allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.my_listing_inquiries('00000000-0000-0000-0000-000000000002','consumer'); RAISE EXCEPTION 'cross-account inquiry read allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_members(auth.uid(),'member'); RAISE EXCEPTION 'member founder search allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN UPDATE public.agent_applications SET status='approved'; RAISE EXCEPTION 'direct approval allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  BEGIN PERFORM public.review_agent_application((SELECT id FROM public.agent_applications),'approved',NULL); RAISE EXCEPTION 'member approval allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
