@@ -15,9 +15,10 @@ function insert(bytes: Uint8Array, segment: number[]) {
 describe("browser canvas JPEG normalization", () => {
   it("removes EXIF, ICC and comment markers without weakening the original validator", () => {
     const clean = fixture("2560.jpg");
-    const withMetadata = insert(clean, [
-      255, 225, 0, 6, 1, 2, 3, 4, 255, 226, 0, 6, 5, 6, 7, 8, 255, 254, 0, 4, 9, 10,
-    ]);
+    const withMetadata = insert(
+      clean,
+      [255, 225, 0, 6, 1, 2, 3, 4, 255, 226, 0, 6, 5, 6, 7, 8, 255, 254, 0, 4, 9, 10],
+    );
     expect(isCleanJpeg(withMetadata)).toBe(false);
     expect(normalizeCanvasJpeg(withMetadata)).toEqual(clean);
     expect(isCleanJpeg(clean)).toBe(true);
