@@ -29,7 +29,7 @@ export function HeroSearch() {
           下一個家
         </h1>
         <p className="mt-4 max-w-lg text-base text-primary-foreground/85">
-          買屋、租屋，從西屯到太平，一個平台看遍好房。
+          讓理想生活，有跡可循。探索台中 29 個行政區的買屋與租屋資訊。
         </p>
         <form
           onSubmit={(e) => {
