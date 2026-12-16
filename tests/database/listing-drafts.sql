@@ -45,11 +45,13 @@ SELECT set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000002'
 DO $test$ BEGIN
  IF EXISTS(SELECT 1 FROM public.property_listing_addresses) THEN RAISE EXCEPTION 'address leaked'; END IF;
  BEGIN PERFORM public.save_listing_draft(current_setting('test.listing_id')::uuid,'{}','Private'); RAISE EXCEPTION 'foreign edit accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
- RAISE NOTICE 'PASS: foreign owner cannot edit or read private address';
+ BEGIN PERFORM public.set_listing_publication(current_setting('test.listing_id')::uuid,false); RAISE EXCEPTION 'foreign unpublish accepted'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: foreign owner cannot edit, unpublish or read private address';
 END $test$;
 SELECT set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000003',true);
 DO $test$ BEGIN
  BEGIN PERFORM public.save_listing_draft(NULL,'{}','Private'); RAISE EXCEPTION 'consumer draft allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_listing_publication(current_setting('test.listing_id')::uuid,false); RAISE EXCEPTION 'consumer publication change allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $test$;
 RESET ROLE;
 UPDATE public.profiles SET status='suspended' WHERE id='40000000-0000-0000-0000-000000000001';
@@ -57,6 +59,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
 DO $test$ BEGIN
  BEGIN PERFORM public.save_listing_draft(NULL,'{}','Private'); RAISE EXCEPTION 'suspended draft allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_listing_publication(current_setting('test.listing_id')::uuid,false); RAISE EXCEPTION 'suspended publication change allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: consumer and suspended account restrictions';
 END $test$;
 ROLLBACK;
