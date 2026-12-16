@@ -35,7 +35,10 @@ export function MfaSettings({ userId }: { userId: string }) {
     await checkOwner();
     const list = factors.data.totp.filter((factor) => factor.status === "verified");
     setVerified(list);
-    setFactorId((previous) => list.find((factor) => factor.id === previous)?.id ?? list[0]?.id ?? "");
+    setFactorId((previous) => {
+      const selected = list.find((factor) => factor.id === previous);
+      return selected?.id ?? list[0]?.id ?? "";
+    });
     setAal2(level.data.currentLevel === "aal2");
     setLoaded(true);
   }
@@ -89,6 +92,8 @@ export function MfaSettings({ userId }: { userId: string }) {
     await refresh();
   }
 
+  const assuranceMessage = aal2 ? "目前登入已通過雙重驗證" : "目前登入尚未通過雙重驗證";
+
   return (
     <section className="mt-6 min-w-0 space-y-3 rounded-2xl border bg-card p-4 sm:p-6">
       <h2 className="text-lg font-bold">帳號安全與雙重驗證</h2>
@@ -114,9 +119,7 @@ export function MfaSettings({ userId }: { userId: string }) {
           >
             重新確認驗證狀態
           </Button>
-          {loaded && (
-            <p role="status">{aal2 ? "目前登入已通過雙重驗證" : "目前登入尚未通過雙重驗證"}</p>
-          )}
+          {loaded && <p role="status">{assuranceMessage}</p>}
           {loaded && !enrollment && (verified.length === 0 || aal2) && (
             <Button disabled={busy} onClick={() => void run(enroll)}>
               {verified.length ? "新增備用驗證器" : "綁定驗證器"}
@@ -125,8 +128,9 @@ export function MfaSettings({ userId }: { userId: string }) {
           {enrollment && (
             <div className="space-y-2 rounded-lg border p-3">
               <p className="text-sm">
-                在 iPhone 的「密碼」App 或獨立驗證器新增時間型驗證碼，手動輸入下方設定金鑰。
-                請勿分享、截圖或傳送金鑰。
+                在 iPhone 的「密碼」App 新增驗證碼，或使用獨立驗證器。手動輸入下方設定金鑰。
+              </p>
+              <p className="text-sm">請勿分享、截圖或傳送金鑰。
               </p>
               <p className="break-all font-mono text-sm">{enrollment.secret}</p>
               <Button variant="outline" disabled={busy} onClick={() => void run(cancelEnrollment)}>
@@ -179,7 +183,9 @@ export function MfaSettings({ userId }: { userId: string }) {
           {message && <p role="status" className="text-sm">{message}</p>}
           <p className="text-xs text-muted-foreground">
             建議先以雙重驗證登入，再綁定另一部裝置作為備用驗證器。
-            若全部遺失，須由受信任的管理流程重新驗證身分；目前不提供自行關閉雙重驗證。
+          </p>
+          <p className="text-xs text-muted-foreground">
+            若全部遺失，須透過受信任的管理流程復原；目前不提供自行關閉雙重驗證。
           </p>
         </>
       )}
