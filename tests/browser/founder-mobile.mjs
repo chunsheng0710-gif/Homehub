@@ -73,6 +73,19 @@ try {
   await directory.getByRole("button", { name: "搜尋會員" }).click();
   await directory.getByText("搜尋結果：0 筆").waitFor();
   console.log("PASS: founder member search, empty result and minimal projection at 390px");
+  const operations = page.getByRole("region", { name: "房仲及物件查詢" });
+  const operationsInput = operations.getByLabel("房仲名稱、公司、物件標題或 UUID");
+  const operationsButton = operations.getByRole("button", { name: "查詢營運資料" });
+  await operationsInput.fill("CI brokerage");
+  await operationsButton.click();
+  await operations.getByText("資格：已核准", { exact: true }).first().waitFor();
+  await operationsInput.fill("12345678-1234-4234-8234-000000000001");
+  await operationsButton.click();
+  await operations.getByText("物件結果：1 筆", { exact: true }).waitFor();
+  await operations.getByText("刊登狀態：已上架", { exact: true }).waitFor();
+  assert.equal(await operations.getByText("合成路段").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS: founder agent and listing operations search at 390px");
   const billing = page.getByRole("heading", { name: "刊登方案與價格管理" });
   const submit = page.getByRole("button", { name: "確認權限異動" });
   async function change(grant) {
@@ -129,6 +142,7 @@ try {
   assert.equal(await billing.count(), 0);
   assert.equal(await metrics.count(), 0);
   assert.equal(await directory.count(), 0);
+  assert.equal(await operations.count(), 0);
   assert.equal(await page.getByText("CI billing draft").count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   console.log("PASS: ordinary admin cannot see founder HQ or audit after account switch");
@@ -166,6 +180,11 @@ try {
         _query: target,
       });
       assert.equal(search.status, 403, member + " directory");
+      const operationsRead = await rpc("search_founder_operations", session, {
+        _expected: expected,
+        _query: "CI",
+      });
+      assert.equal(operationsRead.status, 403, member + " operations");
       const statusChange = await rpc("set_founder_member_status", session, {
         _expected: expected,
         _target: target,

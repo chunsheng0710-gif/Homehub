@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adminChange,
   founderKey,
+  founderOperationsResults,
   founderOverview,
   memberStatusChange,
   requireFounderSession,
@@ -45,6 +46,22 @@ describe("founder security", () => {
   it("isolates founder caches by account", () => {
     expect(founderKey(a)).not.toEqual(founderKey(b));
     expect(founderKey(a)[0]).toBe("private");
+  });
+
+  it("rejects private fields in founder operations results", () => {
+    const agent = {
+      id: b,
+      display_name: "CI agent",
+      status: "active",
+      qualification: "approved",
+      brokerage_name: null,
+      founding_slot: null,
+      ends_at: null,
+    };
+    const result = { ownerId: a, agents: [agent], listings: [] };
+    expect(founderOperationsResults.safeParse(result).success).toBe(true);
+    const leaked = { ...result, agents: [{ ...agent, contact_email: "private@example.test" }] };
+    expect(founderOperationsResults.safeParse(leaked).success).toBe(false);
   });
 
   it("rejects malformed overview data", () => {

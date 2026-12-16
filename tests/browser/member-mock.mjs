@@ -205,6 +205,44 @@ export async function memberMock(req, url, send, rows, hidden) {
       send(200, true);
       return true;
     }
+    if (name === "search_founder_operations") {
+      if (id !== founder) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      const term = typeof input._query === "string" ? input._query.trim().toLowerCase() : "";
+      if (term.length < 2 || term.length > 100) {
+        send(400, { message: "invalid search" });
+        return true;
+      }
+      const agents = agentIds
+        .filter((agent) => agent === term || "ci brokerage".includes(term))
+        .slice(0, 20)
+        .map((agent) => ({
+          id: agent,
+          display_name: "CI agent",
+          status: suspended.has(agent) ? "suspended" : "active",
+          qualification: "approved",
+          brokerage_name: "CI brokerage",
+          founding_slot: null,
+          ends_at: null,
+        }));
+      const listings = rows
+        .filter((row) => row.id === term || row.title.toLowerCase().includes(term))
+        .slice(0, 20)
+        .map((row) => ({
+          id: row.id,
+          agent_id: agentIds[0],
+          title: row.title,
+          city: row.city,
+          district: row.district,
+          transaction_type: row.transaction_type,
+          status: "published",
+          visible: !hidden.has(row.id),
+        }));
+      send(200, { ownerId: id, agents, listings });
+      return true;
+    }
     if (name === "search_founder_members") {
       if (id !== founder) {
         send(403, { message: "founder required" });
