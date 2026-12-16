@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -126,6 +126,27 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function AuthLinkNotice() {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    if (!hash.has("error_code") && !query.has("error_code")) return;
+    setFailed(true);
+  }, []);
+
+  if (!failed) return null;
+  return (
+    <div role="alert" className="mx-auto max-w-6xl px-5 py-4 text-sm text-destructive">
+      驗證連結無效或已過期，請前往登入頁重新寄送驗證信。
+      <Link to="/login" className="ml-2 font-semibold underline">
+        前往登入
+      </Link>
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -135,6 +156,7 @@ function RootComponent() {
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <SiteHeader />
         <SampleDisclaimer />
+        <AuthLinkNotice />
         <main className="min-h-[60vh]">
           <Outlet />
         </main>
