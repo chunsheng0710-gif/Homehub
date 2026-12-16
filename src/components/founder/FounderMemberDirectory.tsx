@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MemberStatusControl } from "./MemberStatusControl";
 import { founderKey, founderMemberSearch } from "@/lib/founder";
@@ -8,9 +7,16 @@ import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
 
 const roleNames = { consumer: "一般會員", agent: "房仲會員", admin: "管理員" } as const;
 
-export function FounderMemberDirectory({ userId }: { userId: string }) {
-  const [draft, setDraft] = useState("");
-  const [term, setTerm] = useState("");
+export function FounderMemberDirectory({
+  userId,
+  search,
+  setSearch,
+}: {
+  userId: string;
+  search: { draft: string; term: string };
+  setSearch: (value: { draft: string; term: string }) => void;
+}) {
+  const { draft, term } = search;
   const input = founderMemberSearch.safeParse({ expectedOwner: userId, query: draft });
   const query = useQuery({
     ...publicFreshness,
@@ -30,7 +36,7 @@ export function FounderMemberDirectory({ userId }: { userId: string }) {
           event.preventDefault();
           if (!input.success) return;
           if (term === input.data.query) void query.refetch();
-          else setTerm(input.data.query);
+          else setSearch({ draft, term: input.data.query });
         }}
       >
         <label className="block text-sm">
@@ -40,8 +46,7 @@ export function FounderMemberDirectory({ userId }: { userId: string }) {
             value={draft}
             maxLength={100}
             onChange={(event) => {
-              setDraft(event.target.value);
-              setTerm("");
+              setSearch({ draft: event.target.value, term: "" });
             }}
           />
         </label>

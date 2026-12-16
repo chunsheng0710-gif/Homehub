@@ -18,6 +18,8 @@ const auditLabels = {
 } as const;
 
 export function FounderHQ({ userId }: { userId: string }) {
+  // Keep only search input across fail-closed refreshes, never cached member results.
+  const [search, setSearch] = useState({ draft: "", term: "" });
   const access = useQuery({
     ...publicFreshness,
     queryKey: [...founderKey(userId), "access"],
@@ -28,10 +30,18 @@ export function FounderHQ({ userId }: { userId: string }) {
     },
   });
   if (!canDisplayPublicData(access) || access.data !== true) return null;
-  return <FounderPanel key={userId} userId={userId} />;
+  return <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />;
 }
 
-function FounderPanel({ userId }: { userId: string }) {
+function FounderPanel({
+  userId,
+  search,
+  setSearch,
+}: {
+  userId: string;
+  search: { draft: string; term: string };
+  setSearch: (value: { draft: string; term: string }) => void;
+}) {
   const client = useQueryClient();
   const [showBilling, setShowBilling] = useState(false);
   const [showSubscriptions, setShowSubscriptions] = useState(false);
@@ -113,7 +123,7 @@ function FounderPanel({ userId }: { userId: string }) {
               ))}
             </dl>
           </section>
-          <FounderMemberDirectory key={userId} userId={userId} />
+          <FounderMemberDirectory userId={userId} search={search} setSearch={setSearch} />
           <form
             className="space-y-3 rounded-xl border p-3"
             onSubmit={(event) => {
