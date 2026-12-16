@@ -64,7 +64,12 @@ try {
   assert.match(await page.title(), /ARELVONI 寓序里/);
   assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
   await noOverflow();
-  console.log("PASS: ARELVONI homepage branding, favicon and 390px layout");
+  const hero = page.getByRole("img", { name: "台中城市天際線（示意圖）" });
+  await visible(hero);
+  await hero.evaluate((img) => img.decode());
+  assert.ok(await hero.evaluate((img) => img.naturalWidth > 0));
+  await visible(page.getByText("城市意象示意圖・非實際刊登物件", { exact: true }));
+  console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.equal(await tabBar.getByRole("link").count(), 5);
@@ -81,7 +86,16 @@ try {
   await accountEntry.click();
   await page.waitForURL("**/login");
   await noOverflow();
-  console.log("PASS: accessible 44px account icon opens login without signup CTA");
+  await visible(page.getByRole("heading", { name: "歡迎回來" }));
+  await page.getByRole("button", { name: "免費註冊", exact: true }).click();
+  await visible(page.getByRole("heading", { name: "建立會員帳號" }));
+  await visible(page.getByLabel("再次輸入密碼"));
+  await noOverflow();
+  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await page.getByRole("button", { name: "忘記密碼？" }).click();
+  await visible(page.getByRole("heading", { name: "重設密碼" }));
+  await noOverflow();
+  console.log("PASS: accessible account icon, registration and reset form navigation");
   await page.goto(base + "/buy");
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
@@ -169,6 +183,24 @@ try {
     console.log("PASS: 29 Taichung districts x 2 transaction modes = 58 browser cases");
   } finally {
     await control("/__test/reset");
+  }
+  const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  try {
+    await desktop.route("**/*", (route) => {
+      const origin = new URL(route.request().url()).origin;
+      return origin === base || origin === api ? route.continue() : route.abort();
+    });
+    const wide = await desktop.newPage();
+    for (const path of ["/", "/buy", "/rent", "/property/" + id, "/login"]) {
+      await wide.goto(base + path);
+      await visible(wide.getByRole("heading", { level: 1 }).first());
+      assert.ok(await wide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await visible(wide.getByRole("navigation", { name: "主選單" }));
+      assert.equal(await wide.getByRole("navigation", { name: "底部選單" }).isVisible(), false);
+    }
+    console.log("PASS: 1440px desktop homepage, search, detail and login layouts");
+  } finally {
+    await desktop.close();
   }
 } finally {
   await browser.close();
