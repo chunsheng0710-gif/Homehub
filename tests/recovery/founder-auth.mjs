@@ -9,23 +9,44 @@ const status = JSON.parse(readFileSync("/tmp/homehub-recovery-status.json", "utf
 const url = status.API_URL;
 assert(["http://127.0.0.1:54321", "http://localhost:54321"].includes(url));
 assert(status.ANON_KEY && status.SERVICE_ROLE_KEY);
-const opts = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const opts = {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+};
 const admin = createClient(url, status.SERVICE_ROLE_KEY, opts);
 const client = () => createClient(url, status.ANON_KEY, opts);
 const ok = (result, step) => {
-  if (result.error) throw new Error(step + ": " + (result.error.code || result.error.status || "failed"));
+  if (result.error)
+    throw new Error(step + ": " + (result.error.code || result.error.status || "failed"));
   return result.data;
 };
 const sql = (query) =>
-  execFileSync("docker", ["exec", "-i", "supabase_db_homehub-recovery", "psql", "-X", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-At"], {
-    input: query,
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  }).trim();
+  execFileSync(
+    "docker",
+    [
+      "exec",
+      "-i",
+      "supabase_db_homehub-recovery",
+      "psql",
+      "-X",
+      "-U",
+      "postgres",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-At",
+    ],
+    {
+      input: query,
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  ).trim();
 const log = (step) => console.log("PASS " + step);
 const email = "recovery-" + randomUUID() + "@example.com";
-const password = randomBytes(32).toString("hex") + "Aa1!";
-const user = ok(await admin.auth.admin.createUser({ email, password, email_confirm: true }), "create disposable user").user;
+let password = randomBytes(32).toString("hex") + "Aa1!";
+const user = ok(
+  await admin.auth.admin.createUser({ email, password, email_confirm: true }),
+  "create disposable user",
+).user;
 const id = user.id;
 assert(/^[0-9a-f-]{36}$/.test(id));
 assert.equal(sql("select count(*) from public.platform_founder;"), "0");
@@ -39,18 +60,25 @@ const jwt = (s) => JSON.parse(Buffer.from(s.access_token.split(".")[1], "base64u
 const access = async (s) => {
   const r = await fetch(url + "/rest/v1/rpc/current_platform_founder", {
     method: "POST",
-    headers: { apikey: status.ANON_KEY, Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" },
+    headers: {
+      apikey: status.ANON_KEY,
+      Authorization: "Bearer " + s.access_token,
+      "Content-Type": "application/json",
+    },
     body: "{}",
   });
   return { status: r.status, body: await r.text() };
 };
 const allowed = async (s) => {
   const r = await access(s);
+  assert(r.status === 200 || r.status === 401 || r.status === 403, "unexpected RPC status");
+  if (r.status === 200) assert(["true", "false"].includes(r.body));
   return r.status === 200 && r.body === "true";
 };
 function totp(secret) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = 0, value = 0;
+  let bits = 0,
+    value = 0;
   const bytes = [];
   for (const char of secret.toUpperCase().replace(/=+$/, "")) {
     const digit = alphabet.indexOf(char);
@@ -82,7 +110,10 @@ async function verify(c, f) {
   }
 }
 async function enroll(c) {
-  const f = ok(await c.auth.mfa.enroll({ factorType: "totp", friendlyName: randomUUID() }), "enroll");
+  const f = ok(
+    await c.auth.mfa.enroll({ factorType: "totp", friendlyName: randomUUID() }),
+    "enroll",
+  );
   const factor = { id: f.id, secret: f.totp.secret };
   await verify(c, factor);
   return factor;
@@ -98,6 +129,7 @@ log("password-only founder RPC denied");
 const primary = await enroll(a);
 const backup = await enroll(a);
 assert.notEqual(primary.id, backup.id);
+const aSession = await session(a);
 const p = await login();
 const pSession = await verify(p, primary);
 const b = await login();
@@ -109,16 +141,25 @@ suspend();
 assert.equal(await allowed(pSession), false);
 assert.equal(await allowed(bSession), false);
 log("privilege suspended before revocation, old AAL2 tokens denied");
+const oldSessions = [aSession, pSession, bSession];
+ok(await admin.auth.admin.signOut(pSession.access_token, "global"), "admin global sign-out");
+log("explicit global session revocation");
 ok(await admin.auth.admin.mfa.deleteFactor({ id: primary.id, userId: id }), "admin revoke primary");
 ok(await admin.auth.admin.mfa.deleteFactor({ id: backup.id, userId: id }), "admin revoke backup");
 const factors = ok(await admin.auth.admin.mfa.listFactors({ userId: id }), "admin list factors");
 assert.equal(factors.factors.length, 0);
-for (const old of [pSession, bSession]) {
+for (const old of oldSessions) {
   const refresh = await client().auth.refreshSession({ refresh_token: old.refresh_token });
   assert(refresh.error, "revoked refresh token remained usable");
   assert.equal(await allowed(old), false);
 }
 log("both lost factors removed via real Auth admin API, refresh denied");
+const priorPassword = password;
+password = randomBytes(32).toString("hex") + "Aa1!";
+ok(await admin.auth.admin.updateUserById(id, { password }), "reset disposable password");
+const priorLogin = await client().auth.signInWithPassword({ email, password: priorPassword });
+assert(priorLogin.error, "old password remained usable");
+log("old password rejected after admin reset");
 const recovered = await login();
 assert.equal(jwt(await session(recovered)).aal, "aal1");
 assert.equal(await allowed(await session(recovered)), false);
@@ -128,16 +169,20 @@ const newSession = await session(recovered);
 assert.equal(await allowed(newSession), false);
 log("fresh two-factor enrollment, privilege still suspended");
 // Access JWTs may survive session revocation; do not restore until every old JWT expires.
-const expiry = Math.max(jwt(pSession).exp, jwt(bSession).exp, jwt(passwordOnly).exp);
-const remaining = Math.max(0, expiry * 1000 - Date.now() + 2500);
-assert(remaining <= 125000, "test JWT lifetime is not isolated short duration");
-await sleep(remaining);
+const expiry = Math.max(...oldSessions.map((s) => jwt(s).exp), jwt(passwordOnly).exp);
+const remaining = Math.max(0, expiry * 1000 - Date.now() + 65000);
+assert(remaining <= 190000, "test JWT lifetime is not isolated short duration");
+// Refresh during the wait to avoid depending on an expired access token.
+await sleep(Math.min(remaining, 60000));
+ok(await recovered.auth.refreshSession(), "refresh recovered session during wait");
+await sleep(Math.max(0, expiry * 1000 - Date.now() + 65000));
 const fresh = ok(await recovered.auth.refreshSession(), "refresh recovered session").session;
 assert.equal(jwt(fresh).aal, "aal2");
 provision();
 assert(await allowed(fresh));
-assert.equal(await allowed(pSession), false);
-assert.equal(await allowed(bSession), false);
+for (const old of oldSessions) {
+  assert.equal(await allowed(old), false);
+}
 log("restore only after old token expiry; new MFA works, old tokens denied");
 suspend();
 ok(await admin.auth.admin.deleteUser(id), "delete disposable test user");
