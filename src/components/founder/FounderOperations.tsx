@@ -78,7 +78,7 @@ export function FounderOperations({
               <p className="font-semibold">{listing.title}</p>
               <p className="break-all">物件 UUID：{listing.id}</p>
               <p className="break-all">房仲 UUID：{listing.agent_id}</p>
-              <p>{listing.city} {listing.district}</p>
+              <p>{[listing.city, listing.district].join(" ")}</p>
               <p>{listing.transaction_type === "sale" ? "買屋" : "租屋"}</p>
               <p>刊登狀態：{statuses[listing.status]}</p>
               <p>{listing.visible ? "目前公開" : "目前未公開"}</p>
