@@ -1,4 +1,5 @@
 BEGIN;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 INSERT INTO auth.users(id,email) VALUES
 ('80000000-0000-4000-8000-000000000001','founder@example.test'),
 ('80000000-0000-4000-8000-000000000002','admin@example.test'),
@@ -29,6 +30,21 @@ DO $test$ BEGIN
  RAISE NOTICE 'PASS: ordinary admin cannot obtain founder authority';
 END $test$;
 SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+DO $test$ BEGIN
+ IF public.current_platform_founder() THEN RAISE EXCEPTION 'AAL1 founder accepted'; END IF;
+ BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'AAL1 overview'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.manage_platform_admin(auth.uid(),'80000000-0000-4000-8000-000000000003',true,'test'); RAISE EXCEPTION 'AAL1 grant'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_founder_member_status(auth.uid(),'80000000-0000-4000-8000-000000000003','active','suspended','test'); RAISE EXCEPTION 'AAL1 suspension'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_founder_listing_block(auth.uid(),'89000000-0000-4000-8000-000000000001',true,'test'); RAISE EXCEPTION 'AAL1 moderation'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.create_listing_plan(auth.uid(),'test','test','test'); RAISE EXCEPTION 'AAL1 billing'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: password-only founder denied';
+END $test$;
+SELECT set_config('request.jwt.claims','{}',true);
+DO $test$ BEGIN
+ IF public.current_platform_founder() THEN RAISE EXCEPTION 'Missing AAL accepted'; END IF;
+END $test$;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 DO $test$ DECLARE target uuid:='80000000-0000-4000-8000-000000000003'; summary jsonb; BEGIN
  IF NOT public.current_platform_founder() THEN RAISE EXCEPTION 'Founder not recognized'; END IF;
  summary:=public.search_founder_operations(auth.uid(),target::text);
