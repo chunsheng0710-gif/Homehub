@@ -23,7 +23,12 @@ function AgentPage() {
       ) : user ? (
         <ListingDashboard key={user.id} userId={user.id} />
       ) : (
-        <Link to="/auth" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground">請先登入房仲帳號</Link>
+        <Link
+          to="/auth"
+          className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
+        >
+          請先登入房仲帳號
+        </Link>
       )}
     </section>
   );
