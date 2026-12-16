@@ -13,6 +13,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { MfaSettings } from "@/components/auth/MfaSettings";
 import { getMyAccount } from "@/lib/account.functions";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
@@ -132,6 +133,7 @@ function AccountContent({ userId }: { userId: string }) {
         </dl>
       </div>
 
+      {data.profile.status === "active" && <MfaSettings key={userId} userId={userId} />}
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
       {data.profile.status === "active" && <InquiryWorkspace userId={userId} scope="consumer" />}
