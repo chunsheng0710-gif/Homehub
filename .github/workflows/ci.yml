@@ -14,9 +14,9 @@ jobs:
     env:
       CI: 'true'
       VITE_SUPABASE_URL: http://127.0.0.1:54321
-      VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-not-a-real-key
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
       SUPABASE_URL: http://127.0.0.1:54321
-      SUPABASE_PUBLISHABLE_KEY: ci-placeholder-not-a-real-key
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +42,9 @@ jobs:
       - name: Vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run test
+      - name: Public key guard regression
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python3 tests/test-public-key-guard.py
       - name: Production build (no deployment)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
