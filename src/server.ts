@@ -51,6 +51,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      if (new URL(request.url).pathname.startsWith("/api/listing-photos/")) {
+        const { handlePublicPhoto } = await import("./lib/public-photo-runtime.server");
+        return await handlePublicPhoto(request);
+      }
       const handler = await getServerEntry();
       const response = await withPhotoRuntime(env, () => handler.fetch(request, env, ctx));
       return await normalizeCatastrophicSsrResponse(response);

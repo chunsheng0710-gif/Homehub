@@ -1,0 +1,3 @@
+# Public photo delivery candidate
+
+Actual isolated Auth/Storage lifecycle passed (run 49715233525). This revision fixes integration-script formatting and adds a candidate same-origin read-only endpoint plus public cover and gallery. Every request uses a stateless anonymous client to verify the existing public listing view before touching private Storage; ready rows and strict generated paths only. Rechecks visibility and photo row after reading bytes; no signed URLs, no public bucket, no-cache responses. A user who already downloaded an image cannot be made to forget it. The route remains subject to CI, real stack integration, resource/abuse tests and live deployment verification. Upload gate unchanged. No production data or permission writes.

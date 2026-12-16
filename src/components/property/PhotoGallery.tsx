@@ -9,6 +9,7 @@ function Slides({
   onIndex,
   onOpen,
   full,
+  sample = true,
 }: {
   images: string[];
   title: string;
@@ -16,6 +17,7 @@ function Slides({
   onIndex: (i: number) => void;
   onOpen?: (i: number) => void;
   full?: boolean;
+  sample?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const go = (i: number) => {
@@ -46,7 +48,7 @@ function Slides({
               >
                 <img
                   src={src}
-                  alt={`${title} 第 ${i + 1} 張（範例照片）`}
+                  alt={`${title} 第 ${i + 1} 張${sample ? "（範例照片）" : ""}`}
                   width={1200}
                   height={900}
                   loading={i === 0 ? "eager" : "lazy"}
@@ -56,7 +58,7 @@ function Slides({
             ) : (
               <img
                 src={src}
-                alt={`${title} 第 ${i + 1} 張（範例照片）`}
+                alt={`${title} 第 ${i + 1} 張${sample ? "（範例照片）" : ""}`}
                 width={1200}
                 height={900}
                 className={full ? "size-full object-contain" : "size-full object-cover"}
@@ -98,10 +100,12 @@ export function PhotoGallery({
   images,
   title,
   badge,
+  sample = true,
 }: {
   images: string[];
   title: string;
   badge?: React.ReactNode;
+  sample?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
@@ -112,7 +116,14 @@ export function PhotoGallery({
   };
   return (
     <div className="relative aspect-[4/3] overflow-hidden bg-muted md:aspect-[16/9] md:rounded-2xl">
-      <Slides images={images} title={title} index={index} onIndex={setIndex} onOpen={openAt} />
+      <Slides
+        images={images}
+        title={title}
+        index={index}
+        onIndex={setIndex}
+        onOpen={openAt}
+        sample={sample}
+      />
       <div className="pointer-events-none absolute left-3 top-3">{badge}</div>
       <button
         type="button"
@@ -126,7 +137,7 @@ export function PhotoGallery({
         <DialogContent className="h-dvh max-w-none border-0 !bg-black p-0 sm:rounded-none [&>button:last-child]:hidden">
           <DialogTitle className="sr-only">{title} 照片</DialogTitle>
           <DialogDescription className="sr-only">左右滑動瀏覽照片</DialogDescription>
-          <FullView images={images} title={title} start={fullIndex} />
+          <FullView images={images} title={title} start={fullIndex} sample={sample} />
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -141,7 +152,17 @@ export function PhotoGallery({
   );
 }
 
-function FullView({ images, title, start }: { images: string[]; title: string; start: number }) {
+function FullView({
+  images,
+  title,
+  start,
+  sample,
+}: {
+  images: string[];
+  title: string;
+  start: number;
+  sample: boolean;
+}) {
   const [i, setI] = useState(start);
   return (
     <div
@@ -151,7 +172,7 @@ function FullView({ images, title, start }: { images: string[]; title: string; s
         if (s && start && s.scrollLeft === 0) s.scrollLeft = start * s.clientWidth;
       }}
     >
-      <Slides images={images} title={title} index={i} onIndex={setI} full />
+      <Slides images={images} title={title} index={i} onIndex={setI} full sample={sample} />
     </div>
   );
 }

@@ -132,7 +132,11 @@ ok(
   await storage(admin).upload(secondPaths[0], main, { contentType: "image/webp" }),
   "partial upload",
 );
-sql("update public.listing_photos set created_at=now()-interval '25 hours' where id='" + second.id + "';");
+sql(
+  "update public.listing_photos set created_at=now()-interval '25 hours' where id='" +
+    second.id +
+    "';",
+);
 const claim = ok(await admin.rpc("claim_stale_listing_photo", { _photo: second.id }), "claim");
 assert.equal(claim.id, second.id);
 assert(claim.recovery_token);
@@ -157,12 +161,18 @@ log("actual partial upload recovered, late ready transition denied");
 assert(
   (await other.c.rpc("begin_listing_photo_delete", { _listing: listing, _photo: p.id })).error,
 );
-ok(await owner.c.rpc("begin_listing_photo_delete", { _listing: listing, _photo: p.id }), "begin delete");
+ok(
+  await owner.c.rpc("begin_listing_photo_delete", { _listing: listing, _photo: p.id }),
+  "begin delete",
+);
 for (const path of paths) assert((await storage(owner.c).download(path)).error);
 ok(await storage(admin).remove(paths), "remove both variants");
 ok(await admin.from("listing_photos").delete().eq("id", p.id).eq("ready", false), "release");
 for (const path of paths) assert((await storage(admin).download(path)).error);
-assert.equal(sql("select count(*) from public.listing_photos where listing_id='" + listing + "';"), "0");
+assert.equal(
+  sql("select count(*) from public.listing_photos where listing_id='" + listing + "';"),
+  "0",
+);
 assert.equal(sql("select count(*) from storage.objects where bucket_id='listing-photos';"), "0");
 log("real two-variant delete and reservation cleanup verified");
 sql("delete from public.property_listings where id='" + listing + "';");

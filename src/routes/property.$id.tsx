@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Home } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { PublicListingPhotos } from "@/components/property/PublicListingPhotos";
 import { getPublicListing, type PublicListing } from "@/lib/public-listings";
 import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
@@ -45,9 +46,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       <Link to={rent ? "/rent" : "/buy"} className="inline-flex items-center gap-2 py-3 text-sm">
         <ArrowLeft className="size-4" /> 返回搜尋
       </Link>
-      <div className="flex aspect-video items-center justify-center gap-2 rounded-2xl bg-muted text-muted-foreground">
-        <Home className="size-8" /> 尚無公開照片
-      </div>
+      <PublicListingPhotos listingId={l.id} title={l.title} />
       <p className="text-sm text-muted-foreground">
         {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
       </p>
