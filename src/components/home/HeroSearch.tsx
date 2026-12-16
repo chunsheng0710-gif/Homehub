@@ -11,24 +11,24 @@ export function HeroSearch() {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   return (
-    <section className="relative isolate overflow-hidden">
+    <section className="relative isolate overflow-hidden bg-primary">
       <img
         src={HERO_IMAGE}
         alt="台中城市天際線（示意圖）"
         width={1600}
         height={900}
         fetchPriority="high"
-        className="absolute inset-0 -z-10 size-full object-cover"
+        className="absolute inset-0 -z-10 size-full object-cover object-[65%_center] md:object-center"
       />
       <div className="absolute inset-0 -z-10 bg-hero-overlay" />
-      <div className="mx-auto max-w-6xl px-5 pb-14 pt-14 md:pb-28 md:pt-28">
+      <div className="mx-auto max-w-6xl px-5 pb-12 pt-12 md:pb-24 md:pt-24">
         <p className="text-sm font-medium tracking-[0.2em] text-sky">台中・TAICHUNG</p>
         <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-primary-foreground md:text-6xl">
           找到你在台中的
           <br />
           下一個家
         </h1>
-        <p className="mt-4 max-w-lg text-base text-primary-foreground/85">
+        <p className="mt-4 max-w-lg text-base leading-relaxed text-primary-foreground/90">
           讓理想生活，有跡可循。探索台中 29 個行政區的買屋與租屋資訊。
         </p>
         <form
@@ -40,7 +40,7 @@ export function HeroSearch() {
             };
             navigate({ to: mode === "sale" ? "/buy" : "/rent", search });
           }}
-          className="mt-8 max-w-2xl rounded-2xl bg-background p-3 shadow-elevated"
+          className="mt-8 max-w-2xl rounded-2xl border border-border bg-background p-3 shadow-elevated"
         >
           <div
             className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
@@ -96,6 +96,7 @@ export function HeroSearch() {
             </button>
           </div>
         </form>
+        <p className="mt-4 text-xs text-primary-foreground/85">城市意象示意圖・非實際刊登物件</p>
       </div>
     </section>
   );
