@@ -29,7 +29,7 @@ try {
     await page.goto(base + "/account");
     await page.getByRole("heading", { name: "會員中心", exact: true }).waitFor();
   }
-  const heading = page.getByRole("heading", { name: "HOMEHUB HQ 創辦人管理中心" });
+  const heading = page.getByRole("heading", { name: "ARELVONI HQ 創辦人管理中心" });
   assert.equal((await fetch(api + "/__test/reset", { method: "POST" })).status, 200);
   await fetch(api + "/__test/member-reset", { method: "POST" });
   await login("founder");
