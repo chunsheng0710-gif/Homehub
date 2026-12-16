@@ -137,16 +137,16 @@ export function AuthPage() {
   if (!authLoading && user) {
     return (
       <section className="mx-auto max-w-md px-5 py-12 md:py-20">
-        <div className="rounded-2xl border border-border bg-card p-6 text-center shadow-card md:p-8">
+        <div className="rounded-xl border border-border bg-card p-6 text-center md:p-8">
           <CheckCircle2 className="mx-auto size-10 text-sky-deep" />
           <h1 className="mt-4 text-2xl font-bold text-primary">你已登入 ARELVONI</h1>
           <p className="mt-2 text-sm text-muted-foreground">前往會員中心查看資料與房仲申請狀態。</p>
-          <Button asChild className="mt-6 h-12 w-full rounded-full">
+          <Button asChild className="mt-6 h-12 w-full rounded-xl">
             <Link to="/account">前往會員中心</Link>
           </Button>
           <Button
             variant="outline"
-            className="mt-3 h-12 w-full rounded-full"
+            className="mt-3 h-12 w-full rounded-xl"
             onClick={() => void signOut()}
           >
             登出
@@ -158,25 +158,25 @@ export function AuthPage() {
 
   return (
     <section className="mx-auto max-w-md px-5 py-10 md:py-16">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
+      <div className="rounded-xl border border-border bg-card p-6 md:p-8">
         <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">ARELVONI 會員</p>
-        <h1 className="mt-2 text-3xl font-bold text-primary">
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-primary">
           {mode === "login" ? "歡迎回來" : mode === "register" ? "建立會員帳號" : "重設密碼"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {mode === "register"
             ? "註冊後請完成信箱驗證，新帳號一律為一般會員。"
-            : "登入後可管理會員資料與房仲申請。"}
+            : "登入後即可管理收藏、找房紀錄與會員服務。"}
         </p>
 
         {mode !== "forgot" && (
           <div
-            className="mt-6 grid grid-cols-2 rounded-full bg-secondary p-1"
+            className="mt-6 grid grid-cols-2 rounded-xl bg-secondary p-1"
             aria-label="登入或註冊"
           >
             <button
               type="button"
-              className={`min-h-10 rounded-full text-sm font-semibold ${mode === "login" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+              className={`min-h-11 rounded-lg text-base font-semibold ${mode === "login" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
               onClick={() => changeMode("login")}
               aria-pressed={mode === "login"}
             >
@@ -184,7 +184,7 @@ export function AuthPage() {
             </button>
             <button
               type="button"
-              className={`min-h-10 rounded-full text-sm font-semibold ${mode === "register" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+              className={`min-h-11 rounded-lg text-base font-semibold ${mode === "register" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
               onClick={() => changeMode("register")}
               aria-pressed={mode === "register"}
             >
@@ -228,7 +228,7 @@ export function AuthPage() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={busy}
@@ -240,7 +240,7 @@ export function AuthPage() {
                 id="login-password"
                 type="password"
                 autoComplete="current-password"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 disabled={busy}
@@ -249,7 +249,7 @@ export function AuthPage() {
             </Field>
             <Button
               type="submit"
-              className="h-12 w-full rounded-full"
+              className="h-12 w-full rounded-xl"
               disabled={busy || authLoading}
             >
               {busy && <LoaderCircle className="animate-spin" />} 登入
@@ -283,7 +283,7 @@ export function AuthPage() {
                 id="register-name"
                 autoComplete="name"
                 maxLength={50}
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 disabled={busy}
@@ -296,7 +296,7 @@ export function AuthPage() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={busy}
@@ -312,7 +312,7 @@ export function AuthPage() {
                 id="register-password"
                 type="password"
                 autoComplete="new-password"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 disabled={busy}
@@ -328,7 +328,7 @@ export function AuthPage() {
                 id="register-confirm"
                 type="password"
                 autoComplete="new-password"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 disabled={busy}
@@ -337,7 +337,7 @@ export function AuthPage() {
             </Field>
             <Button
               type="submit"
-              className="h-12 w-full rounded-full"
+              className="h-12 w-full rounded-xl"
               disabled={busy || authLoading}
             >
               {busy && <LoaderCircle className="animate-spin" />} 註冊並寄出驗證信
@@ -361,7 +361,7 @@ export function AuthPage() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                className="h-12"
+                className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 disabled={busy}
@@ -370,7 +370,7 @@ export function AuthPage() {
             </Field>
             <Button
               type="submit"
-              className="h-12 w-full rounded-full"
+              className="h-12 w-full rounded-xl"
               disabled={busy || authLoading}
             >
               {busy && <LoaderCircle className="animate-spin" />} 寄出密碼重設信
