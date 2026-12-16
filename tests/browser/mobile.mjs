@@ -65,6 +65,16 @@ try {
   assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
   await noOverflow();
   console.log("PASS: ARELVONI homepage branding, favicon and 390px layout");
+  const accountEntry = page.locator("header").getByRole("link", { name: "登入或註冊" });
+  await visible(accountEntry);
+  assert.equal(await accountEntry.getAttribute("href"), "/login");
+  const accountBounds = await accountEntry.boundingBox();
+  assert.ok(accountBounds && accountBounds.width >= 44 && accountBounds.height >= 44);
+  assert.equal(await page.locator("header").getByText("免費註冊", { exact: true }).count(), 0);
+  await accountEntry.click();
+  await page.waitForURL("**/login");
+  await noOverflow();
+  console.log("PASS: accessible 44px account icon opens login without signup CTA");
   await page.goto(base + "/buy");
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
