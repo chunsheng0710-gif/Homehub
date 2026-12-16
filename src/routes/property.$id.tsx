@@ -6,6 +6,7 @@ import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { ListingMemberActions } from "@/components/member/ListingMemberActions";
+import { ListingInquiry } from "@/components/member/ListingInquiry";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
 
 export const Route = createFileRoute("/property/$id")({
@@ -73,6 +74,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       <PropertyInfoSection title="物件介紹">
         <p className="mt-3 whitespace-pre-wrap break-words">{l.description || "未提供"}</p>
       </PropertyInfoSection>
+      <ListingInquiry listingId={l.id} />
       <p className="text-sm text-muted-foreground">完整地址與聯絡資訊暫不公開。</p>
     </main>
   );

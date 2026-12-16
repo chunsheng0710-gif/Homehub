@@ -13,8 +13,12 @@ INSERT INTO public.agent_applications(user_id,status) VALUES
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES
 ('93000000-0000-4000-8000-000000000002',1);
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,status)
-VALUES('93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000002','CI inquiry','sale','apartment','台中市','西屯區','合成路',1000000,30,'published');
+VALUES('93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000002','CI inquiry','sale','apartment','台中市','西屯區','合成路',1000000,30,'draft');
+INSERT INTO public.property_listing_addresses(listing_id,exact_address)
+VALUES('93000000-0000-4000-8000-000000000005','synthetic private address');
 SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
+SELECT public.set_listing_publication('93000000-0000-4000-8000-000000000005',true);
 SELECT set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000001',true);
 DO $test$ DECLARE listing uuid:='93000000-0000-4000-8000-000000000005'; item uuid; result jsonb; BEGIN
  BEGIN PERFORM public.create_listing_inquiry(auth.uid(),listing,'CI message',NULL); RAISE EXCEPTION 'No consent accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;

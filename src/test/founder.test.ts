@@ -69,9 +69,8 @@ describe("founder security", () => {
     const request = { expectedOwner: a, listingId: b, block: true, reason: "test" };
     expect(listingModerationChange.safeParse(request).success).toBe(true);
     expect(listingModerationChange.safeParse({ ...request, reason: " " }).success).toBe(false);
-    expect(listingModerationChange.safeParse({ ...request, listingId: "invalid" }).success).toBe(
-      false,
-    );
+    const invalid = listingModerationChange.safeParse({ ...request, listingId: "invalid" });
+    expect(invalid.success).toBe(false);
     expect(listingModerationChange.safeParse({ ...request, actorId: b }).success).toBe(false);
   });
 

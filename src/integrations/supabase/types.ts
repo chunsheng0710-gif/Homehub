@@ -447,6 +447,18 @@ export type Database = {
     };
     Functions: {
       current_member_active: { Args: Record<string, never>; Returns: boolean };
+      create_listing_inquiry: {
+        Args: { _expected: string; _listing: string; _message: string; _consent: string };
+        Returns: string;
+      };
+      my_listing_inquiries: {
+        Args: { _expected: string; _scope: string };
+        Returns: Json;
+      };
+      update_listing_inquiry: {
+        Args: { _expected: string; _inquiry: string; _from: string; _to: string };
+        Returns: boolean;
+      };
       create_agent_subscription_draft: {
         Args: {
           _expected: string;
