@@ -91,7 +91,7 @@ try {
   await visible(page.getByRole("heading", { name: "建立會員帳號" }));
   await visible(page.getByLabel("再次輸入密碼"));
   await noOverflow();
-  await page.getByRole("button", { name: "登入", exact: true }).click();
+  await page.getByRole("button", { name: "登入", exact: true, pressed: false }).click();
   await page.getByRole("button", { name: "忘記密碼？" }).click();
   await visible(page.getByRole("heading", { name: "重設密碼" }));
   await noOverflow();
