@@ -247,11 +247,7 @@ export function AuthPage() {
                 required
               />
             </Field>
-            <Button
-              type="submit"
-              className="h-12 w-full rounded-xl"
-              disabled={busy || authLoading}
-            >
+            <Button type="submit" className="h-12 w-full rounded-xl" disabled={busy || authLoading}>
               {busy && <LoaderCircle className="animate-spin" />} 登入
             </Button>
             <button
@@ -335,11 +331,7 @@ export function AuthPage() {
                 required
               />
             </Field>
-            <Button
-              type="submit"
-              className="h-12 w-full rounded-xl"
-              disabled={busy || authLoading}
-            >
+            <Button type="submit" className="h-12 w-full rounded-xl" disabled={busy || authLoading}>
               {busy && <LoaderCircle className="animate-spin" />} 註冊並寄出驗證信
             </Button>
           </form>
@@ -368,11 +360,7 @@ export function AuthPage() {
                 required
               />
             </Field>
-            <Button
-              type="submit"
-              className="h-12 w-full rounded-xl"
-              disabled={busy || authLoading}
-            >
+            <Button type="submit" className="h-12 w-full rounded-xl" disabled={busy || authLoading}>
               {busy && <LoaderCircle className="animate-spin" />} 寄出密碼重設信
             </Button>
           </form>
