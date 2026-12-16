@@ -1,8 +1,15 @@
-# CI-only real decoder adapter. Never called by production upload code.
+# Restricted decoder candidate. Production upload gate remains locked.
 import io
 import sys
+import resource
 import warnings
-from PIL import Image, ImageFile
+from PIL import Image, ImageFile, __version__
+
+if __version__ != "13.0.0":
+    raise RuntimeError("Unexpected decoder version")
+resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
+resource.setrlimit(resource.RLIMIT_AS, (256 * 1024 * 1024, 256 * 1024 * 1024))
 
 ImageFile.LOAD_TRUNCATED_IMAGES = False
 Image.MAX_IMAGE_PIXELS = 6_553_600

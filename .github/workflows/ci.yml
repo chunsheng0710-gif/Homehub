@@ -37,7 +37,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           python3 -m venv /tmp/homehub-photo-venv
-          /tmp/homehub-photo-venv/bin/pip install Pillow==11.3.0
+          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0
           /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
       - name: Vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

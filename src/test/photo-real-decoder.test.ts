@@ -1,6 +1,7 @@
 // @vitest-environment node
 
-import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import { createNodePhotoBinding } from "@/lib/photo-node-decoder.server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cleanWebp, transformVariants, type ImagesBinding } from "@/lib/photo-decoder.server";
@@ -8,30 +9,19 @@ import { isCleanJpeg, MAX_PHOTO_BYTES, sourceDimensions } from "@/lib/listing-ph
 
 const fixture = (name: string) => new Uint8Array(readFileSync("tests/generated-photos/" + name));
 
-// The CI workflow installs pinned Pillow. This is a real decoder, not a production binding.
+// The isolated CI uses the same bounded subprocess candidate intended for Render.
 function decoder(jpegOnly = false): ImagesBinding {
+  const binding = createNodePhotoBinding(
+    "/tmp/homehub-photo-venv/bin/python",
+    resolve("scripts/photo-decode.py"),
+  );
+  if (!jpegOnly) return binding;
   return {
     input: (stream) => ({
-      transform: ({ width }) => ({
-        output: async ({ format, quality }) => {
-          if (jpegOnly && format === "image/webp") throw new Error("WebP unavailable");
-          const input = new Uint8Array(await new Response(stream).arrayBuffer());
-          const result = execFileSync(
-            "/tmp/homehub-photo-venv/bin/python",
-            [
-              "tests/photo-decode.py",
-              String(width),
-              format === "image/webp" ? "WEBP" : "JPEG",
-              String(quality),
-            ],
-            {
-              input,
-              timeout: 15000,
-              maxBuffer: MAX_PHOTO_BYTES,
-              stdio: ["pipe", "pipe", "pipe"],
-            },
-          );
-          return { response: () => new Response(new Uint8Array(result)) };
+      transform: (options) => ({
+        output: (optionsOut) => {
+          if (optionsOut.format === "image/webp") throw new Error("WebP unavailable");
+          return binding.input(stream).transform(options).output(optionsOut);
         },
       }),
     }),
@@ -71,13 +61,21 @@ describe("real isolated image decoding", () => {
     await expect(transformVariants(decoder(), bytes)).rejects.toThrow("Image processing failed");
   });
 
+  it("rejects overlapping decoder work instead of accumulating image processes", async () => {
+    const binding = decoder();
+    const first = transformVariants(binding, fixture("2560.jpg"));
+    await expect(transformVariants(binding, fixture("2560.jpg"))).rejects.toThrow(
+      "Image processing failed",
+    );
+    expect((await first).format).toBe("image/webp");
+  });
+
   it("rejects wrong-size responses even when they are structurally clean", async () => {
     const wrong: ImagesBinding = {
       input: () => ({
         transform: () => ({
           output: async ({ format }) => ({
-            response: () =>
-              new Response(fixture(format === "image/webp" ? "640.webp" : "640.jpg")),
+            response: () => new Response(fixture(format === "image/webp" ? "640.webp" : "640.jpg")),
           }),
         }),
       }),
