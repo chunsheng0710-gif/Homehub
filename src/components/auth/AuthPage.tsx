@@ -29,6 +29,7 @@ export function AuthPage() {
   const [success, setSuccess] = useState("");
 
   function changeMode(next: Mode) {
+    if (busy) return;
     setMode(next);
     setError("");
     setSuccess("");
@@ -45,13 +46,18 @@ export function AuthPage() {
       return;
     }
     setBusy(true);
-    const { error: signInError } = await supabase.auth.signInWithPassword(parsed.data);
-    setBusy(false);
-    if (signInError) {
-      setError(authErrorMessage(signInError));
-      return;
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword(parsed.data);
+      if (signInError) {
+        setError(authErrorMessage(signInError));
+        return;
+      }
+      await navigate({ to: "/account" });
+    } catch {
+      setError("暫時無法登入，請稍後再試。");
+    } finally {
+      setBusy(false);
     }
-    await navigate({ to: "/account" });
   }
 
   async function handleRegister(event: FormEvent) {
@@ -123,15 +129,20 @@ export function AuthPage() {
       return;
     }
     setBusy(true);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(parsed.data, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setBusy(false);
-    if (resetError) {
-      setError(authErrorMessage(resetError));
-      return;
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(parsed.data, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (resetError?.status === 429) {
+        setError("寄送過於頻繁，請稍後再試。");
+        return;
+      }
+      setSuccess("如果這個信箱已註冊，我們已寄出密碼重設信。請檢查收件匣與垃圾郵件。");
+    } catch {
+      setError("暫時無法寄送，請稍後再試。");
+    } finally {
+      setBusy(false);
     }
-    setSuccess("如果這個信箱已註冊，我們已寄出密碼重設信。請檢查收件匣與垃圾郵件。");
   }
 
   if (!authLoading && user) {
