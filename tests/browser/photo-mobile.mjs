@@ -40,12 +40,36 @@ for (const [name, engine] of [
     await page.goto(origin + "/");
     assert.equal(await page.evaluate(() => innerWidth), 390);
     for (const [filename, mime, expected] of cases) {
+      console.log("CHECK " + name + " " + filename);
       const bytes = readFileSync("tests/generated-photos/" + filename).toString("base64");
       const result = await page.evaluate(
         async ({ bytes, filename, mime }) => {
           const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
           const input = Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0));
-          const blob = await preparePhoto(new File([input], filename, { type: mime }));
+          let blob;
+          try {
+            blob = await preparePhoto(new File([input], filename, { type: mime }));
+          } catch (error) {
+            const image = await createImageBitmap(new File([input], filename, { type: mime }));
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 2560 / Math.max(image.width, image.height));
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            const raw = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+            const b = new Uint8Array(await raw.arrayBuffer());
+            const markers = [];
+            let pos = 2;
+            while (pos + 4 <= b.length && b[pos] === 255 && markers.length < 40) {
+              const marker = b[pos + 1];
+              const length = (b[pos + 2] << 8) | b[pos + 3];
+              markers.push([marker, length]);
+              if (marker === 218 || length < 2) break;
+              pos += length + 2;
+            }
+            throw new Error(String(error) + " synthetic canvas markers " + JSON.stringify(markers));
+          }
           const encoded = new Uint8Array(await blob.arrayBuffer());
           const bitmap = await createImageBitmap(blob);
           try {

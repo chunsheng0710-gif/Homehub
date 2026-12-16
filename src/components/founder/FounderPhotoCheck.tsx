@@ -51,9 +51,7 @@ export function FounderPhotoCheck() {
       </label>
       <p className="text-xs text-muted-foreground">請使用非敏感照片。HEIC／RAW 尚未支援。</p>
       {busy && <p role="status">正在本機處理照片…</p>}
-      {error && (
-        <p role="alert">照片驗收未通過。請改用 JPEG、PNG 或 WebP，或回報此訊息。</p>
-      )}
+      {error && <p role="alert">照片驗收未通過。請改用 JPEG、PNG 或 WebP，或回報此訊息。</p>}
       {result && (
         <div role="status" className="space-y-1 rounded-lg border p-3 text-sm">
           <p className="font-semibold">本機照片驗收通過</p>

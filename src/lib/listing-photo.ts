@@ -59,6 +59,41 @@ export function isCleanJpeg(b: Uint8Array): boolean {
   return false;
 }
 
+// Canvas encoders may add EXIF, ICC, or other metadata even to freshly drawn pixels.
+// Normalize only the browser's freshly encoded JPEG, never the original upload or server input.
+// Preserve baseline image segments and entropy verbatim; the original strict gate still applies.
+export function normalizeCanvasJpeg(bytes: Uint8Array): Uint8Array | null {
+  if (detectImage(bytes) !== "image/jpeg") return null;
+  if (isCleanJpeg(bytes)) return bytes;
+  const output = new Uint8Array(bytes.length);
+  output.set(bytes.subarray(0, 2));
+  let offset = 2;
+  let written = 2;
+  while (offset + 4 <= bytes.length) {
+    if (bytes[offset] !== 255) return null;
+    const marker = bytes[offset + 1]!;
+    const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!;
+    const end = offset + 2 + length;
+    if (length < 2 || end > bytes.length) return null;
+    if (marker === 0xda) {
+      output.set(bytes.subarray(offset), written);
+      written += bytes.length - offset;
+      const clean = output.slice(0, written);
+      return isCleanJpeg(clean) ? clean : null;
+    }
+    // Retain JFIF and reject Adobe color-transform markers rather than reinterpret pixels.
+    if ((marker >= 0xe1 && marker <= 0xed) || marker === 0xef || marker === 0xfe) {
+      offset = end;
+      continue;
+    }
+    if (![0xe0, 0xc0, 0xdb, 0xc4].includes(marker)) return null;
+    output.set(bytes.subarray(offset, end), written);
+    written += end - offset;
+    offset = end;
+  }
+  return null;
+}
+
 // Read bounded headers before invoking the browser decoder. Unknown formats fail closed.
 export function sourceDimensions(b: Uint8Array): [number, number] | null {
   const type = detectImage(b, ORIGINAL_PHOTO_BYTES);
@@ -139,8 +174,11 @@ export async function preparePhoto(file: File): Promise<Blob> {
           quality,
         ),
       );
-      if (blob.size <= MAX_PHOTO_BYTES && isCleanJpeg(new Uint8Array(await blob.arrayBuffer())))
-        return blob;
+      if (blob.type !== "image/jpeg" || blob.size > MAX_PHOTO_BYTES) continue;
+      const clean = normalizeCanvasJpeg(new Uint8Array(await blob.arrayBuffer()));
+      const size = clean && sourceDimensions(clean);
+      if (clean && size && size[0] === canvas.width && size[1] === canvas.height)
+        return new Blob([new Uint8Array(clean)], { type: "image/jpeg" });
     }
     throw new Error("無法安全壓縮圖片");
   } finally {
