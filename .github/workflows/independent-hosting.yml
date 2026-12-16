@@ -1,0 +1,60 @@
+name: HOMEHUB independent hosting
+on:
+  push:
+    branches: [main, 'ci/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-not-a-real-key
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_PUBLISHABLE_KEY: ci-placeholder-not-a-real-key
+      HOST: 127.0.0.1
+      PORT: '5173'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - name: Independent production build
+        run: |
+          bun install --frozen-lockfile
+          bun run vite build --config vite.independent.config.ts
+          test -f .output/server/index.mjs
+      - name: Production server and isolated browser verification
+        run: |
+          mkdir -p /tmp/homehub-independent
+          npm install --prefix /tmp/homehub-independent --no-audit --no-fund playwright@1.51.1
+          /tmp/homehub-independent/node_modules/.bin/playwright install --with-deps chromium
+          cp tests/browser/{mobile,member-mobile,founder-mobile,subscription-mobile}.mjs /tmp/homehub-independent/
+          node tests/browser/mock-supabase.mjs >/tmp/homehub-independent-mock.log 2>&1 &
+          mock_pid=$!
+          node .output/server/index.mjs >/tmp/homehub-independent-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$mock_pid" "$server_pid" 2>/dev/null || true; tail -80 /tmp/homehub-independent-server.log; tail -40 /tmp/homehub-independent-mock.log' EXIT
+          ready=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5173/buy >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          curl -fsS -D /tmp/homehub-headers -o /dev/null http://127.0.0.1:5173/buy
+          grep -qi '^cache-control:.*no-store' /tmp/homehub-headers
+          grep -qi '^x-content-type-options: nosniff' /tmp/homehub-headers
+          node /tmp/homehub-independent/mobile.mjs
+          node /tmp/homehub-independent/member-mobile.mjs
+          node /tmp/homehub-independent/founder-mobile.mjs
+          node /tmp/homehub-independent/subscription-mobile.mjs
