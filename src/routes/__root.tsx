@@ -85,9 +85,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "HOMEHUB 房域" },
+      { title: "ARELVONI 寓序里" },
       { name: "description", content: "從台中出發的買屋、租屋找房平台。" },
-      { property: "og:title", content: "HOMEHUB 房域" },
+      { property: "og:title", content: "ARELVONI 寓序里" },
       { property: "og:description", content: "從台中出發的買屋、租屋找房平台。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
