@@ -44,14 +44,14 @@ function Index() {
     <>
       <HeroSearch />
       <section className="mx-auto max-w-6xl px-5 pt-10">
-        <p className="mb-3 text-sm font-semibold text-primary">熱門行政區</p>
+        <p className="mb-3 text-sm font-semibold text-primary">探索台中行政區</p>
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
           {DISTRICTS.map((d) => (
             <Link
               key={d.id}
               to="/buy"
               search={{ district: d.id }}
-              className="shrink-0 rounded-full border border-border bg-background px-4 py-3 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
+              className="shrink-0 rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
             >
               {d.name}
             </Link>
@@ -109,7 +109,7 @@ function Index() {
               <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary">
                 <Icon className="size-5" />
               </span>
-              <h3 className="mt-4 text-lg font-bold text-primary">{title}</h3>
+              <h3 className="mt-4 text-lg font-semibold text-primary">{title}</h3>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
             </div>
           ))}
@@ -118,13 +118,13 @@ function Index() {
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-2xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>
-          <h2 className="mt-2 text-2xl font-bold md:text-3xl">你是經紀人或屋主嗎？</h2>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">你是經紀人或屋主嗎？</h2>
           <p className="mt-2 max-w-lg text-primary-foreground/80">
             了解經紀人申請、物件刊登與管理服務。
           </p>
           <Link
             to="/agent"
-            className="mt-6 inline-flex rounded-full bg-sky px-6 py-3 text-sm font-semibold text-primary"
+            className="mt-6 inline-flex rounded-xl bg-sky px-6 py-3 text-sm font-semibold text-primary"
           >
             了解經紀人服務
           </Link>
