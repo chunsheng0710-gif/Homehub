@@ -51,3 +51,9 @@ jobs:
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
           docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-reports.sql
+          # Backup and restore only disposable synthetic CI data inside this container.
+          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/backup-restore-seed.sql
+          docker exec homehub-test pg_dump -U postgres -Fc -d postgres -f /tmp/homehub-ci.dump
+          docker exec homehub-test createdb -U postgres homehub_restore
+          docker exec homehub-test pg_restore -U postgres --exit-on-error -d homehub_restore /tmp/homehub-ci.dump
+          docker exec -i homehub-test psql -U postgres -d homehub_restore -v ON_ERROR_STOP=1 < tests/database/backup-restore-check.sql
