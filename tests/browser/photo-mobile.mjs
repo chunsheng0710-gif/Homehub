@@ -100,6 +100,35 @@ for (const [name, engine] of [
       if (filename === "mobile-alpha.png") assert(result.corner.every((v) => v >= 245));
       console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
     }
+    const boundary = await page.evaluate(async () => {
+      const { preparePhoto, safeSourceDimensions, ORIGINAL_PHOTO_BYTES } = await import("/photo-module.js");
+      const native = window.createImageBitmap;
+      let decoded = false;
+      window.createImageBitmap = (...args) => {
+        decoded = true;
+        return native(...args);
+      };
+      try {
+        const rejected = [];
+        for (const file of [
+          new File([], "empty.jpg", { type: "image/jpeg" }),
+          new File([new Uint8Array([255, 216, 255])], "truncated.jpg", { type: "image/jpeg" }),
+          new File([new Uint8Array(ORIGINAL_PHOTO_BYTES + 1)], "oversize.jpg", { type: "image/jpeg" }),
+        ]) {
+          try {
+            await preparePhoto(file);
+            rejected.push(false);
+          } catch {
+            rejected.push(true);
+          }
+        }
+        return { rejected, decoded, limit: safeSourceDimensions([8000, 5000]), over: safeSourceDimensions([8001, 5000]), zero: safeSourceDimensions([0, 5000]) };
+      } finally {
+        window.createImageBitmap = native;
+      }
+    });
+    assert.deepEqual(boundary, { rejected: [true, true, true], decoded: false, limit: true, over: false, zero: false });
+    console.log("PASS " + name + " empty, truncated, oversized and pixel boundary guards");
     for (const [filename, mime] of [
       ["mobile-huge-header.png", "image/png"],
       ["gps.jpg", "image/heic"],
