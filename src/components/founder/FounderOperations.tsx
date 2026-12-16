@@ -34,7 +34,9 @@ export function FounderOperations({
   return (
     <section aria-label="房仲及物件查詢" className="min-w-0 space-y-3 rounded-xl border p-3">
       <h3 className="font-bold">房仲與物件管理</h3>
-      <p className="text-sm text-muted-foreground">各顯示最多20筆，物件處分須確認並留下稽核紀錄。</p>
+      <p className="text-sm text-muted-foreground">
+        各顯示最多20筆，物件處分須確認並留下稽核紀錄。
+      </p>
       <form
         className="space-y-2"
         onSubmit={(event) => {
