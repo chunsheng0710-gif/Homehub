@@ -57,7 +57,7 @@ export function MfaSettings({ userId }: { userId: string }) {
   }
 
   async function enroll() {
-    if (!loaded || enrollment || verified.length) return;
+    if (!loaded || enrollment || (verified.length > 0 && !aal2)) return;
     const result = await supabase.auth.mfa.enroll({ factorType: "totp" });
     if (result.error) throw result.error;
     await checkOwner();
@@ -96,17 +96,31 @@ export function MfaSettings({ userId }: { userId: string }) {
         使用驗證器產生的六位數代碼。創辦人管理功能必須通過雙重驗證。
       </p>
       {!open ? (
-        <Button variant="outline" onClick={() => { setOpen(true); void run(refresh); }}>
+        <Button
+          variant="outline"
+          onClick={() => {
+            setOpen(true);
+            void run(refresh);
+          }}
+        >
           設定雙重驗證
         </Button>
       ) : (
         <>
-          <Button variant="outline" disabled={busy || !!enrollment} onClick={() => void run(refresh)}>
+          <Button
+            variant="outline"
+            disabled={busy || !!enrollment}
+            onClick={() => void run(refresh)}
+          >
             重新確認驗證狀態
           </Button>
-          {loaded && <p role="status">{aal2 ? "目前登入已通過雙重驗證" : "目前登入尚未通過雙重驗證"}</p>}
-          {loaded && !enrollment && verified.length === 0 && (
-            <Button disabled={busy} onClick={() => void run(enroll)}>綁定驗證器</Button>
+          {loaded && (
+            <p role="status">{aal2 ? "目前登入已通過雙重驗證" : "目前登入尚未通過雙重驗證"}</p>
+          )}
+          {loaded && !enrollment && (verified.length === 0 || aal2) && (
+            <Button disabled={busy} onClick={() => void run(enroll)}>
+              {verified.length ? "新增備用驗證器" : "綁定驗證器"}
+            </Button>
           )}
           {enrollment && (
             <div className="space-y-2 rounded-lg border p-3">
@@ -138,7 +152,13 @@ export function MfaSettings({ userId }: { userId: string }) {
             </label>
           )}
           {(enrollment || (verified.length > 0 && !aal2)) && (
-            <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void run(verify); }}>
+            <form
+              className="space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void run(verify);
+              }}
+            >
               <label className="block text-sm">
                 六位數驗證碼
                 <input
@@ -151,12 +171,15 @@ export function MfaSettings({ userId }: { userId: string }) {
                   onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ""))}
                 />
               </label>
-              <Button type="submit" disabled={busy || !/^\d{6}$/.test(code)}>確認雙重驗證</Button>
+              <Button type="submit" disabled={busy || !/^\d{6}$/.test(code)}>
+                確認雙重驗證
+              </Button>
             </form>
           )}
           {message && <p role="status" className="text-sm">{message}</p>}
           <p className="text-xs text-muted-foreground">
-            請保管驗證器。若遺失，須由受信任的管理流程重新驗證身分；目前不提供自行關閉雙重驗證。
+            建議先以雙重驗證登入，再綁定另一部裝置作為備用驗證器。
+            若全部遺失，須由受信任的管理流程重新驗證身分；目前不提供自行關閉雙重驗證。
           </p>
         </>
       )}
