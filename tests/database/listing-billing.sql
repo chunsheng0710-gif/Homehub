@@ -1,4 +1,5 @@
 BEGIN;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 INSERT INTO auth.users(id,email) VALUES
 ('90000000-0000-4000-8000-000000000001','billing-founder@example.test'),
 ('90000000-0000-4000-8000-000000000002','billing-admin@example.test'),

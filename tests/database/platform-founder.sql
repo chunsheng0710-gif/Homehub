@@ -1,4 +1,5 @@
 BEGIN;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
 INSERT INTO auth.users(id,email) VALUES
 ('80000000-0000-4000-8000-000000000001','founder@example.test'),
 ('80000000-0000-4000-8000-000000000002','admin@example.test'),
@@ -15,6 +16,30 @@ VALUES('89000000-0000-4000-8000-000000000001','80000000-0000-4000-8000-000000000
 INSERT INTO public.property_listing_addresses(listing_id,exact_address)
 VALUES('89000000-0000-4000-8000-000000000001','synthetic private address');
 SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+DO $test$ DECLARE target uuid:='80000000-0000-4000-8000-000000000003'; item uuid:='89000000-0000-4000-8000-000000000001'; BEGIN
+ IF public.current_platform_founder() OR NOT public.founder_requires_mfa() THEN RAISE EXCEPTION 'AAL1 founder gate failed'; END IF;
+ BEGIN PERFORM public.platform_founder_overview(auth.uid()); RAISE EXCEPTION 'AAL1 overview allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_members(auth.uid(),'CI'); RAISE EXCEPTION 'AAL1 directory allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.search_founder_operations(auth.uid(),'CI'); RAISE EXCEPTION 'AAL1 operations allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.manage_platform_admin(auth.uid(),target,true,'test'); RAISE EXCEPTION 'AAL1 admin grant allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_founder_member_status(auth.uid(),target,'active','suspended','test'); RAISE EXCEPTION 'AAL1 suspension allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.set_founder_listing_block(auth.uid(),item,true,'test'); RAISE EXCEPTION 'AAL1 moderation allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.founder_listing_reports(auth.uid(),'open'); RAISE EXCEPTION 'AAL1 report read allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.review_listing_report(auth.uid(),item,'open','reviewing','test'); RAISE EXCEPTION 'AAL1 report review allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.create_listing_plan(auth.uid(),'ci-mfa','CI plan','test'); RAISE EXCEPTION 'AAL1 billing allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF EXISTS(SELECT 1 FROM public.listing_plans) THEN RAISE EXCEPTION 'AAL1 billing read allowed'; END IF;
+END $test$;
+SELECT set_config('request.jwt.claims','{}',true);
+DO $test$ BEGIN
+ IF public.current_platform_founder() OR NOT public.founder_requires_mfa() THEN RAISE EXCEPTION 'Missing AAL claim bypass'; END IF;
+END $test$;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+DO $test$ BEGIN
+ IF NOT public.current_platform_founder() OR public.founder_requires_mfa() THEN RAISE EXCEPTION 'AAL2 founder rejected'; END IF;
+ RAISE NOTICE 'PASS: founder AAL1 and missing claim denied; AAL2 required for privileged operations';
+END $test$;
 SELECT set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000002',true);
 DO $test$ BEGIN
  IF public.current_platform_founder() THEN RAISE EXCEPTION 'Admin became founder'; END IF;

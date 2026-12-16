@@ -3,10 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Home } from "lucide-react";
 import { getPublicListing, type PublicListing } from "@/lib/public-listings";
 import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
-import { formatArea, formatLayout, formatPrice } from "@/lib/format";
+import {
+  formatArea,
+  formatLayout,
+  formatManagementFee,
+  formatOptionalArea,
+  formatPrice,
+} from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { ListingMemberActions } from "@/components/member/ListingMemberActions";
 import { ListingInquiry } from "@/components/member/ListingInquiry";
+import { ListingReport } from "@/components/member/ListingReport";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
 
 export const Route = createFileRoute("/property/$id")({
@@ -71,10 +78,38 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           ["車位", l.has_parking ? "有" : "無"],
         ]}
       />
+      <PropertyInfoSection
+        title="建物面積與管理費"
+        facts={[
+          ["主建物", formatOptionalArea(l.main_area_ping)],
+          ["附屬建物", formatOptionalArea(l.ancillary_area_ping)],
+          ["共有部分", formatOptionalArea(l.shared_area_ping)],
+          ["車位面積", formatOptionalArea(l.parking_area_ping)],
+          ["每月管理費", formatManagementFee(l.management_fee_monthly, "monthly")],
+        ]}
+      />
+      {rent && (
+        <PropertyInfoSection
+          title="租賃條件"
+          facts={[
+            ["押金", l.deposit_months == null ? "未提供" : `${l.deposit_months} 個月`],
+            [
+              "最短租期",
+              l.minimum_lease_months == null ? "未提供" : `${l.minimum_lease_months} 個月`,
+            ],
+            ["可養寵物", l.pets_allowed == null ? "未提供" : l.pets_allowed ? "可以" : "不可以"],
+            [
+              "可吸菸",
+              l.smoking_allowed == null ? "未提供" : l.smoking_allowed ? "可以" : "不可以",
+            ],
+          ]}
+        />
+      )}
       <PropertyInfoSection title="物件介紹">
         <p className="mt-3 whitespace-pre-wrap break-words">{l.description || "未提供"}</p>
       </PropertyInfoSection>
       <ListingInquiry listingId={l.id} />
+      <ListingReport listingId={l.id} />
       <p className="text-sm text-muted-foreground">完整地址與聯絡資訊暫不公開。</p>
     </main>
   );

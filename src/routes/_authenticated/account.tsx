@@ -17,6 +17,7 @@ import { getMyAccount } from "@/lib/account.functions";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
 import { InquiryWorkspace } from "@/components/member/InquiryWorkspace";
+import { OwnReports } from "@/components/member/OwnReports";
 import { OwnSubscriptions } from "@/components/agent/OwnSubscriptions";
 import { AgentQualification } from "@/components/agent/AgentQualification";
 import { AdminReview } from "@/components/agent/AdminReview";
@@ -135,6 +136,7 @@ function AccountContent({ userId }: { userId: string }) {
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
       {data.profile.status === "active" && <InquiryWorkspace userId={userId} scope="consumer" />}
+      {data.profile.status === "active" && <OwnReports userId={userId} />}
       {data.profile.status === "active" && data.roles.includes("agent") && (
         <InquiryWorkspace userId={userId} scope="agent" />
       )}

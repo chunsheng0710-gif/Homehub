@@ -311,6 +311,15 @@ export type Database = {
           building_age_years: number | null;
           has_parking: boolean;
           description: string;
+          main_area_ping?: number | null;
+          ancillary_area_ping?: number | null;
+          shared_area_ping?: number | null;
+          parking_area_ping?: number | null;
+          management_fee_monthly?: number | null;
+          deposit_months?: number | null;
+          minimum_lease_months?: number | null;
+          pets_allowed?: boolean | null;
+          smoking_allowed?: boolean | null;
           status: Database["public"]["Enums"]["listing_status"];
           created_at: string;
           updated_at: string;
@@ -335,6 +344,15 @@ export type Database = {
           building_age_years?: number | null;
           has_parking?: boolean;
           description?: string;
+          main_area_ping?: number | null;
+          ancillary_area_ping?: number | null;
+          shared_area_ping?: number | null;
+          parking_area_ping?: number | null;
+          management_fee_monthly?: number | null;
+          deposit_months?: number | null;
+          minimum_lease_months?: number | null;
+          pets_allowed?: boolean | null;
+          smoking_allowed?: boolean | null;
           status?: Database["public"]["Enums"]["listing_status"];
           created_at?: string;
           updated_at?: string;
@@ -359,6 +377,15 @@ export type Database = {
           building_age_years?: number | null;
           has_parking?: boolean;
           description?: string;
+          main_area_ping?: number | null;
+          ancillary_area_ping?: number | null;
+          shared_area_ping?: number | null;
+          parking_area_ping?: number | null;
+          management_fee_monthly?: number | null;
+          deposit_months?: number | null;
+          minimum_lease_months?: number | null;
+          pets_allowed?: boolean | null;
+          smoking_allowed?: boolean | null;
           status?: Database["public"]["Enums"]["listing_status"];
           created_at?: string;
           updated_at?: string;
@@ -447,6 +474,31 @@ export type Database = {
     };
     Functions: {
       current_member_active: { Args: Record<string, never>; Returns: boolean };
+      create_listing_report: {
+        Args: {
+          _expected: string;
+          _listing: string;
+          _subject: string;
+          _category: string;
+          _detail: string;
+        };
+        Returns: string;
+      };
+      my_listing_reports: { Args: { _expected: string }; Returns: Json };
+      founder_listing_reports: {
+        Args: { _expected: string; _status: string };
+        Returns: Json;
+      };
+      review_listing_report: {
+        Args: {
+          _expected: string;
+          _report: string;
+          _from: string;
+          _to: string;
+          _reason: string;
+        };
+        Returns: boolean;
+      };
       create_listing_inquiry: {
         Args: { _expected: string; _listing: string; _message: string; _consent: string };
         Returns: string;
@@ -498,6 +550,7 @@ export type Database = {
         Returns: boolean;
       };
       current_platform_founder: { Args: Record<string, never>; Returns: boolean };
+      founder_requires_mfa: { Args: Record<string, never>; Returns: boolean };
       manage_platform_admin: {
         Args: { _expected: string; _target: string; _grant: boolean; _reason: string };
         Returns: boolean;

@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FounderMemberDirectory } from "./FounderMemberDirectory";
 import { FounderOperations } from "./FounderOperations";
+import { FounderReports } from "./FounderReports";
+import { FounderMfa } from "./FounderMfa";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -22,21 +24,35 @@ export function FounderHQ({ userId }: { userId: string }) {
   // Keep only search input across fail-closed refreshes, never cached member results.
   const [search, setSearch] = useState({ draft: "", term: "" });
   const [operations, setOperations] = useState({ draft: "", term: "" });
+  const client = useQueryClient();
   const access = useQuery({
     ...publicFreshness,
     queryKey: [...founderKey(userId), "access"],
     queryFn: async () => {
       const result = await getFounderAccess({ data: { expectedOwner: userId } });
       requireFounderSession(userId, result.ownerId, true);
-      return result.allowed;
+      return result;
     },
   });
-  if (!canDisplayPublicData(access) || access.data !== true) return null;
+  if (!canDisplayPublicData(access) || !access.data) return null;
+  if (access.data.requiresMfa) {
+    return (
+      <FounderMfa
+        key={userId}
+        userId={userId}
+        onVerified={async () => {
+          await client.invalidateQueries({ queryKey: ["private", userId] });
+        }}
+      />
+    );
+  }
+  if (!access.data.allowed) return null;
   return (
     <>
       <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
       <div className="mt-6">
         <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
+        <FounderReports userId={userId} />
       </div>
     </>
   );
