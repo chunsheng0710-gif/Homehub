@@ -106,8 +106,8 @@ function FounderPanel({
   }
 
   return (
-    <section className="mt-6 min-w-0 space-y-5 rounded-2xl border bg-card p-4 sm:p-6">
-      <h2 className="text-xl font-bold">ARELVONI HQ 創辦人管理中心</h2>
+    <section className="mt-6 min-w-0 space-y-6 rounded-xl border bg-card p-4 sm:p-6">
+      <h2 className="text-xl font-semibold tracking-tight text-primary">ARELVONI HQ 創辦人管理中心</h2>
       <p className="text-sm text-muted-foreground">營運統計及管理員授權。正式收費尚未開放。</p>
       <p className="text-sm text-muted-foreground">
         創辦人身分與一般會員角色分開管理。房仲資格審核由獲授權的管理員處理。
@@ -137,7 +137,7 @@ function FounderPanel({
                 }).format(query.dataUpdatedAt)}
               </time>
             </p>
-            <dl className="grid grid-cols-2 gap-3">
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {[
                 ["會員總數", data.members],
                 ["正常會員", data.activeMembers],
@@ -146,16 +146,16 @@ function FounderPanel({
                 ["待審核申請", data.pendingApplications],
                 ["公開物件", data.publishedListings],
               ].map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-lg border p-3">
+                <div key={label} className="min-w-0 rounded-xl border bg-secondary/40 p-4">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="break-all text-xl font-bold">{value}</dd>
+                  <dd className="mt-1 break-all text-2xl font-semibold tabular-nums text-primary">{value}</dd>
                 </div>
               ))}
             </dl>
           </section>
           <FounderMemberDirectory userId={userId} search={search} setSearch={setSearch} />
           <form
-            className="space-y-3 rounded-xl border p-3"
+            className="space-y-4 rounded-xl border p-4"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
@@ -168,7 +168,7 @@ function FounderPanel({
             <label className="block text-sm">
               目標會員 UUID
               <input
-                className="mt-1 h-11 w-full rounded-lg border bg-background px-3"
+                className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
                 value={targetId}
                 disabled={busy}
                 onChange={(event) => {
@@ -182,7 +182,7 @@ function FounderPanel({
               操作
               <select
                 aria-label="操作"
-                className="mt-1 h-11 w-full rounded-lg border bg-background px-3"
+                className="mt-1 h-11 w-full rounded-lg border bg-background px-3 text-base"
                 value={grant ? "grant" : "revoke"}
                 disabled={busy}
                 onChange={(event) => {
@@ -197,7 +197,7 @@ function FounderPanel({
             <label className="block text-sm">
               操作原因
               <textarea
-                className="mt-1 w-full rounded-lg border bg-background p-3"
+                className="mt-1 w-full rounded-lg border bg-background p-3 text-base"
                 value={reason}
                 disabled={busy}
                 maxLength={500}
