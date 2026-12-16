@@ -189,7 +189,9 @@ export async function memberMock(req, url, send, rows, hidden) {
       const detail = typeof input._detail === "string" ? input._detail.trim() : "";
       const listing = input._listing;
       const eligible = rows.some((row) => row.id === listing && !hidden.has(row.id));
-      const prior = inquiries.some((item) => item.listing_id === listing && item.consumer_id === id);
+      const prior = inquiries.some(
+        (item) => item.listing_id === listing && item.consumer_id === id,
+      );
       if (suspended.has(id) || id === agentIds[0] || (!eligible && !prior)) {
         send(403, { message: "report unavailable" });
         return true;
@@ -263,7 +265,10 @@ export async function memberMock(req, url, send, rows, hidden) {
       }
       const report = reports.find((entry) => entry.id === input._report);
       const reason = typeof input._reason === "string" ? input._reason.trim() : "";
-      const transitions = { open: ["reviewing", "dismissed"], reviewing: ["resolved", "dismissed"] };
+      const transitions = {
+        open: ["reviewing", "dismissed"],
+        reviewing: ["resolved", "dismissed"],
+      };
       if (
         !report ||
         report.status !== input._from ||

@@ -27,9 +27,7 @@ export function FounderReports({ userId }: { userId: string }) {
   return (
     <section aria-label="創辦人檢舉後台" className="mt-6 min-w-0 space-y-3 rounded-xl border p-4">
       <h2 className="font-bold">創辦人檢舉後台</h2>
-      <p className="text-sm text-muted-foreground">
-        各狀態最多50筆。案件處理不會自動下架或停權。
-      </p>
+      <p className="text-sm text-muted-foreground">各狀態最多50筆。案件處理不會自動下架或停權。</p>
       <label className="block text-sm">
         檢舉案件狀態
         <select
@@ -53,7 +51,9 @@ export function FounderReports({ userId }: { userId: string }) {
       {data?.reports.map((report) => (
         <article key={report.id} className="space-y-2 break-words rounded-lg border p-3 text-sm">
           <p className="font-semibold">{reportStatusNames[report.status]}</p>
-          <p>{[reportSubjectNames[report.subject], reportCategoryNames[report.category]].join("・")}</p>
+          <p>
+            {[reportSubjectNames[report.subject], reportCategoryNames[report.category]].join("・")}
+          </p>
           <p className="break-all">物件 UUID：{report.listing_id}</p>
           <p className="whitespace-pre-wrap">{report.detail}</p>
           <p>{report.created_at}</p>

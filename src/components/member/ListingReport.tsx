@@ -28,7 +28,13 @@ function ReportForm({ userId, listingId }: { userId: string; listingId: string }
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<"sent" | "error" | null>(null);
-  const input = reportCreate.safeParse({ expectedOwner: userId, listingId, subject, category, detail });
+  const input = reportCreate.safeParse({
+    expectedOwner: userId,
+    listingId,
+    subject,
+    category,
+    detail,
+  });
 
   async function submit() {
     if (!input.success || !confirmed || busy) return;

@@ -26,7 +26,9 @@ export function OwnReports({ userId }: { userId: string }) {
       {data?.reports.map((report) => (
         <article key={report.id} className="space-y-1 break-words rounded-lg border p-3 text-sm">
           <p className="font-semibold">{reportStatusNames[report.status]}</p>
-          <p>{[reportSubjectNames[report.subject], reportCategoryNames[report.category]].join("・")}</p>
+          <p>
+            {[reportSubjectNames[report.subject], reportCategoryNames[report.category]].join("・")}
+          </p>
           <p className="break-all">物件 UUID：{report.listing_id}</p>
           <p className="whitespace-pre-wrap">{report.detail}</p>
           <p>{report.created_at}</p>
