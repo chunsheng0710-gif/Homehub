@@ -24,8 +24,10 @@ jobs:
           set +e
           ./node_modules/.bin/eslint . --format json --output-file /tmp/homehub-lint.json
           status=$?
+          ./node_modules/.bin/tsc --noEmit --pretty false >/tmp/homehub-typecheck.txt 2>&1
+          ts_status=$?
           set -e
-          python3 - "$status" <<'PY'
+          python3 - "$status" "$ts_status" <<'PY'
           import json, os, sys
           from pathlib import Path
           items = []
@@ -41,6 +43,9 @@ jobs:
                       items.append({'label': label[:160]})
           if not items:
               items.append({'label': 'ESLint exit ' + sys.argv[1] + ' (no error messages)'})
+          type_errors = Path('/tmp/homehub-typecheck.txt').read_text().splitlines()
+          items.extend({'label': line.strip()[:160]} for line in type_errors if 'error TS' in line)
+          items.append({'label': 'TypeScript exit ' + sys.argv[2]})
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write('errors=' + json.dumps({'include': items[:25]}, ensure_ascii=True) + '\n')
           PY

@@ -111,9 +111,12 @@ describe("MFA settings", () => {
       factorType: "totp",
       friendlyName: expect.stringMatching(/^HOMEHUB /),
     });
-    expect(m.unenroll.mock.invocationCallOrder[0]).toBeLessThan(
-      m.enroll.mock.invocationCallOrder[0],
-    );
+    const removalOrder = m.unenroll.mock.invocationCallOrder[0];
+    const enrollmentOrder = m.enroll.mock.invocationCallOrder[0];
+    if (removalOrder === undefined || enrollmentOrder === undefined) {
+      throw new Error("Expected both MFA operations");
+    }
+    expect(removalOrder).toBeLessThan(enrollmentOrder);
   });
 
   it("never cleans up factors during AAL2 backup enrollment", async () => {
