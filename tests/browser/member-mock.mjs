@@ -19,6 +19,7 @@ const suspended = new Set();
 const moderationBlocked = new Set();
 const moderationUnlisted = new Set();
 const moderationAudit = [];
+const inquiries = [];
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id) {
@@ -80,6 +81,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     moderationBlocked.clear();
     moderationUnlisted.clear();
     moderationAudit.length = 0;
+    inquiries.length = 0;
     send(200, {});
     return true;
   }
@@ -179,6 +181,96 @@ export async function memberMock(req, url, send, rows, hidden) {
     }
     if (input._expected !== id) {
       send(403, { message: "owner mismatch" });
+      return true;
+    }
+    if (name === "create_listing_inquiry") {
+      const message = typeof input._message === "string" ? input._message.trim() : "";
+      if (
+        suspended.has(id) ||
+        id === agentIds[0] ||
+        !rows.some((row) => row.id === input._listing && !hidden.has(row.id))
+      ) {
+        send(403, { message: "listing unavailable" });
+        return true;
+      }
+      if (message.length < 5 || message.length > 1000 || input._consent !== "inquiry-v1") {
+        send(400, { message: "invalid inquiry" });
+        return true;
+      }
+      const own = inquiries.filter((item) => item.consumer_id === id);
+      if (
+        own.length >= 5 ||
+        own.some(
+          (item) =>
+            item.listing_id === input._listing && ["new", "read"].includes(item.status),
+        )
+      ) {
+        send(400, { message: "inquiry limit" });
+        return true;
+      }
+      const inquiryId = "83000000-0000-4000-8000-" + String(inquiries.length + 1).padStart(12, "0");
+      const now = new Date().toISOString();
+      inquiries.push({
+        id: inquiryId,
+        listing_id: input._listing,
+        consumer_id: id,
+        agent_id: agentIds[0],
+        message,
+        status: "new",
+        created_at: now,
+        updated_at: now,
+      });
+      send(200, inquiryId);
+      return true;
+    }
+    if (name === "my_listing_inquiries") {
+      const scope = input._scope;
+      if (
+        suspended.has(id) ||
+        !["consumer", "agent"].includes(scope) ||
+        (scope === "agent" && !agentIds.includes(id))
+      ) {
+        send(403, { message: "inquiry authorization required" });
+        return true;
+      }
+      const own = inquiries
+        .filter((item) => (scope === "consumer" ? item.consumer_id : item.agent_id) === id)
+        .slice(-50)
+        .reverse()
+        .map((item) => ({
+          id: item.id,
+          listing_id: item.listing_id,
+          status: item.status,
+          message: scope === "agent" && item.status === "withdrawn" ? null : item.message,
+          created_at: item.created_at,
+          updated_at: item.updated_at,
+          listing_visible: !hidden.has(item.listing_id),
+        }));
+      send(200, { ownerId: id, scope, inquiries: own });
+      return true;
+    }
+    if (name === "update_listing_inquiry") {
+      const item = inquiries.find((entry) => entry.id === input._inquiry);
+      if (
+        suspended.has(id) ||
+        !item ||
+        (item.consumer_id !== id && item.agent_id !== id)
+      ) {
+        send(403, { message: "inquiry unavailable" });
+        return true;
+      }
+      const allowed =
+        item.consumer_id === id
+          ? item.status !== "withdrawn" && input._to === "withdrawn"
+          : (item.status === "new" && ["read", "closed"].includes(input._to)) ||
+            (item.status === "read" && input._to === "closed");
+      if (item.status !== input._from || !allowed) {
+        send(400, { message: "invalid inquiry transition" });
+        return true;
+      }
+      item.status = input._to;
+      item.updated_at = new Date().toISOString();
+      send(200, true);
       return true;
     }
     if (name === "set_founder_member_status") {
