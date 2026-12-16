@@ -59,6 +59,12 @@ try {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   }
   await control("/__test/reset");
+  await page.goto(base + "/");
+  await visible(page.getByRole("link", { name: "ARELVONI 寓序里 首頁" }).first());
+  assert.match(await page.title(), /ARELVONI 寓序里/);
+  assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
+  await noOverflow();
+  console.log("PASS: ARELVONI homepage branding, favicon and 390px layout");
   await page.goto(base + "/buy");
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
