@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ImagesBinding } from "@/lib/photo-decoder.server";
+import { createNodePhotoBinding } from "@/lib/photo-node-decoder.server";
 
 const runtime = new AsyncLocalStorage<ImagesBinding | undefined>();
 
@@ -13,7 +14,10 @@ export function withPhotoRuntime<T>(env: unknown, work: () => T): T {
     typeof candidate.input === "function"
       ? (candidate as ImagesBinding)
       : undefined;
-  return runtime.run(binding, work);
+  const python = process.env["HOMEHUB_PHOTO_PYTHON"];
+  const script = process.env["HOMEHUB_PHOTO_SCRIPT"];
+  const nodeBinding = python && script ? createNodePhotoBinding(python, script) : undefined;
+  return runtime.run(binding ?? nodeBinding, work);
 }
 
 export function requirePhotoBinding(): ImagesBinding {

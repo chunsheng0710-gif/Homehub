@@ -44,7 +44,9 @@ jobs:
         run: bun run test
       - name: Production build (no deployment)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: bun run build
+        run: |
+          bash scripts/render-photo-build.sh
+          bash scripts/render-photo-start.sh --check-only
       - name: Mobile Chromium 390px (isolated mock)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

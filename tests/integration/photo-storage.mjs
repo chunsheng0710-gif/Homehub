@@ -239,7 +239,6 @@ sql("delete from public.listing_moderation_blocks where listing_id='" + listing 
 await denied();
 log("actual public server handler denies draft, unlisted, suspended, expired and blocked listings");
 
-
 assert(
   (await other.c.rpc("begin_listing_photo_delete", { _listing: listing, _photo: p.id })).error,
 );

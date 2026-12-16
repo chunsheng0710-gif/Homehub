@@ -39,3 +39,6 @@ dist-ssr
 *.pem
 *.key
 /tests/generated-photos/
+
+# Local Render image decoder environment
+.homehub-photo-runtime/

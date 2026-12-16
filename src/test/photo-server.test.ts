@@ -54,6 +54,19 @@ describe("photo runtime gate", () => {
     expect(() => requirePhotoBinding()).toThrow();
     expect(() => requirePhotoUploadVerified()).toThrow();
   });
+  it("does not unlock upload when a Node decoder is configured", () => {
+    vi.stubEnv("HOMEHUB_PHOTO_PYTHON", "/opt/homehub/python");
+    vi.stubEnv("HOMEHUB_PHOTO_SCRIPT", "/opt/homehub/photo-decode.py");
+    try {
+      withPhotoRuntime({}, () => {
+        expect(typeof requirePhotoBinding().input).toBe("function");
+        expect(() => requirePhotoUploadVerified()).toThrow();
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("isolates bindings per asynchronous request", async () => {
     const a = { input: vi.fn() };
     const b = { input: vi.fn() };
