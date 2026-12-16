@@ -31,6 +31,8 @@ DO $test$ DECLARE item uuid:='92000000-0000-4000-8000-000000000004'; BEGIN
  IF NOT public.set_founder_listing_block(auth.uid(),item,true,'synthetic violation') THEN RAISE EXCEPTION 'Block failed'; END IF;
  IF public.set_founder_listing_block(auth.uid(),item,true,'duplicate') THEN RAISE EXCEPTION 'Duplicate block'; END IF;
  IF public.listing_is_visible(item) THEN RAISE EXCEPTION 'Blocked listing visible'; END IF;
+ IF public.search_founder_operations(auth.uid(),item::text)->'listings'->0->>'blocked' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Block state absent from founder directory'; END IF;
+ IF jsonb_array_length(public.search_founder_operations(auth.uid(),item::text)->'listings'->0->'moderation_audit') IS DISTINCT FROM 1 THEN RAISE EXCEPTION 'Block audit absent'; END IF;
  BEGIN DELETE FROM public.listing_moderation_blocks; RAISE EXCEPTION 'Direct release allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $test$;
 SELECT set_config('request.jwt.claim.sub','92000000-0000-4000-8000-000000000002',true);
@@ -49,6 +51,8 @@ SELECT set_config('request.jwt.claim.sub','92000000-0000-4000-8000-000000000001'
 DO $test$ DECLARE item uuid:='92000000-0000-4000-8000-000000000004'; BEGIN
  IF NOT public.set_founder_listing_block(auth.uid(),item,false,'synthetic review') THEN RAISE EXCEPTION 'Release failed'; END IF;
  IF public.listing_is_visible(item) THEN RAISE EXCEPTION 'Release auto-published'; END IF;
+ IF public.search_founder_operations(auth.uid(),item::text)->'listings'->0->>'blocked' IS DISTINCT FROM 'false' THEN RAISE EXCEPTION 'Release state absent'; END IF;
+ IF jsonb_array_length(public.search_founder_operations(auth.uid(),item::text)->'listings'->0->'moderation_audit') IS DISTINCT FROM 2 THEN RAISE EXCEPTION 'Release audit absent'; END IF;
 END $test$;
 SELECT set_config('request.jwt.claim.sub','92000000-0000-4000-8000-000000000002',true);
 SELECT public.set_listing_publication('92000000-0000-4000-8000-000000000004',true);

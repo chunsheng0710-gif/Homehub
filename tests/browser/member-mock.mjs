@@ -16,6 +16,9 @@ ids.push(founder, ordinaryAdmin, target, ...agentIds);
 const admins = new Set([ordinaryAdmin]);
 const audit = [];
 const suspended = new Set();
+const moderationBlocked = new Set();
+const moderationUnlisted = new Set();
+const moderationAudit = [];
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id) {
@@ -74,6 +77,9 @@ export async function memberMock(req, url, send, rows, hidden) {
     admins.add(ordinaryAdmin);
     audit.length = 0;
     suspended.clear();
+    moderationBlocked.clear();
+    moderationUnlisted.clear();
+    moderationAudit.length = 0;
     send(200, {});
     return true;
   }
@@ -205,6 +211,41 @@ export async function memberMock(req, url, send, rows, hidden) {
       send(200, true);
       return true;
     }
+    if (name === "set_founder_listing_block") {
+      if (id !== founder) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      const listing = input._listing;
+      if (
+        !rows.some((row) => row.id === listing) ||
+        typeof input._block !== "boolean" ||
+        typeof input._reason !== "string" ||
+        !input._reason.trim() ||
+        input._reason.trim().length > 500
+      ) {
+        send(400, { message: "invalid moderation" });
+        return true;
+      }
+      const changed = moderationBlocked.has(listing) !== input._block;
+      if (changed) {
+        if (input._block) {
+          moderationBlocked.add(listing);
+          moderationUnlisted.add(listing);
+          hidden.add(listing);
+        } else moderationBlocked.delete(listing);
+        moderationAudit.push({
+          id: "82000000-0000-4000-8000-" + String(moderationAudit.length + 1).padStart(12, "0"),
+          listing_id: listing,
+          actor_id: id,
+          action: input._block ? "block" : "release",
+          reason: input._reason.trim(),
+          created_at: new Date().toISOString(),
+        });
+      }
+      send(200, changed);
+      return true;
+    }
     if (name === "search_founder_operations") {
       if (id !== founder) {
         send(403, { message: "founder required" });
@@ -237,8 +278,20 @@ export async function memberMock(req, url, send, rows, hidden) {
           city: row.city,
           district: row.district,
           transaction_type: row.transaction_type,
-          status: "published",
-          visible: !hidden.has(row.id),
+          status: moderationUnlisted.has(row.id) ? "unlisted" : "published",
+          visible: !hidden.has(row.id) && !moderationUnlisted.has(row.id),
+          blocked: moderationBlocked.has(row.id),
+          moderation_audit: moderationAudit
+            .filter((entry) => entry.listing_id === row.id)
+            .slice(-5)
+            .reverse()
+            .map(({ id, actor_id, action, reason, created_at }) => ({
+              id,
+              actor_id,
+              action,
+              reason,
+              created_at,
+            })),
         }));
       send(200, { ownerId: id, agents, listings });
       return true;

@@ -84,6 +84,24 @@ try {
   await operations.getByText("物件結果：1 筆", { exact: true }).waitFor();
   await operations.getByText("刊登狀態：已上架", { exact: true }).waitFor();
   assert.equal(await operations.getByText("合成路段").count(), 0);
+  const listingId = "12345678-1234-4234-8234-000000000001";
+  const publicListing = async () =>
+    (await fetch(api + "/rest/v1/public_property_listings?id=eq." + listingId)).json();
+  assert.equal((await publicListing()).length, 1);
+  async function moderate(action, reason, expected) {
+    const control = operations.getByRole("button", { name: action, exact: true });
+    await operations.getByLabel("物件處分原因").fill(reason);
+    assert.ok(await control.isDisabled());
+    await operations.getByRole("checkbox", { name: "確認物件及處分內容" }).check();
+    await control.click();
+    await operations.getByText(expected, { exact: true }).waitFor({ timeout: 45000 });
+    await operations.getByText("處分原因：" + reason, { exact: true }).waitFor();
+    await operations.getByText("刊登狀態：已下架", { exact: true }).waitFor();
+    assert.equal((await publicListing()).length, 0);
+  }
+  await moderate("強制下架並封鎖", "CI listing block", "刊登已封鎖");
+  await moderate("解除刊登封鎖", "CI listing release", "刊登未封鎖");
+  console.log("PASS: founder listing block, release, public isolation and moderation audit");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder agent and listing operations search at 390px");
   const billing = page.getByRole("heading", { name: "刊登方案與價格管理" });
@@ -185,6 +203,13 @@ try {
         _query: "CI",
       });
       assert.equal(operationsRead.status, 403, member + " operations");
+      const block = await rpc("set_founder_listing_block", session, {
+        _expected: expected,
+        _listing: listingId,
+        _block: true,
+        _reason: "CI rejected moderation",
+      });
+      assert.equal(block.status, 403, member + " moderation");
       const statusChange = await rpc("set_founder_member_status", session, {
         _expected: expected,
         _target: target,
@@ -232,5 +257,6 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder audit restored only after authorized account switch");
 } finally {
+  await fetch(api + "/__test/reset", { method: "POST" });
   await browser.close();
 }

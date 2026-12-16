@@ -4,6 +4,7 @@ import {
   founderKey,
   founderOperationsResults,
   founderOverview,
+  listingModerationChange,
   memberStatusChange,
   requireFounderSession,
 } from "@/lib/founder";
@@ -62,6 +63,16 @@ describe("founder security", () => {
     expect(founderOperationsResults.safeParse(result).success).toBe(true);
     const leaked = { ...result, agents: [{ ...agent, contact_email: "private@example.test" }] };
     expect(founderOperationsResults.safeParse(leaked).success).toBe(false);
+  });
+
+  it("requires a valid listing and a moderation reason", () => {
+    const request = { expectedOwner: a, listingId: b, block: true, reason: "test" };
+    expect(listingModerationChange.safeParse(request).success).toBe(true);
+    expect(listingModerationChange.safeParse({ ...request, reason: " " }).success).toBe(false);
+    expect(listingModerationChange.safeParse({ ...request, listingId: "invalid" }).success).toBe(
+      false,
+    );
+    expect(listingModerationChange.safeParse({ ...request, actorId: b }).success).toBe(false);
   });
 
   it("rejects malformed overview data", () => {
