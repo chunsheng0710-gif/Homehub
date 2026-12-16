@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Logo } from "./Logo";
@@ -41,9 +42,11 @@ export function SiteHeader() {
               <>
                 <Link
                   to="/account"
-                  className="rounded-full px-4 py-2 text-sm font-medium text-primary hover:bg-secondary"
+                  aria-label="會員中心"
+                  title="會員中心"
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-primary transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  會員中心
+                  <UserRound className="size-5" aria-hidden="true" />
                 </Link>
                 <button
                   type="button"
@@ -55,20 +58,14 @@ export function SiteHeader() {
                 </button>
               </>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="hidden rounded-full px-4 py-2 text-sm font-medium text-primary hover:bg-secondary md:inline-flex"
-                >
-                  登入
-                </Link>
-                <Link
-                  to="/login"
-                  className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                >
-                  免費註冊
-                </Link>
-              </>
+              <Link
+                to="/login"
+                aria-label="登入或註冊"
+                title="登入或註冊"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-primary transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <UserRound className="size-5" aria-hidden="true" />
+              </Link>
             ))}
         </div>
       </div>
