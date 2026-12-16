@@ -11,6 +11,36 @@ export const MAX_PAGE = 10000;
 export const PUBLIC_COLUMNS =
   "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at,main_area_ping,ancillary_area_ping,shared_area_ping,parking_area_ping,management_fee_monthly,deposit_months,minimum_lease_months,pets_allowed,smoking_allowed" as const;
 
+// PostgREST selects optional legacy fields as explicit undefined; normalize at the boundary.
+type DetailKey =
+  | "main_area_ping"
+  | "ancillary_area_ping"
+  | "shared_area_ping"
+  | "parking_area_ping"
+  | "management_fee_monthly"
+  | "deposit_months"
+  | "minimum_lease_months"
+  | "pets_allowed"
+  | "smoking_allowed";
+type ListingWire = Omit<PublicListing, DetailKey> & {
+  [K in DetailKey]?: PublicListing[K] | undefined;
+};
+
+function normalizeListing(row: ListingWire): PublicListing {
+  return {
+    ...row,
+    main_area_ping: row.main_area_ping ?? null,
+    ancillary_area_ping: row.ancillary_area_ping ?? null,
+    shared_area_ping: row.shared_area_ping ?? null,
+    parking_area_ping: row.parking_area_ping ?? null,
+    management_fee_monthly: row.management_fee_monthly ?? null,
+    deposit_months: row.deposit_months ?? null,
+    minimum_lease_months: row.minimum_lease_months ?? null,
+    pets_allowed: row.pets_allowed ?? null,
+    smoking_allowed: row.smoking_allowed ?? null,
+  };
+}
+
 export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit = PAGE_SIZE) {
   const s = validateSearchParams(raw as Record<string, unknown>);
   const page = Math.min(MAX_PAGE, Math.max(1, s.page ?? 1));
@@ -61,7 +91,12 @@ export async function searchPublicListings(
     .order("id", { ascending: true })
     .range(p.from, p.to);
   if (result.error || result.count === null) throw new Error("公開物件查詢失敗");
-  return { listings: result.data ?? [], total: result.count, page: p.page, size: p.size };
+  return {
+    listings: (result.data ?? []).map(normalizeListing),
+    total: result.count,
+    page: p.page,
+    size: p.size,
+  };
 }
 
 export function isPublicListingId(id: string): boolean {
@@ -76,5 +111,5 @@ export async function getPublicListing(id: string): Promise<PublicListing | null
     .eq("id", id)
     .maybeSingle();
   if (result.error) throw new Error("公開物件載入失敗");
-  return result.data;
+  return result.data ? normalizeListing(result.data) : null;
 }

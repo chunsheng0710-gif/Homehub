@@ -9,3 +9,9 @@ Phase 3.9: inquiry workflow with consent, own consumer/assigned agent isolation,
 - Set nosniff and no-referrer at the server boundary. Check actual deployed headers (including CDN behavior) before launch.
 - CSP and frame restrictions remain a separate verification gate: test Lovable embedded preview, Supabase authentication, image delivery and production origin before enforcing a policy.
 - Unit tests do not replace production CDN checks or MFA, recovery, backup/restore and retention verification.
+
+## Dependency audit and founder provisioning
+- The dependency-security workflow checks the locked dependency graph at high/critical severity, including dev dependencies. No advisory is ignored and no dependency is upgraded automatically. Registry errors or failures must be resolved before release.
+- Founder provisioning is an operator-only process: independently verify the owner's real auth account, confirm email, enroll TOTP, verify recovery, and use a trusted database-owner transaction for the singleton assignment. Never use a shared password or put credentials, TOTP seeds or recovery data in Git.
+- Run scripts/founder-account-preflight.sql with ON_ERROR_STOP enabled against the intended Supabase database after controlled provisioning; it is read-only and outputs no email, account ID or factor secret. A verified factor is not proof of an AAL2 session: DB-level AAL2 enforcement and real login/step-up/recovery testing remain mandatory launch blockers.
+- No production account has been provisioned or verified by this change.

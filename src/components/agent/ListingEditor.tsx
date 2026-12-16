@@ -77,8 +77,7 @@ function DraftForm({
     const str = (key: string) => String(data.get(key) ?? "");
     const num = (key: string) => (str(key).trim() === "" ? NaN : Number(str(key)));
     const optional = (key: string) => (str(key).trim() === "" ? null : num(key));
-    const optionalBoolean = (key: string) =>
-      str(key) === "" ? null : str(key) === "yes";
+    const optionalBoolean = (key: string) => (str(key) === "" ? null : str(key) === "yes");
     const parsed = saveDraftInput.safeParse({
       listingId,
       expectedOwner: userId,

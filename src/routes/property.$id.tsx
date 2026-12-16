@@ -98,7 +98,10 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
               l.minimum_lease_months == null ? "未提供" : `${l.minimum_lease_months} 個月`,
             ],
             ["可養寵物", l.pets_allowed == null ? "未提供" : l.pets_allowed ? "可以" : "不可以"],
-            ["可吸菸", l.smoking_allowed == null ? "未提供" : l.smoking_allowed ? "可以" : "不可以"],
+            [
+              "可吸菸",
+              l.smoking_allowed == null ? "未提供" : l.smoking_allowed ? "可以" : "不可以",
+            ],
           ]}
         />
       )}
