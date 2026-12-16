@@ -74,7 +74,10 @@ export function FounderOperations({
           ))}
           <h4 className="font-medium">物件結果：{data.listings.length} 筆</h4>
           {data.listings.map((listing) => (
-            <article key={listing.id} className="space-y-1 break-words rounded-lg border p-3 text-sm">
+            <article
+              key={listing.id}
+              className="space-y-1 break-words rounded-lg border p-3 text-sm"
+            >
               <p className="font-semibold">{listing.title}</p>
               <p className="break-all">物件 UUID：{listing.id}</p>
               <p className="break-all">房仲 UUID：{listing.agent_id}</p>
