@@ -37,10 +37,10 @@ const accountQueryOptions = (userId: string) =>
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
-      { title: "會員中心｜HOMEHUB 房域" },
-      { name: "description", content: "查看 HOMEHUB 會員資料、帳號角色與房仲申請狀態。" },
-      { property: "og:title", content: "會員中心｜HOMEHUB 房域" },
-      { property: "og:description", content: "查看 HOMEHUB 會員資料、帳號角色與房仲申請狀態。" },
+      { title: "會員中心｜ARELVONI 寓序里" },
+      { name: "description", content: "查看 ARELVONI 會員資料、帳號角色與房仲申請狀態。" },
+      { property: "og:title", content: "會員中心｜ARELVONI 寓序里" },
+      { property: "og:description", content: "查看 ARELVONI 會員資料、帳號角色與房仲申請狀態。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
