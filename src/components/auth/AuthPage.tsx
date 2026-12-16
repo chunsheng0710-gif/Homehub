@@ -86,6 +86,33 @@ export function AuthPage() {
     setSuccess("如果這個信箱可以註冊，我們已寄出驗證信。請開啟信中的連結，完成驗證後再登入。");
   }
 
+  async function handleResend() {
+    setError("");
+    setSuccess("");
+    const parsed = emailSchema.safeParse(email);
+    if (!parsed.success) {
+      setError(firstValidationMessage(parsed.error));
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: parsed.data,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (resendError?.status === 429) {
+        setError("寄送過於頻繁，請稍後再試。");
+        return;
+      }
+      setSuccess("若此信箱仍需驗證，請查收最新驗證信，舊連結可能已失效。");
+    } catch {
+      setError("暫時無法寄送，請稍後再試。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleForgot(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -233,6 +260,14 @@ export function AuthPage() {
               onClick={() => changeMode("forgot")}
             >
               忘記密碼？
+            </button>
+            <button
+              type="button"
+              disabled={busy || authLoading}
+              className="mx-auto block min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              onClick={() => void handleResend()}
+            >
+              重新寄送驗證信
             </button>
           </form>
         )}
