@@ -1,3 +1,7 @@
 # Photo safety gate
 
-150 MiB and 250 MP are design targets. Current browser preflight permits at most 40 MP and requires a recognized bounded header. JPEG output only, 2560px and 3 MiB. Upload intentionally fails closed until a trusted server decoder and both variants are implemented. HEIC, RAW and WebP output are not enabled. No production operations.
+Production upload remains disabled in both the UI and server. Render Node does not provide the Cloudflare Images runtime binding used by the current server adapter. No production decoder is enabled.
+
+Current browser preflight accepts JPEG, PNG and WebP with bounded headers, at most 150 MiB original and 40 MP, then exports metadata-free baseline JPEG up to 2560 px and 3 MiB. HEIC/RAW are not supported. 250 MP is a design target, not a supported limit. Storage uses private main and thumbnail variants, up to 30 photos per listing.
+
+CI-only real decoder acceptance uses pinned Pillow 11.3.0 already installed by the workflow, full pixel decoding, fresh RGB buffers, WebP output with JPEG fallback, 2560/640 geometry, metadata checks, corrupted entropy-table rejection and size limits. This is not a production decoder deployment. Actual iPhone Safari/HEIC, Render runtime resource limits, real storage integration and recovery must be verified before unlocking. No payment changes or production data writes.

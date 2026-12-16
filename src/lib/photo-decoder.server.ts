@@ -59,6 +59,8 @@ async function boundedBody(response: Response): Promise<Uint8Array> {
 
 export async function transformVariants(binding: ImagesBinding, input: Uint8Array) {
   if (!isCleanJpeg(input)) throw new Error("Invalid upload input");
+  const source = sourceDimensions(input);
+  if (!source) throw new Error("Invalid source dimensions");
   const failures: unknown[] = [];
   for (const format of ["image/webp", "image/jpeg"] as const) {
     try {
@@ -75,10 +77,13 @@ export async function transformVariants(binding: ImagesBinding, input: Uint8Arra
           .output({ format, quality });
         const bytes = await boundedBody(output.response());
         const dimensions = sourceDimensions(bytes);
+        const scale = Math.min(1, edge / Math.max(...source));
+        const expected = source.map((value) => Math.max(1, Math.round(value * scale)));
         if (
           !dimensions ||
           Math.min(...dimensions) <= 0 ||
           Math.max(...dimensions) > edge ||
+          dimensions.some((value, index) => Math.abs(value - expected[index]!) > 1) ||
           !(format === "image/webp" ? cleanWebp(bytes) : isCleanJpeg(bytes))
         )
           throw new Error("Unsafe image output");
