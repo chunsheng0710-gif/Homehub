@@ -17,6 +17,7 @@ END $test$;
 RESET ROLE;
 UPDATE public.listing_photos SET ready=true;
 INSERT INTO storage.objects(bucket_id,name) SELECT 'listing-photos',object_path FROM public.listing_photos UNION ALL SELECT 'listing-photos',thumbnail_path FROM public.listing_photos;
+SELECT set_config('homehub.test.photo_ids',(SELECT array_agg(id ORDER BY position)::text FROM public.listing_photos),true);
 SET LOCAL ROLE authenticated;
 DO $test$ DECLARE ids uuid[]; BEGIN
  SELECT array_agg(id ORDER BY position DESC) INTO ids FROM public.listing_photos;
@@ -31,9 +32,14 @@ SELECT set_config('request.jwt.claim.sub','50000000-0000-0000-0000-000000000002'
 DO $test$ BEGIN
  IF EXISTS(SELECT 1 FROM public.listing_photos) OR EXISTS(SELECT 1 FROM storage.objects WHERE bucket_id='listing-photos') THEN RAISE EXCEPTION 'photo leak'; END IF;
  BEGIN PERFORM public.reserve_listing_photo('51000000-0000-0000-0000-000000000001'); RAISE EXCEPTION 'foreign upload allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
- RAISE NOTICE 'PASS: cross-owner photo privacy';
+ BEGIN PERFORM public.reorder_listing_photos('51000000-0000-0000-0000-000000000001',current_setting('homehub.test.photo_ids')::uuid[]); RAISE EXCEPTION 'foreign reorder allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.begin_listing_photo_delete('51000000-0000-0000-0000-000000000001',(current_setting('homehub.test.photo_ids')::uuid[])[1]); RAISE EXCEPTION 'foreign delete allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ RAISE NOTICE 'PASS: cross-owner photo privacy, reorder and delete restrictions';
 END $test$;
 RESET ROLE;
+DO $test$ BEGIN
+ IF (SELECT count(*) FROM public.listing_photos)<>30 OR (SELECT count(*) FROM storage.objects WHERE bucket_id='listing-photos')<>60 THEN RAISE EXCEPTION 'foreign mutation changed photo inventory'; END IF;
+END $test$;
 SET LOCAL ROLE anon;
 -- A restrictive guard must remain closed even with a broad permissive policy.
 RESET ROLE;
