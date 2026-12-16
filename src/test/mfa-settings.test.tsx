@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   client = new QueryClient();
   m.getUser.mockResolvedValue({ data: { user: { id: owner } }, error: null });
-  m.listFactors.mockResolvedValue({ data: { totp: [] }, error: null });
+  m.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
   m.getAuthenticatorAssuranceLevel.mockResolvedValue({
     data: { currentLevel: "aal1" },
     error: null,
@@ -64,7 +64,7 @@ describe("MFA settings", () => {
     await screen.findByText("操作未完成，請確認登入狀態、驗證碼或網路後再試。");
     expect(screen.getByText("SYNTHETIC")).toBeInTheDocument();
     m.challengeAndVerify.mockResolvedValueOnce({ error: null });
-    m.listFactors.mockResolvedValue({ data: { totp: [factor] }, error: null });
+    m.listFactors.mockResolvedValue({ data: { totp: [factor], all: [factor] }, error: null });
     m.getAuthenticatorAssuranceLevel.mockResolvedValue({
       data: { currentLevel: "aal2" },
       error: null,
@@ -80,7 +80,7 @@ describe("MFA settings", () => {
   });
 
   it("does not offer a new factor before an existing factor is verified", async () => {
-    m.listFactors.mockResolvedValue({ data: { totp: [factor] }, error: null });
+    m.listFactors.mockResolvedValue({ data: { totp: [factor], all: [factor] }, error: null });
     open();
     await screen.findByLabelText("六位數驗證碼");
     expect(screen.queryByRole("button", { name: "新增備用驗證器" })).not.toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("MFA settings", () => {
   });
 
   it("offers a backup factor only after AAL2", async () => {
-    m.listFactors.mockResolvedValue({ data: { totp: [factor] }, error: null });
+    m.listFactors.mockResolvedValue({ data: { totp: [factor], all: [factor] }, error: null });
     m.getAuthenticatorAssuranceLevel.mockResolvedValue({
       data: { currentLevel: "aal2" },
       error: null,
@@ -96,6 +96,50 @@ describe("MFA settings", () => {
     open();
     fireEvent.click(await screen.findByRole("button", { name: "新增備用驗證器" }));
     await waitFor(() => expect(m.enroll).toHaveBeenCalledOnce());
+  });
+
+  it("removes an abandoned unverified first factor before enrolling a fresh one", async () => {
+    const abandoned = { id: "old-factor", status: "unverified", factor_type: "totp" };
+    m.listFactors.mockResolvedValue({ data: { totp: [], all: [abandoned] }, error: null });
+    m.unenroll.mockResolvedValue({ error: null });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "綁定驗證器" }));
+    await screen.findByText("SYNTHETIC");
+    expect(m.unenroll).toHaveBeenCalledTimes(1);
+    expect(m.unenroll).toHaveBeenCalledWith({ factorId: abandoned.id });
+    expect(m.enroll).toHaveBeenCalledWith({
+      factorType: "totp",
+      friendlyName: expect.stringMatching(/^HOMEHUB /),
+    });
+    expect(m.unenroll.mock.invocationCallOrder[0]).toBeLessThan(
+      m.enroll.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("never cleans up factors during AAL2 backup enrollment", async () => {
+    const abandoned = { id: "old-factor", status: "unverified", factor_type: "totp" };
+    m.listFactors.mockResolvedValue({
+      data: { totp: [factor], all: [factor, abandoned] },
+      error: null,
+    });
+    m.getAuthenticatorAssuranceLevel.mockResolvedValue({
+      data: { currentLevel: "aal2" },
+      error: null,
+    });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "新增備用驗證器" }));
+    await screen.findByText("SYNTHETIC");
+    expect(m.unenroll).not.toHaveBeenCalled();
+  });
+
+  it("stops enrollment when abandoned factor cleanup fails", async () => {
+    const abandoned = { id: "old-factor", status: "unverified", factor_type: "totp" };
+    m.listFactors.mockResolvedValue({ data: { totp: [], all: [abandoned] }, error: null });
+    m.unenroll.mockResolvedValue({ error: new Error("cleanup failed") });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "綁定驗證器" }));
+    await screen.findByText("操作未完成，請確認登入狀態、驗證碼或網路後再試。");
+    expect(m.enroll).not.toHaveBeenCalled();
   });
 
   it("denies a mismatched account before accessing factors", async () => {

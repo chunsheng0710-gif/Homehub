@@ -61,7 +61,32 @@ export function MfaSettings({ userId }: { userId: string }) {
 
   async function enroll() {
     if (!loaded || enrollment || (verified.length > 0 && !aal2)) return;
-    const result = await supabase.auth.mfa.enroll({ factorType: "totp" });
+    // Refresh the server state before any enrollment or cleanup.
+    const factors = await supabase.auth.mfa.listFactors();
+    if (factors.error) throw factors.error;
+    const level = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level.error) throw level.error;
+    await checkOwner();
+    const hasVerified = factors.data.all.some((factor) => factor.status === "verified");
+    if (hasVerified && level.data.currentLevel !== "aal2") {
+      await refresh();
+      return;
+    }
+    // Only remove incomplete first enrollments at AAL1. Supabase itself
+    // rejects removal of a verified factor at AAL1, including concurrent changes.
+    if (!hasVerified && level.data.currentLevel === "aal1") {
+      for (const factor of factors.data.all) {
+        if (factor.factor_type !== "totp" || factor.status !== "unverified") continue;
+        await checkOwner();
+        const removal = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+        if (removal.error) throw removal.error;
+      }
+    }
+    await checkOwner();
+    const result = await supabase.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "HOMEHUB " + crypto.randomUUID(),
+    });
     if (result.error) throw result.error;
     await checkOwner();
     setEnrollment({ id: result.data.id, secret: result.data.totp.secret });
