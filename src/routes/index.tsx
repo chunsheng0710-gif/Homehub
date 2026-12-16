@@ -14,13 +14,13 @@ const featuredRent = publicSearchQuery({}, "rent", 3);
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "HOMEHUB 房域｜台中買屋・租屋找房平台" },
+      { title: "ARELVONI 寓序里｜台中買屋・租屋找房平台" },
       {
         name: "description",
         content:
-          "HOMEHUB 房域：從台中出發的買屋、租屋平台，西屯、南屯、北屯、西區、北區、太平好房一次看。",
+          "ARELVONI 寓序里：從台中出發的買屋、租屋平台，西屯、南屯、北屯、西區、北區、太平好房一次看。",
       },
-      { property: "og:title", content: "HOMEHUB 房域｜台中買屋・租屋找房平台" },
+      { property: "og:title", content: "ARELVONI 寓序里｜台中買屋・租屋找房平台" },
       { property: "og:description", content: "從台中出發的買屋、租屋平台。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
