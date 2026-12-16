@@ -101,7 +101,8 @@ for (const [name, engine] of [
       console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
     }
     const boundary = await page.evaluate(async () => {
-      const { preparePhoto, safeSourceDimensions, ORIGINAL_PHOTO_BYTES } = await import("/photo-module.js");
+      const { preparePhoto, safeSourceDimensions, ORIGINAL_PHOTO_BYTES } =
+        await import("/photo-module.js");
       const native = window.createImageBitmap;
       let decoded = false;
       window.createImageBitmap = (...args) => {
@@ -113,7 +114,9 @@ for (const [name, engine] of [
         for (const file of [
           new File([], "empty.jpg", { type: "image/jpeg" }),
           new File([new Uint8Array([255, 216, 255])], "truncated.jpg", { type: "image/jpeg" }),
-          new File([new Uint8Array(ORIGINAL_PHOTO_BYTES + 1)], "oversize.jpg", { type: "image/jpeg" }),
+          new File([new Uint8Array(ORIGINAL_PHOTO_BYTES + 1)], "oversize.jpg", {
+            type: "image/jpeg",
+          }),
         ]) {
           try {
             await preparePhoto(file);
@@ -122,12 +125,24 @@ for (const [name, engine] of [
             rejected.push(true);
           }
         }
-        return { rejected, decoded, limit: safeSourceDimensions([8000, 5000]), over: safeSourceDimensions([8001, 5000]), zero: safeSourceDimensions([0, 5000]) };
+        return {
+          rejected,
+          decoded,
+          limit: safeSourceDimensions([8000, 5000]),
+          over: safeSourceDimensions([8001, 5000]),
+          zero: safeSourceDimensions([0, 5000]),
+        };
       } finally {
         window.createImageBitmap = native;
       }
     });
-    assert.deepEqual(boundary, { rejected: [true, true, true], decoded: false, limit: true, over: false, zero: false });
+    assert.deepEqual(boundary, {
+      rejected: [true, true, true],
+      decoded: false,
+      limit: true,
+      over: false,
+      zero: false,
+    });
     console.log("PASS " + name + " empty, truncated, oversized and pixel boundary guards");
     for (const [filename, mime] of [
       ["mobile-huge-header.png", "image/png"],
