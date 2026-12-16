@@ -96,6 +96,29 @@ try {
   await visible(page.getByRole("heading", { name: "重設密碼" }));
   await noOverflow();
   console.log("PASS: accessible account icon, registration and reset form navigation");
+  let recoveryStatus = 400;
+  await page.route("**/auth/v1/recover*", async (route) => {
+    await route.fulfill({
+      status: route.request().method() === "OPTIONS" ? 200 : recoveryStatus,
+      headers: {
+        "access-control-allow-origin": base,
+        "access-control-allow-headers": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ message: "synthetic account status", code: "user_not_found" }),
+    });
+  });
+  await page.getByLabel("註冊時使用的電子信箱").fill("synthetic@example.test");
+  const recoveryButton = page.getByRole("button", { name: "寄出密碼重設信" });
+  await recoveryButton.click();
+  await visible(page.getByRole("status").filter({ hasText: "如果這個信箱已註冊" }));
+  recoveryStatus = 429;
+  await recoveryButton.click();
+  await visible(page.getByRole("alert").filter({ hasText: "寄送過於頻繁" }));
+  await page.unroute("**/auth/v1/recover*");
+  console.log("PASS: recovery account-status masking and rate-limit feedback");
+
   await page.goto(base + "/buy");
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
