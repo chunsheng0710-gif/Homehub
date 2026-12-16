@@ -56,12 +56,12 @@ export function SearchPage({
       <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">
         {mode === "sale" ? "FOR SALE" : "FOR RENT"}
       </p>
-      <h1 className="mt-1 text-2xl font-bold text-primary md:text-3xl">{title}</h1>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">{title}</h1>
       <SaveSearch search={search} mode={mode} />
 
       <div className="mt-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden lg:block" aria-label="篩選條件">
-          <div className="sticky top-24 rounded-2xl border border-border bg-card p-5 shadow-card">
+          <div className="sticky top-24 rounded-xl border border-border bg-card p-5">
             <FilterPanel search={search} mode={mode} onChange={onChange} />
             {count > 0 && (
               <button
@@ -76,11 +76,11 @@ export function SearchPage({
         </aside>
 
         <div className="min-w-0">
-          <div className="sticky top-16 z-20 -mx-5 mb-5 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-5 py-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
+          <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-5 mb-5 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 px-5 py-3 backdrop-blur-md lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0">
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-sm font-semibold text-primary lg:hidden"
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-background px-4 text-sm font-semibold text-primary lg:hidden"
             >
               <SlidersHorizontal className="size-4" />
               篩選
@@ -91,7 +91,7 @@ export function SearchPage({
               )}
             </button>
             <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground" aria-live="polite">
-              共 <span className="font-bold text-primary">{total}</span> 筆公開物件
+              共 <span className="font-semibold tabular-nums text-primary">{total}</span> 筆公開物件
             </p>
             <label htmlFor="sort" className="sr-only">
               排序
@@ -102,7 +102,7 @@ export function SearchPage({
               onChange={(e) =>
                 onChange({ sort: e.target.value === "latest" ? undefined : e.target.value })
               }
-              className="h-10 shrink-0 rounded-full border border-border bg-background px-3 text-sm font-medium text-primary"
+              className="h-11 shrink-0 rounded-xl border border-border bg-background px-3 text-sm font-medium text-primary"
             >
               {Object.entries(sorts).map(([v, l]) => (
                 <option key={v} value={v}>
@@ -175,7 +175,7 @@ export function SearchPage({
       </div>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="flex max-h-[88dvh] flex-col rounded-t-3xl p-0">
+        <SheetContent side="bottom" className="flex max-h-[88dvh] flex-col rounded-t-2xl p-0">
           <SheetHeader className="border-b border-border px-5 py-4 text-left">
             <SheetTitle className="text-primary">篩選條件</SheetTitle>
             <SheetDescription>選擇後結果會立即更新。</SheetDescription>
@@ -187,14 +187,14 @@ export function SearchPage({
             <button
               type="button"
               onClick={onClear}
-              className="h-12 flex-1 rounded-full border border-border text-sm font-semibold text-primary"
+              className="h-12 flex-1 rounded-xl border border-border text-sm font-semibold text-primary"
             >
               清除全部
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="h-12 flex-[2] rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+              className="h-12 flex-[2] rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
             >
               顯示 {total} 筆結果
             </button>
