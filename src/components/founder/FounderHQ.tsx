@@ -107,7 +107,9 @@ function FounderPanel({
 
   return (
     <section className="mt-6 min-w-0 space-y-6 rounded-xl border bg-card p-4 sm:p-6">
-      <h2 className="text-xl font-semibold tracking-tight text-primary">ARELVONI HQ 創辦人管理中心</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-primary">
+        ARELVONI HQ 創辦人管理中心
+      </h2>
       <p className="text-sm text-muted-foreground">營運統計及管理員授權。正式收費尚未開放。</p>
       <p className="text-sm text-muted-foreground">
         創辦人身分與一般會員角色分開管理。房仲資格審核由獲授權的管理員處理。
@@ -148,7 +150,9 @@ function FounderPanel({
               ].map(([label, value]) => (
                 <div key={label} className="min-w-0 rounded-xl border bg-secondary/40 p-4">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 break-all text-2xl font-semibold tabular-nums text-primary">{value}</dd>
+                  <dd className="mt-1 break-all text-2xl font-semibold tabular-nums text-primary">
+                    {value}
+                  </dd>
                 </div>
               ))}
             </dl>
