@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { FounderMemberDirectory } from "./FounderMemberDirectory";
 import { FounderOperations } from "./FounderOperations";
+import { FounderReports } from "./FounderReports";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -37,6 +38,7 @@ export function FounderHQ({ userId }: { userId: string }) {
       <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
       <div className="mt-6">
         <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
+        <FounderReports userId={userId} />
       </div>
     </>
   );
