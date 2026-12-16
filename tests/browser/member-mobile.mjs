@@ -63,7 +63,7 @@ try {
   await login("a");
   await page.goto(base + "/property/" + id);
   const form = page.getByRole("region", { name: "物件詢問" });
-  await form.getByLabel("詢問內容").fill("CI private inquiry message");
+  await form.getByRole("textbox", { name: "詢問內容", exact: true }).fill("CI private inquiry message");
   const send = form.getByRole("button", { name: "送出詢問" });
   assert.ok(await send.isDisabled());
   await form.getByRole("checkbox").check();
@@ -98,5 +98,6 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: inquiry consent, assigned agent CRM, account isolation and withdrawal");
 } finally {
+  await fetch(api + "/__test/reset", { method: "POST" });
   await browser.close();
 }

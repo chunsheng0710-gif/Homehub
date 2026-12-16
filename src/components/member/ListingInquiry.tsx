@@ -91,9 +91,7 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
         </Button>
       </form>
       {result === "sent" && <p role="status">詢問已送出，可至會員中心查詢。</p>}
-      {result === "error" && (
-        <p role="alert">無法送出詢問，請確認物件狀態、帳號資格及詢問額度。</p>
-      )}
+      {result === "error" && <p role="alert">無法送出詢問，請確認物件狀態、帳號資格及詢問額度。</p>}
     </section>
   );
 }

@@ -28,6 +28,7 @@ try {
     await page.getByRole("heading", { name: "會員中心", exact: true }).waitFor();
   }
   const heading = page.getByRole("heading", { name: "HOMEHUB HQ 創辦人管理中心" });
+  assert.equal((await fetch(api + "/__test/reset", { method: "POST" })).status, 200);
   await fetch(api + "/__test/member-reset", { method: "POST" });
   await login("founder");
   await heading.waitFor({ timeout: 45000 });
@@ -88,6 +89,7 @@ try {
   const publicListing = async () =>
     (await fetch(api + "/rest/v1/public_property_listings?id=eq." + listingId)).json();
   assert.equal((await publicListing()).length, 1);
+  await operations.getByText("目前公開", { exact: true }).waitFor();
   async function moderate(action, reason, expected) {
     const control = operations.getByRole("button", { name: action, exact: true });
     await operations.getByLabel("物件處分原因").fill(reason);

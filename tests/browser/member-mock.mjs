@@ -201,8 +201,7 @@ export async function memberMock(req, url, send, rows, hidden) {
       if (
         own.length >= 5 ||
         own.some(
-          (item) =>
-            item.listing_id === input._listing && ["new", "read"].includes(item.status),
+          (item) => item.listing_id === input._listing && ["new", "read"].includes(item.status),
         )
       ) {
         send(400, { message: "inquiry limit" });
@@ -251,11 +250,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     }
     if (name === "update_listing_inquiry") {
       const item = inquiries.find((entry) => entry.id === input._inquiry);
-      if (
-        suspended.has(id) ||
-        !item ||
-        (item.consumer_id !== id && item.agent_id !== id)
-      ) {
+      if (suspended.has(id) || !item || (item.consumer_id !== id && item.agent_id !== id)) {
         send(403, { message: "inquiry unavailable" });
         return true;
       }

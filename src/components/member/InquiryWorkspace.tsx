@@ -29,7 +29,9 @@ export function InquiryWorkspace({ userId, scope }: { userId: string; scope: Inq
     setBusy(true);
     setFailed(false);
     try {
-      const response = await updateInquiry({ data: { expectedOwner: userId, inquiryId, from, to } });
+      const response = await updateInquiry({
+        data: { expectedOwner: userId, inquiryId, from, to },
+      });
       assertSessionOwner(userId, response.ownerId);
     } catch {
       setFailed(true);
