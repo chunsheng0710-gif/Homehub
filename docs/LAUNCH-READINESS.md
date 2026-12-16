@@ -3,3 +3,9 @@ Taichung coverage: expand shared catalog from six to 29 districts, retain origin
 Before real launch: review city spelling normalization (台/臺), server-side location validation, listing details (parking, management fee, building/land area, energy, facilities, rental terms), inquiry consent and retention, abuse reporting, moderation, admin pagination and search, accessibility and Safari testing. 
 Security gates: founder provisioning must use a verified real auth account and trusted database owner transaction, MFA/step-up and recovery tested before granting privilege; never commit passwords or service-role keys. No public self-appointment endpoint. Review private data projections, rate limits, CSRF/session handling, audit retention, backup/restore, incident response, dependency scanning, storage decoder and recovery before launch. Photo gate stays locked. No live billing or deployment. 
 Phase 3.9: inquiry workflow with consent, own consumer/assigned agent isolation, state transitions and abuse limits, then UI and tests. Phase 4: only after explicit approval, production payment architecture and financial audit. 
+
+## HTTP cache and response security gate
+- Dynamic SSR and server-function responses, redirects, errors and requests with credentials: private/no-store. Preserve existing cache policy only for anonymous fingerprinted static assets.
+- Set nosniff and no-referrer at the server boundary. Check actual deployed headers (including CDN behavior) before launch.
+- CSP and frame restrictions remain a separate verification gate: test Lovable embedded preview, Supabase authentication, image delivery and production origin before enforcing a policy.
+- Unit tests do not replace production CDN checks or MFA, recovery, backup/restore and retention verification.
