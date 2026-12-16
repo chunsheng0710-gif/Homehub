@@ -20,6 +20,7 @@ const moderationBlocked = new Set();
 const moderationUnlisted = new Set();
 const moderationAudit = [];
 const inquiries = [];
+const reports = [];
 const state = new Map();
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id) {
@@ -82,6 +83,7 @@ export async function memberMock(req, url, send, rows, hidden) {
     moderationUnlisted.clear();
     moderationAudit.length = 0;
     inquiries.length = 0;
+    reports.length = 0;
     send(200, {});
     return true;
   }
@@ -181,6 +183,108 @@ export async function memberMock(req, url, send, rows, hidden) {
     }
     if (input._expected !== id) {
       send(403, { message: "owner mismatch" });
+      return true;
+    }
+    if (name === "create_listing_report") {
+      const detail = typeof input._detail === "string" ? input._detail.trim() : "";
+      const listing = input._listing;
+      const eligible = rows.some((row) => row.id === listing && !hidden.has(row.id));
+      const prior = inquiries.some((item) => item.listing_id === listing && item.consumer_id === id);
+      if (suspended.has(id) || id === agentIds[0] || (!eligible && !prior)) {
+        send(403, { message: "report unavailable" });
+        return true;
+      }
+      const categories = ["misleading", "scam", "harassment", "privacy", "other"];
+      const own = reports.filter((report) => report.reporter_id === id);
+      const duplicate = own.some(
+        (report) =>
+          report.listing_id === listing &&
+          report.subject === input._subject &&
+          ["open", "reviewing"].includes(report.status),
+      );
+      if (
+        !["listing", "agent"].includes(input._subject) ||
+        !categories.includes(input._category) ||
+        detail.length < 10 ||
+        detail.length > 1000 ||
+        own.length >= 10 ||
+        duplicate
+      ) {
+        send(400, { message: "invalid report" });
+        return true;
+      }
+      const reportId = "84000000-0000-4000-8000-" + String(reports.length + 1).padStart(12, "0");
+      const now = new Date().toISOString();
+      reports.push({
+        id: reportId,
+        reporter_id: id,
+        listing_id: listing,
+        subject: input._subject,
+        category: input._category,
+        detail,
+        status: "open",
+        created_at: now,
+        updated_at: now,
+        audit: [],
+      });
+      send(200, reportId);
+      return true;
+    }
+    if (name === "my_listing_reports" || name === "founder_listing_reports") {
+      const queue = name === "founder_listing_reports";
+      if (suspended.has(id) || (queue && id !== founder)) {
+        send(403, { message: "report authorization required" });
+        return true;
+      }
+      const result = reports
+        .filter((report) => (queue ? report.status === input._status : report.reporter_id === id))
+        .slice(-50)
+        .reverse()
+        .map((report) => {
+          const value = {
+            id: report.id,
+            listing_id: report.listing_id,
+            subject: report.subject,
+            category: report.category,
+            detail: report.detail,
+            status: report.status,
+            created_at: report.created_at,
+            updated_at: report.updated_at,
+          };
+          return queue ? { ...value, audit: report.audit.slice(-5).reverse() } : value;
+        });
+      send(200, { ownerId: id, reports: result });
+      return true;
+    }
+    if (name === "review_listing_report") {
+      if (id !== founder || suspended.has(id)) {
+        send(403, { message: "founder required" });
+        return true;
+      }
+      const report = reports.find((entry) => entry.id === input._report);
+      const reason = typeof input._reason === "string" ? input._reason.trim() : "";
+      const transitions = { open: ["reviewing", "dismissed"], reviewing: ["resolved", "dismissed"] };
+      if (
+        !report ||
+        report.status !== input._from ||
+        !transitions[report.status]?.includes(input._to) ||
+        !reason ||
+        reason.length > 500
+      ) {
+        send(400, { message: "invalid report review" });
+        return true;
+      }
+      report.audit.push({
+        id: "85000000-0000-4000-8000-" + String(report.audit.length + 1).padStart(12, "0"),
+        actor_id: id,
+        from_status: report.status,
+        to_status: input._to,
+        reason,
+        created_at: new Date().toISOString(),
+      });
+      report.status = input._to;
+      report.updated_at = new Date().toISOString();
+      send(200, true);
       return true;
     }
     if (name === "create_listing_inquiry") {
