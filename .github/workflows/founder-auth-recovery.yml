@@ -1,0 +1,46 @@
+name: HOMEHUB isolated Auth recovery
+on:
+  push:
+    branches: ['ci/founder-recovery']
+permissions:
+  contents: read
+jobs:
+  drill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: '2.122.1'
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Start disposable local Auth stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_SERVICE_ROLE_KEY
+          test ! -f supabase/config.toml
+          supabase init
+          sed -i 's/^project_id = .*/project_id = "homehub-recovery"/;s/^jwt_expiry = .*/jwt_expiry = 120/' supabase/config.toml
+          grep -q '^jwt_expiry = 120$' supabase/config.toml
+          supabase start >/tmp/homehub-recovery-start.log 2>&1 || { echo "Local stack startup failed"; exit 1; }
+          umask 077
+          supabase status -o json >/tmp/homehub-recovery-status.json
+      - name: Apply existing migrations to local PostgreSQL only
+        run: |
+          for migration in drizzle/migrations/*.sql; do
+            docker exec -i supabase_db_homehub-recovery psql -X -U postgres -v ON_ERROR_STOP=1 < "$migration"
+          done
+      - name: Real Auth MFA loss and recovery drill
+        run: node tests/recovery/founder-auth.mjs
+      - name: Destroy disposable local stack
+        if: always()
+        run: |
+          rm -f /tmp/homehub-recovery-status.json /tmp/homehub-recovery-start.log
+          if [ -f supabase/config.toml ]; then supabase stop --no-backup >/dev/null 2>&1; fi
