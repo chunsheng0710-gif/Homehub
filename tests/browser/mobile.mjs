@@ -96,6 +96,10 @@ try {
   console.log("PASS: rental classification");
   await page.goto(base + "/property/" + id);
   await visible(page.getByRole("heading", { name: "CI 合成出售物件 01" }));
+  await visible(page.getByRole("heading", { name: "建物面積與管理費" }));
+  await visible(page.getByText("主建物", { exact: true }));
+  await visible(page.getByText("每月管理費", { exact: true }));
+  assert.ok(await page.getByText("未提供", { exact: true }).count() > 0);
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await noOverflow();
   await control("/__test/hide?id=" + id);

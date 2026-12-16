@@ -36,8 +36,14 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND transaction_type='rent' AND price_twd=20000) THEN RAISE EXCEPTION 'edit failed'; END IF;
  BEGIN PERFORM public.save_listing_draft(id_saved,f||'{"description":"Private exact address"}','Private exact address'); RAISE EXCEPTION 'leaking edit allowed'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND transaction_type='rent' AND price_twd=20000) OR NOT EXISTS(SELECT 1 FROM public.property_listing_addresses WHERE listing_id=id_saved AND exact_address='Updated private address') THEN RAISE EXCEPTION 'failed edit changed data'; END IF;
+ PERFORM public.save_listing_draft(id_saved,f||'{"transaction_type":"rent","main_area_ping":12.5,"management_fee_monthly":0,"deposit_months":2,"minimum_lease_months":12,"pets_allowed":false}','Updated private address');
+ IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND main_area_ping=12.5 AND management_fee_monthly=0 AND deposit_months=2 AND minimum_lease_months=12 AND pets_allowed=false) THEN RAISE EXCEPTION 'Structured details missing'; END IF;
+ BEGIN PERFORM public.save_listing_draft(id_saved,f||'{"transaction_type":"rent","deposit_months":3}','Updated private address'); RAISE EXCEPTION 'Invalid deposit accepted'; EXCEPTION WHEN check_violation THEN NULL; END;
+ PERFORM public.save_listing_draft(id_saved,f,'Updated private address');
+ IF NOT EXISTS(SELECT 1 FROM public.property_listings WHERE id=id_saved AND transaction_type='sale' AND deposit_months IS NULL AND pets_allowed IS NULL AND management_fee_monthly=0) THEN RAISE EXCEPTION 'Sale conversion or legacy update failed'; END IF;
  PERFORM set_config('test.listing_id',id_saved::text,true);
  PERFORM public.set_listing_publication(id_saved,true);
+ IF NOT EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=id_saved AND main_area_ping=12.5 AND management_fee_monthly=0) THEN RAISE EXCEPTION 'Public details missing'; END IF;
  BEGIN PERFORM public.save_listing_draft(id_saved,f,'Private'); RAISE EXCEPTION 'published edit allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  RAISE NOTICE 'PASS: atomic create/edit, input validation, direct write denial and published edit denial';
 END $test$;

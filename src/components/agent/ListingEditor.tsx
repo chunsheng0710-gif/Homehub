@@ -77,6 +77,8 @@ function DraftForm({
     const str = (key: string) => String(data.get(key) ?? "");
     const num = (key: string) => (str(key).trim() === "" ? NaN : Number(str(key)));
     const optional = (key: string) => (str(key).trim() === "" ? null : num(key));
+    const optionalBoolean = (key: string) =>
+      str(key) === "" ? null : str(key) === "yes";
     const parsed = saveDraftInput.safeParse({
       listingId,
       expectedOwner: userId,
@@ -98,6 +100,15 @@ function DraftForm({
         building_age_years: optional("building_age_years"),
         has_parking: data.has("has_parking"),
         description: str("description"),
+        main_area_ping: optional("main_area_ping"),
+        ancillary_area_ping: optional("ancillary_area_ping"),
+        shared_area_ping: optional("shared_area_ping"),
+        parking_area_ping: optional("parking_area_ping"),
+        management_fee_monthly: optional("management_fee_monthly"),
+        deposit_months: transaction === "rent" ? optional("deposit_months") : null,
+        minimum_lease_months: transaction === "rent" ? optional("minimum_lease_months") : null,
+        pets_allowed: transaction === "rent" ? optionalBoolean("pets_allowed") : null,
+        smoking_allowed: transaction === "rent" ? optionalBoolean("smoking_allowed") : null,
       },
     });
     if (!parsed.success) {
@@ -249,6 +260,76 @@ function DraftForm({
         <label>
           <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} /> 有車位
         </label>
+        <h3 className="font-semibold sm:col-span-2">專業物件資訊（選填）</h3>
+        {(
+          [
+            ["main_area_ping", "主建物（坪）", 0, 100000, 0.01],
+            ["ancillary_area_ping", "附屬建物（坪）", 0, 100000, 0.01],
+            ["shared_area_ping", "共有部分（坪）", 0, 100000, 0.01],
+            ["parking_area_ping", "車位面積（坪）", 0, 100000, 0.01],
+            ["management_fee_monthly", "每月管理費（元）", 0, 1000000, 1],
+          ] as const
+        ).map(([key, label, min, max, step]) => (
+          <label key={key} className="grid gap-1">
+            {label}
+            <input
+              name={key}
+              type="number"
+              min={min}
+              max={max}
+              step={step}
+              defaultValue={initial?.[key] ?? ""}
+              className={inputClass}
+            />
+          </label>
+        ))}
+        {transaction === "rent" && (
+          <>
+            <h3 className="font-semibold sm:col-span-2">租賃條件（選填）</h3>
+            <label className="grid gap-1">
+              押金（月）
+              <input
+                name="deposit_months"
+                type="number"
+                min={0}
+                max={2}
+                step={0.1}
+                defaultValue={initial?.deposit_months ?? ""}
+                className={inputClass}
+              />
+            </label>
+            <label className="grid gap-1">
+              最短租期（月）
+              <input
+                name="minimum_lease_months"
+                type="number"
+                min={1}
+                max={120}
+                defaultValue={initial?.minimum_lease_months ?? ""}
+                className={inputClass}
+              />
+            </label>
+            {(
+              [
+                ["pets_allowed", "可養寵物"],
+                ["smoking_allowed", "可吸菸"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key} className="grid gap-1">
+                {label}
+                <select
+                  name={key}
+                  defaultValue={initial?.[key] == null ? "" : initial[key] ? "yes" : "no"}
+                  className={inputClass}
+                >
+                  <option value="">未提供</option>
+                  <option value="yes">可以</option>
+                  <option value="no">不可以</option>
+                </select>
+              </label>
+            ))}
+          </>
+        )}
         <label className="grid gap-1 sm:col-span-2">
           物件介紹（勿填私人地址或聯絡資料）
           <textarea
