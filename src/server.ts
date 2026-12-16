@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { withPhotoRuntime } from "./lib/photo-runtime.server";
+import { legacyRedirect } from "./lib/legacy-redirect.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -51,6 +52,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      const redirect = legacyRedirect(
+        request,
+        typeof process !== "undefined" && process.env["ARELVONI_LEGACY_REDIRECT"] === "1",
+      );
+      if (redirect) return redirect;
       if (new URL(request.url).pathname.startsWith("/api/listing-photos/")) {
         const { handlePublicPhoto } = await import("./lib/public-photo-runtime.server");
         return await handlePublicPhoto(request);
