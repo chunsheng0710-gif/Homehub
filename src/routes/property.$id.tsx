@@ -21,7 +21,7 @@ export const Route = createFileRoute("/property/$id")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.title}｜HOMEHUB 房域` : "物件資訊｜HOMEHUB 房域" },
+      { title: loaderData ? `${loaderData.title}｜ARELVONI 寓序里` : "物件資訊｜ARELVONI 寓序里" },
       { name: "robots", content: "noindex" },
     ],
   }),
