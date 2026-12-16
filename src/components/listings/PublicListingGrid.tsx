@@ -10,7 +10,10 @@ export function PublicListingGrid({ listings }: { listings: PublicListing[] }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((l) => (
-        <article key={l.id} className="min-w-0 overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-card">
+        <article
+          key={l.id}
+          className="min-w-0 overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-card"
+        >
           <PublicListingPhotos listingId={l.id} title={l.title} cover />
           <div className="space-y-2.5 p-4">
             <p className="text-2xl font-semibold tracking-tight tabular-nums text-primary">
