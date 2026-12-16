@@ -42,23 +42,25 @@ function Page() {
 function PublicDetail({ listing: l }: { listing: PublicListing }) {
   const rent = l.transaction_type === "rent";
   return (
-    <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
-      <Link to={rent ? "/rent" : "/buy"} className="inline-flex items-center gap-2 py-3 text-sm">
+    <main className="mx-auto max-w-5xl space-y-6 px-5 py-5 sm:px-6">
+      <Link to={rent ? "/rent" : "/buy"} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary">
         <ArrowLeft className="size-4" /> 返回搜尋
       </Link>
       <PublicListingPhotos listingId={l.id} title={l.title} />
-      <p className="text-sm text-muted-foreground">
-        {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
-      </p>
-      <h1 className="break-words text-2xl font-bold">{l.title}</h1>
-      <ListingMemberActions listingId={l.id} />
-      <p className="text-3xl font-bold text-primary">
-        {formatPrice(l.price_twd, l.transaction_type)}
-      </p>
-      <p className="break-words text-sm">
-        {l.city}
-        {l.district}・{l.street_label}
-      </p>
+      <div className="space-y-3 border-b border-border pb-6">
+        <p className="text-sm font-medium text-muted-foreground">
+          {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
+        </p>
+        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{l.title}</h1>
+        <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-4xl">
+          {formatPrice(l.price_twd, l.transaction_type)}
+        </p>
+        <p className="break-words text-sm text-muted-foreground">
+          {l.city}
+          {l.district}・{l.street_label}
+        </p>
+        <ListingMemberActions listingId={l.id} />
+      </div>
       <PropertyInfoSection
         title="房屋資訊"
         facts={[
