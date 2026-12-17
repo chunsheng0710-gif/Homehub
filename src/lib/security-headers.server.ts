@@ -5,7 +5,10 @@ export function secureResponse(response: Response): Response {
   headers.set("Referrer-Policy", "no-referrer");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   // Baseline enforced CSP; retain SSR hydration compatibility pending nonce rollout.
-  headers.set("Content-Security-Policy", "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'");
+  headers.set(
+    "Content-Security-Policy",
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+  );
   headers.set("Strict-Transport-Security", "max-age=31536000");
   const type = headers.get("content-type") ?? "";
   if (type.includes("text/html") || response.status >= 400 || headers.has("set-cookie")) {
