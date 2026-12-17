@@ -199,8 +199,18 @@ try {
   await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
   await page.reload();
   await page.getByText(/目前沒有有效刊登優惠/).waitFor();
-  assert.ok(await page.locator("article").filter({ hasText: "CI lifecycle edited" }).getByRole("button", { name: "上架", exact: true }).isDisabled());
-  await page.locator("article").filter({ hasText: "CI lifecycle rent" }).getByRole("button", { name: "下架", exact: true }).click();
+  assert.ok(
+    await page
+      .locator("article")
+      .filter({ hasText: "CI lifecycle edited" })
+      .getByRole("button", { name: "上架", exact: true })
+      .isDisabled(),
+  );
+  await page
+    .locator("article")
+    .filter({ hasText: "CI lifecycle rent" })
+    .getByRole("button", { name: "下架", exact: true })
+    .click();
   await page.getByText(/已上架 0 件｜可用額度 0 件/).waitFor();
   await login("otherAgent");
   await page.goto(base + "/agent");
@@ -211,7 +221,9 @@ try {
   await page.getByRole("alert").filter({ hasText: "無法讀取後台" }).waitFor();
   assert.equal(await button("新增物件").count(), 0);
   assert.ok(listingOwner.user.id === agent);
-  console.log("PASS: 390px agent sale/rent create, publish, edit, expiry, unpublish and account isolation");
+  console.log(
+    "PASS: 390px agent sale/rent create, publish, edit, expiry, unpublish and account isolation",
+  );
 } finally {
   await browser.close();
 }
