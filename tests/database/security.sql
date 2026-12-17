@@ -59,4 +59,40 @@ DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.agent_application_reviews WHERE from_status='pending' AND to_status='approved') THEN RAISE EXCEPTION 'approval history incorrect'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.user_roles WHERE user_id='00000000-0000-0000-0000-000000000001' AND role='agent') THEN RAISE EXCEPTION 'agent role missing'; END IF;
 END $$;
+-- Phase 5.2: follow the same newly approved account through public listing lifecycle.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+DO $lifecycle$ DECLARE sale_id uuid; rent_id uuid; payload jsonb; BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.founding_agent_benefits WHERE user_id=auth.uid()
+   AND founding_slot=1 AND ends_at BETWEEN now()+interval '89 days' AND now()+interval '91 days')
+ THEN RAISE EXCEPTION 'new agent missing 90-day founding benefit'; END IF;
+ payload:='{"title":"Synthetic sale","transaction_type":"sale","property_type":"apartment","city":"台中市","district":"西屯區","street_label":"Example road","price_twd":1000000,"area_ping":20,"bedrooms":2,"living_rooms":1,"bathrooms":1,"has_parking":false,"description":""}';
+ sale_id:=public.save_listing_draft(NULL,payload,'Synthetic private address A');
+ rent_id:=public.save_listing_draft(NULL,payload||'{"title":"Synthetic rent","transaction_type":"rent","price_twd":20000}','Synthetic private address B');
+ IF EXISTS(SELECT 1 FROM public.public_property_listings WHERE id IN (sale_id,rent_id)) THEN RAISE EXCEPTION 'draft public'; END IF;
+ PERFORM public.set_listing_publication(sale_id,true);
+ PERFORM public.set_listing_publication(rent_id,true);
+ PERFORM set_config('test.sale_id',sale_id::text,true);
+ PERFORM set_config('test.rent_id',rent_id::text,true);
+END $lifecycle$;
+RESET ROLE;
+SET LOCAL ROLE anon;
+DO $lifecycle$ BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=current_setting('test.sale_id')::uuid AND transaction_type='sale' AND price_twd=1000000)
+ OR NOT EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=current_setting('test.rent_id')::uuid AND transaction_type='rent' AND price_twd=20000)
+ THEN RAISE EXCEPTION 'new agent public listings missing'; END IF;
+ BEGIN PERFORM exact_address FROM public.property_listing_addresses; RAISE EXCEPTION 'anonymous private address'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $lifecycle$;
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+SELECT public.set_listing_publication(current_setting('test.sale_id')::uuid,false);
+RESET ROLE;
+SET LOCAL ROLE anon;
+DO $lifecycle$ BEGIN
+ IF EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=current_setting('test.sale_id')::uuid)
+ OR NOT EXISTS(SELECT 1 FROM public.public_property_listings WHERE id=current_setting('test.rent_id')::uuid)
+ THEN RAISE EXCEPTION 'unpublish lifecycle mismatch'; END IF;
+ RAISE NOTICE 'PASS: new agent approval, founding benefit, sale and rent publication, privacy and unpublish';
+END $lifecycle$;
+RESET ROLE;
 ROLLBACK;
