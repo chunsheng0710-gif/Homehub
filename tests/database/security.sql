@@ -98,7 +98,7 @@ RESET ROLE;
 -- Fill the remaining founding slots through the actual approval RPC.
 INSERT INTO auth.users(id,email)
 SELECT ('51000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'capacity-'||n||'@example.test' FROM generate_series(1,30) n;
-INSERT INTO public.agent_applications(user_id,brokerage_name,branch_name,license_number,credential_type,credential_number,contact_email,contact_phone)
+INSERT INTO public.agent_applications(user_id,brokerage_name,branch_name,brokerage_license_number,credential_type,credential_number,contact_email,contact_phone)
 SELECT id,'Synthetic brokerage','Synthetic branch','TEST-'||id::text,'agent','C-'||id::text,email,'0900000000' FROM auth.users WHERE email LIKE 'capacity-%@example.test';
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
