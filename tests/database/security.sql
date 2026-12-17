@@ -1,7 +1,7 @@
 BEGIN;
 -- Catalog-level regression: exposed tables must retain RLS and sensitive tables
 -- must not acquire direct client write privileges.
-DO $ BEGIN
+DO $catalog_guard$ BEGIN
  IF EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
   WHERE n.nspname='public' AND c.relkind IN ('r','p') AND NOT c.relrowsecurity)
  THEN RAISE EXCEPTION 'public table without RLS'; END IF;
@@ -17,7 +17,7 @@ DO $ BEGIN
    AND has_function_privilege('anon',p.oid,'EXECUTE')
    AND p.proname NOT IN ('listing_is_visible','can_read_listing_photo_object'))
  THEN RAISE EXCEPTION 'unexpected anonymous privileged RPC'; END IF;
-END $;
+END $catalog_guard$;
 INSERT INTO auth.users(id,email) VALUES
 ('00000000-0000-0000-0000-000000000001','member@example.test'),
 ('00000000-0000-0000-0000-000000000002','admin@example.test'),
