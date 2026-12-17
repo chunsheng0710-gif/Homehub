@@ -1,0 +1,42 @@
+name: Production header audit
+on:
+  push:
+    branches: [ci/arelvoni-header-audit]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Inspect live response
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --retry 2 --max-time 120 -D /tmp/headers -o /dev/null https://arelvoni.onrender.com/
+          python3 - <<'PY'
+          from pathlib import Path
+          headers = {}
+          for line in Path('/tmp/headers').read_text().splitlines():
+              if line.startswith('HTTP/'):
+                  headers = {}
+                  print(line)
+              elif ':' in line:
+                  k,v = line.split(':',1)
+                  headers[k.lower()] = v.strip()
+          required = ['content-security-policy','strict-transport-security','x-content-type-options','referrer-policy','permissions-policy']
+          missing = []
+          for k in required + ['x-frame-options','cache-control']:
+              print(k + ': ' + headers.get(k,'MISSING'))
+              if k in required and not headers.get(k):
+                  missing.append(k)
+          if not headers.get('x-frame-options') and 'frame-ancestors' not in headers.get('content-security-policy',''):
+              missing.append('frame protection')
+          if headers.get('x-content-type-options','').lower() != 'nosniff':
+              missing.append('nosniff')
+          if missing:
+              raise SystemExit('Missing or invalid: '+', '.join(missing))
+          PY
+      - name: Inspect HTTP redirect
+        run: |
+          curl --silent --show-error --max-time 60 -o /dev/null -w '%{http_code} %{redirect_url}\n' http://arelvoni.onrender.com/
