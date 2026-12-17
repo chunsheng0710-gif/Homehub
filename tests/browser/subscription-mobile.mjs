@@ -168,6 +168,50 @@ try {
   await page.getByText("剩餘 3件", { exact: true }).waitFor();
   await page.getByText("假設剩餘 38件", { exact: true }).waitFor();
   console.log("PASS: subscription cancellation audit and unchanged founding quota");
+  await fetch(api + "/__test/member-reset", { method: "POST" });
+  await fetch(api + "/__test/listing-fixture", { method: "POST" });
+  const listingOwner = await login("agent");
+  await page.goto(base + "/agent");
+  await page.getByRole("heading", { name: "刊登額度" }).waitFor();
+  await page.getByText(/可用額度 15 件｜剩餘 15 件/).waitFor();
+  for (const mode of ["sale", "rent"]) {
+    await button("新增物件").click();
+    await page.getByLabel("交易類型").selectOption(mode);
+    await page.getByLabel("物件標題").fill("CI lifecycle " + mode);
+    await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
+    await page.getByLabel("行政區").selectOption("西屯區");
+    await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
+    await page.getByLabel(mode === "sale" ? "總價（元）" : "月租（元）").fill("20000");
+    await page.getByLabel("坪數").fill("20");
+    await button("儲存物件").click();
+    const card = page.locator("article").filter({ hasText: "CI lifecycle " + mode });
+    await card.getByRole("button", { name: "上架", exact: true }).click();
+    await card.getByRole("button", { name: "下架", exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.getByText(/可用額度 15 件｜剩餘 13 件/).waitFor();
+  const sale = page.locator("article").filter({ hasText: "CI lifecycle sale" });
+  await sale.getByRole("button", { name: "下架", exact: true }).click();
+  await sale.getByRole("button", { name: "編輯物件", exact: true }).click();
+  await page.getByLabel("物件標題").fill("CI lifecycle edited");
+  await button("儲存物件").click();
+  await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
+  await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
+  await page.reload();
+  await page.getByText(/目前沒有有效刊登優惠/).waitFor();
+  assert.ok(await page.locator("article").filter({ hasText: "CI lifecycle edited" }).getByRole("button", { name: "上架", exact: true }).isDisabled());
+  await page.locator("article").filter({ hasText: "CI lifecycle rent" }).getByRole("button", { name: "下架", exact: true }).click();
+  await page.getByText(/已上架 0 件｜可用額度 0 件/).waitFor();
+  await login("otherAgent");
+  await page.goto(base + "/agent");
+  await page.getByText("目前沒有符合條件的物件。").waitFor();
+  assert.equal(await page.locator("article").count(), 0);
+  await login("a");
+  await page.goto(base + "/agent");
+  await page.getByRole("alert").filter({ hasText: "無法讀取後台" }).waitFor();
+  assert.equal(await button("新增物件").count(), 0);
+  assert.ok(listingOwner.user.id === agent);
+  console.log("PASS: 390px agent sale/rent create, publish, edit, expiry, unpublish and account isolation");
 } finally {
   await browser.close();
 }
