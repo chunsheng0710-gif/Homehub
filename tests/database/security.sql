@@ -95,4 +95,36 @@ DO $lifecycle$ BEGIN
  RAISE NOTICE 'PASS: new agent approval, founding benefit, sale and rent publication, privacy and unpublish';
 END $lifecycle$;
 RESET ROLE;
+-- Fill the remaining founding slots through the actual approval RPC.
+INSERT INTO auth.users(id,email)
+SELECT ('51000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'capacity-'||n||'@example.test' FROM generate_series(1,30) n;
+INSERT INTO public.agent_applications(user_id,brokerage_name,branch_name,license_number,credential_type,credential_number,contact_email,contact_phone)
+SELECT id,'Synthetic brokerage','Synthetic branch','TEST-'||id::text,'agent','C-'||id::text,email,'0900000000' FROM auth.users WHERE email LIKE 'capacity-%@example.test';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',true);
+DO $capacity$ DECLARE item record; BEGIN
+ FOR item IN SELECT id FROM public.agent_applications WHERE contact_email LIKE 'capacity-%@example.test' ORDER BY contact_email LOOP
+  PERFORM public.review_agent_application(item.id,'approved',NULL);
+ END LOOP;
+END $capacity$;
+RESET ROLE;
+DO $capacity$ BEGIN
+ IF (SELECT count(*) FROM public.founding_agent_benefits)<>30 OR
+    (SELECT count(DISTINCT founding_slot) FROM public.founding_agent_benefits)<>30 OR
+    (SELECT max(founding_slot) FROM public.founding_agent_benefits)<>30
+ THEN RAISE EXCEPTION 'founding capacity mismatch'; END IF;
+ IF EXISTS(SELECT 1 FROM public.founding_agent_benefits WHERE max_concurrent_listings<>15 OR ends_at-starts_at<>interval '90 days')
+ THEN RAISE EXCEPTION 'founding term or quota mismatch'; END IF;
+ IF (SELECT count(*) FROM public.agent_applications WHERE status='approved')<>31 THEN RAISE EXCEPTION '31st qualification denied'; END IF;
+ RAISE NOTICE 'PASS: 31 approvals, exactly 30 founding benefits, 90 days and 15 slots';
+END $capacity$;
+UPDATE public.founding_agent_benefits SET starts_at=now()-interval '90 days',ends_at=now() WHERE user_id='00000000-0000-0000-0000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',true);
+DO $expiry$ BEGIN
+ BEGIN PERFORM public.set_listing_publication(current_setting('test.sale_id')::uuid,true); RAISE EXCEPTION 'expired benefit allowed publication'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM public.set_listing_publication(current_setting('test.rent_id')::uuid,false);
+ RAISE NOTICE 'PASS: expired benefit denies new publication but permits unpublish';
+END $expiry$;
+RESET ROLE;
 ROLLBACK;
