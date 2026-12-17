@@ -196,6 +196,49 @@ try {
   await page.getByLabel("物件標題").fill("CI lifecycle edited");
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
+  for (let n = 0; n < 14; n++) {
+    const response = await rpc(listingOwner, "save_listing_draft", {
+      _listing_id: null,
+      _fields: {
+        title: "CI quota " + n,
+        transaction_type: "sale",
+        price_twd: 1000000,
+        area_ping: 20,
+      },
+      _exact_address: "Synthetic quota address",
+    });
+    assert.equal(response.status, 200);
+    const listingId = await response.json();
+    assert.equal(
+      (
+        await rpc(listingOwner, "set_listing_publication", {
+          _listing_id: listingId,
+          _publish: true,
+        })
+      ).status,
+      200,
+    );
+  }
+  await page.reload();
+  await page.getByText(/可用額度 15 件｜剩餘 0 件/).waitFor();
+  const edited = page.locator("article").filter({ hasText: "CI lifecycle edited" });
+  assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isDisabled());
+  await page
+    .locator("article")
+    .filter({ hasText: "CI quota 13" })
+    .getByRole("button", { name: "下架", exact: true })
+    .click();
+  await page.getByText(/可用額度 15 件｜剩餘 1 件/).waitFor();
+  assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isEnabled());
+  for (const card of await page.locator("article").filter({ hasText: "CI quota " }).all()) {
+    const unpublish = card.getByRole("button", { name: "下架", exact: true });
+    if (await unpublish.count()) {
+      await unpublish.click();
+      await card.getByRole("button", { name: "上架", exact: true }).waitFor();
+    }
+  }
+  await page.getByText(/已上架 1 件｜可用額度 15 件/).waitFor();
+  console.log("PASS: 390px quota boundary 15 and slot release");
   await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
   await page.reload();
   await page.getByText(/目前沒有有效刊登優惠/).waitFor();
@@ -224,6 +267,56 @@ try {
   console.log(
     "PASS: 390px agent sale/rent create, publish, edit, expiry, unpublish and account isolation",
   );
+  await fetch(api + "/__test/member-reset", { method: "POST" });
+  await fetch(api + "/__test/qualification-fixture", { method: "POST" });
+  const applicant = await login("a");
+  for (const [label, value] of [
+    ["仲介公司名稱", "CI brokerage qualification"],
+    ["分店名稱", "CI branch"],
+    ["仲介業許可字號", "CI-123"],
+    ["證照類別", "營業員"],
+    ["證照字號", "CI-456"],
+    ["聯絡信箱", "qualification@example.test"],
+    ["聯絡電話", "0900000000"],
+  ]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
+  await button("送出資格申請").click();
+  await page.getByText("申請狀態：審核中", { exact: true }).waitFor();
+  assert.equal(await button("送出資格申請").count(), 0);
+  assert.equal(
+    (
+      await rpc(applicant, "review_agent_application", {
+        _application_id: "86000000-0000-4000-8000-000000000001",
+        _new_status: "approved",
+        _note: "",
+      })
+    ).status,
+    403,
+  );
+  await login("admin");
+  await page.getByRole("heading", { name: "管理員｜房仲審核後台" }).waitFor();
+  await page.getByLabel("審核結果").selectOption("needs_revision");
+  await page.getByLabel("原因（拒絕及補件必填）").fill("CI revision required");
+  await button("確認審核").click();
+  await page.getByRole("heading", { name: "CI brokerage qualification｜needs_revision" }).waitFor();
+  await login("a");
+  await page.getByText("申請狀態：待補件", { exact: true }).waitFor();
+  await page.getByLabel("證照字號").fill("CI-789");
+  await button("補件並重新送審").click();
+  await page.getByText("申請狀態：審核中", { exact: true }).waitFor();
+  await login("admin");
+  await page.getByLabel("審核結果").selectOption("approved");
+  await button("確認審核").click();
+  await page.getByText("創始房仲名額：1 / 30（90 天、15 件）").waitFor();
+  await login("a");
+  await page.getByText("申請狀態：已核准", { exact: true }).waitFor();
+  await page.getByText(/創始房仲第 1 名｜免費 90 天｜同時刊登上限 15 件/).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await login("b");
+  assert.equal(await page.getByText("申請狀態：已核准", { exact: true }).count(), 0);
+  await button("送出資格申請").waitFor();
+  console.log("PASS: 390px qualification, revision, approval and account isolation");
 } finally {
   await browser.close();
 }
