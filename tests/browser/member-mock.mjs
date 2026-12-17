@@ -22,6 +22,9 @@ const moderationAudit = [];
 const inquiries = [];
 const state = new Map();
 let listingFixture = false;
+let qualificationFixture = false;
+let application = null;
+const qualificationReviews = [];
 let listingExpired = false;
 const privateListings = [];
 const privateAddresses = new Map();
@@ -75,6 +78,11 @@ function owner(req) {
 }
 export async function memberMock(req, url, send, rows, hidden, res) {
   const path = url.pathname;
+  if (path === "/__test/qualification-fixture" && req.method === "POST") {
+    qualificationFixture = true;
+    send(200, {});
+    return true;
+  }
   if (path === "/__test/listing-fixture" && req.method === "POST") {
     listingFixture = true;
     listingExpired = url.searchParams.get("expired") === "1";
@@ -84,6 +92,9 @@ export async function memberMock(req, url, send, rows, hidden, res) {
   if (path === "/__test/member-reset" && req.method === "POST") {
     state.clear();
     listingFixture = false;
+    qualificationFixture = false;
+    application = null;
+    qualificationReviews.length = 0;
     listingExpired = false;
     privateListings.length = 0;
     privateAddresses.clear();
@@ -197,13 +208,50 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     result([
       { role: "consumer" },
       ...(admins.has(id) ? [{ role: "admin" }] : []),
-      ...(agentIds.includes(id) ? [{ role: "agent" }] : []),
+      ...(agentIds.includes(id) ||
+      (qualificationFixture && application?.user_id === id && application.status === "approved")
+        ? [{ role: "agent" }]
+        : []),
     ]);
     return true;
   }
   if (
     ["agent_applications", "agent_application_reviews", "founding_agent_benefits"].includes(name)
   ) {
+    if (qualificationFixture) {
+      const own = application && (application.user_id === id || admins.has(id));
+      if (name === "agent_applications" && req.method === "POST") {
+        let raw = "";
+        for await (const chunk of req) raw += chunk;
+        const input = JSON.parse(raw);
+        if (id !== ids[0] || input.user_id !== id || application) {
+          send(403, { message: "application denied" });
+          return true;
+        }
+        application = {
+          ...input,
+          id: "86000000-0000-4000-8000-000000000001",
+          status: "pending",
+          created_at: new Date().toISOString(),
+        };
+        send(201, {});
+        return true;
+      }
+      if (name === "agent_applications") result(own ? [application] : []);
+      else if (name === "agent_application_reviews") result(own ? qualificationReviews : []);
+      else if (own && application.status === "approved") {
+        result([
+          {
+            user_id: application.user_id,
+            founding_slot: 1,
+            free_days: 90,
+            max_concurrent_listings: 15,
+            ends_at: new Date(Date.now() + 90 * 86400000).toISOString(),
+          },
+        ]);
+      } else result([]);
+      return true;
+    }
     if (listingFixture && agentIds.includes(id) && name === "agent_applications") {
       result([{ user_id: id, status: "approved" }]);
     } else if (listingFixture && id === agentIds[0] && name === "founding_agent_benefits") {
@@ -223,6 +271,41 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    if (qualificationFixture && name === "resubmit_agent_application") {
+      if (application?.user_id !== id || application.status !== "needs_revision") {
+        send(403, { message: "resubmit denied" });
+        return true;
+      }
+      for (const key of Object.keys(input)) application[key.slice(1)] = input[key];
+      application.status = "pending";
+      send(200, true);
+      return true;
+    }
+    if (qualificationFixture && name === "review_agent_application") {
+      if (
+        !admins.has(id) ||
+        !application ||
+        application.user_id === id ||
+        application.id !== input._application_id ||
+        application.status !== "pending" ||
+        !["approved", "needs_revision"].includes(input._new_status)
+      ) {
+        send(403, { message: "review denied" });
+        return true;
+      }
+      qualificationReviews.push({
+        id: String(qualificationReviews.length + 1),
+        application_id: application.id,
+        reviewer_id: id,
+        from_status: application.status,
+        to_status: input._new_status,
+        note: input._note,
+        created_at: new Date().toISOString(),
+      });
+      application.status = input._new_status;
+      send(200, true);
+      return true;
+    }
     if (listingFixture && ["save_listing_draft", "set_listing_publication"].includes(name)) {
       const existing = privateListings.find((row) => row.id === input._listing_id);
       if (
