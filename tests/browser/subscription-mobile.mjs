@@ -196,6 +196,7 @@ try {
   await page.getByLabel("物件標題").fill("CI lifecycle edited");
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
+  const quotaIds = [];
   for (let n = 0; n < 14; n++) {
     const response = await rpc(listingOwner, "save_listing_draft", {
       _listing_id: null,
@@ -209,6 +210,7 @@ try {
     });
     assert.equal(response.status, 200);
     const listingId = await response.json();
+    quotaIds.push(listingId);
     assert.equal(
       (
         await rpc(listingOwner, "set_listing_publication", {
@@ -219,6 +221,26 @@ try {
       200,
     );
   }
+  const overflow = await rpc(listingOwner, "save_listing_draft", {
+    _listing_id: null,
+    _fields: {
+      title: "CI overflow",
+      transaction_type: "sale",
+      price_twd: 1000000,
+      area_ping: 20,
+    },
+    _exact_address: "Synthetic overflow address",
+  });
+  assert.equal(overflow.status, 200);
+  assert.equal(
+    (
+      await rpc(listingOwner, "set_listing_publication", {
+        _listing_id: await overflow.json(),
+        _publish: true,
+      })
+    ).status,
+    403,
+  );
   await page.reload();
   await page.getByText(/可用額度 15 件｜剩餘 0 件/).waitFor();
   const edited = page.locator("article").filter({ hasText: "CI lifecycle edited" });
@@ -230,13 +252,18 @@ try {
     .click();
   await page.getByText(/可用額度 15 件｜剩餘 1 件/).waitFor();
   assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isEnabled());
-  for (const card of await page.locator("article").filter({ hasText: "CI quota " }).all()) {
-    const unpublish = card.getByRole("button", { name: "下架", exact: true });
-    if (await unpublish.count()) {
-      await unpublish.click();
-      await card.getByRole("button", { name: "上架", exact: true }).waitFor();
-    }
+  for (const listingId of quotaIds.slice(0, 13)) {
+    assert.equal(
+      (
+        await rpc(listingOwner, "set_listing_publication", {
+          _listing_id: listingId,
+          _publish: false,
+        })
+      ).status,
+      200,
+    );
   }
+  await page.reload();
   await page.getByText(/已上架 1 件｜可用額度 15 件/).waitFor();
   console.log("PASS: 390px quota boundary 15 and slot release");
   await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
