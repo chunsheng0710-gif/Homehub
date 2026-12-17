@@ -207,13 +207,15 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     if (listingFixture && agentIds.includes(id) && name === "agent_applications") {
       result([{ user_id: id, status: "approved" }]);
     } else if (listingFixture && id === agentIds[0] && name === "founding_agent_benefits") {
-      result([{
-        user_id: id,
-        founding_slot: 1,
-        max_concurrent_listings: 15,
-        starts_at: new Date(Date.now() - (listingExpired ? 91 : 1) * 86400000).toISOString(),
-        ends_at: new Date(Date.now() + (listingExpired ? -1 : 89) * 86400000).toISOString(),
-      }]);
+      result([
+        {
+          user_id: id,
+          founding_slot: 1,
+          max_concurrent_listings: 15,
+          starts_at: new Date(Date.now() - (listingExpired ? 91 : 1) * 86400000).toISOString(),
+          ends_at: new Date(Date.now() + (listingExpired ? -1 : 89) * 86400000).toISOString(),
+        },
+      ]);
     } else result([]);
     return true;
   }
@@ -223,7 +225,11 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     const input = JSON.parse(raw || "{}");
     if (listingFixture && ["save_listing_draft", "set_listing_publication"].includes(name)) {
       const existing = privateListings.find((row) => row.id === input._listing_id);
-      if (!agentIds.includes(id) || suspended.has(id) || (input._listing_id && existing?.agent_id !== id)) {
+      if (
+        !agentIds.includes(id) ||
+        suspended.has(id) ||
+        (input._listing_id && existing?.agent_id !== id)
+      ) {
         send(403, { message: "agent ownership required" });
         return true;
       }
@@ -242,8 +248,14 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         if (!existing) privateListings.push(row);
         send(200, row.id);
       } else {
-        if (!existing || (input._publish && (listingExpired || id !== agentIds[0] ||
-          privateListings.filter((row) => row.agent_id === id && row.status === "published").length >= 15))) {
+        if (
+          !existing ||
+          (input._publish &&
+            (listingExpired ||
+              id !== agentIds[0] ||
+              privateListings.filter((row) => row.agent_id === id && row.status === "published")
+                .length >= 15))
+        ) {
           send(403, { message: "quota" });
           return true;
         }
@@ -259,7 +271,12 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       return true;
     }
     if (name === "has_role") {
-      send(200, input._user_id === id && ((input._role === "admin" && admins.has(id)) || (listingFixture && input._role === "agent" && agentIds.includes(id))));
+      send(
+        200,
+        input._user_id === id &&
+          ((input._role === "admin" && admins.has(id)) ||
+            (listingFixture && input._role === "agent" && agentIds.includes(id))),
+      );
       return true;
     }
     if (input._expected !== id) {
