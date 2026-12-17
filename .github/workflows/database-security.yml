@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   rls:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -17,41 +17,32 @@ jobs:
           persist-credentials: false
       - name: Test migrations on disposable PostgreSQL
         run: |
-          for delay in 0 10 30; do
-            sleep "$delay"
-            if docker pull postgres:16; then break; fi
-          done
-          docker image inspect postgres:16 >/dev/null
-          docker run --pull=never --rm -d --name homehub-test -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
-          trap 'docker rm -f homehub-test >/dev/null 2>&1 || true' EXIT
-          # The temporary init server listens on Unix sockets only.
-          # TCP readiness proves the final server has started.
-          ready=0
-          for i in $(seq 1 60); do
-            if docker exec homehub-test psql -h 127.0.0.1 -U postgres -Atqc 'SELECT 1' >/dev/null 2>&1; then
-              ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$ready" != 1 ]; then
-            docker logs homehub-test
-            exit 1
+          # Use an isolated local PostgreSQL 16 cluster, not the hosted service.
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
           fi
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/storage-bootstrap.sql
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          cluster="$(mktemp -d)"
+          export PGHOST="$cluster" PGPORT=55432 PGUSER=postgres PGDATABASE=postgres
+          trap 'pg_ctl -D "$cluster/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$cluster"' EXIT
+          initdb -D "$cluster/data" -U postgres -A trust
+          pg_ctl -D "$cluster/data" -l "$cluster/server.log" -o "-k $cluster -p $PGPORT -c listen_addresses=''" -w start
+          psql -Atqc 'SELECT version()'
+          psql -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/storage-bootstrap.sql
           for migration in drizzle/migrations/*.sql; do
-            docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < "$migration"
+            psql -v ON_ERROR_STOP=1 < "$migration"
           done
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/security.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listings-latest.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-drafts.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-photos.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/photo-recovery.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/member-workspace.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/platform-founder.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-billing.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
-          docker exec -i homehub-test psql -U postgres -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/security.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listings-latest.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-photos.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/photo-recovery.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/member-workspace.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/platform-founder.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-billing.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
