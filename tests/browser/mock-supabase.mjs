@@ -97,7 +97,7 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   }
   if (req.method === "OPTIONS") return send(200, {});
-  if (await memberMock(req, url, send, rows, hidden)) return;
+  if (await memberMock(req, url, send, rows, hidden, res)) return;
   if (url.pathname === "/__test/reset" && req.method === "POST") {
     hidden = new Set();
     unavailable = false;
