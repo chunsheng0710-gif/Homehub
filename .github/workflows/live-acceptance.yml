@@ -1,0 +1,31 @@
+name: ARELVONI live acceptance
+on:
+  push:
+    branches: ['ci/arelvoni-live-acceptance']
+permissions:
+  contents: read
+jobs:
+  public-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify live public HTTP response
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          for path in ("/", "/login", "/buy", "/rent"):
+              req = urllib.request.Request("https://arelvoni.onrender.com" + path, headers={"User-Agent": "ARELVONI acceptance CI"})
+              with urllib.request.urlopen(req, timeout=90) as response:
+                  assert response.status == 200, (path, response.status)
+                  for name, expected in {
+                      "X-Content-Type-Options": "nosniff",
+                      "X-Frame-Options": "DENY",
+                      "Referrer-Policy": "no-referrer",
+                      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                  }.items():
+                      actual = response.headers.get(name)
+                      assert actual == expected, (path, name, actual)
+                  cache = response.headers.get("Cache-Control", "").lower()
+                  assert "no-store" in cache, (path, cache)
+                  print("PASS live HTTP", path, response.status, "security headers and no-store", flush=True)
+          PY
