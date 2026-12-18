@@ -11,7 +11,12 @@ export function secureResponse(response: Response): Response {
   );
   headers.set("Strict-Transport-Security", "max-age=31536000");
   const type = headers.get("content-type") ?? "";
-  if (type.includes("text/html") || response.status >= 400 || headers.has("set-cookie")) {
+  if (
+    type.includes("text/html") ||
+    response.status >= 400 ||
+    (response.status >= 300 && response.status < 400 && response.status !== 304) ||
+    headers.has("set-cookie")
+  ) {
     headers.set("Cache-Control", "private, no-store");
   }
   return new Response(response.body, {
