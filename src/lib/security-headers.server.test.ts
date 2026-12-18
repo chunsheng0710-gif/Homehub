@@ -40,5 +40,16 @@ describe("security response headers", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("https://arelvoni.onrender.com/");
     expect(response.body).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("prevents caching authentication redirects without HTML or cookies", () => {
+    for (const status of [301, 302, 303, 307, 308]) {
+      const response = secureResponse(
+        new Response(null, { status, headers: { location: "/login" } }),
+      );
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(response.headers.get("location")).toBe("/login");
+    }
   });
 });
