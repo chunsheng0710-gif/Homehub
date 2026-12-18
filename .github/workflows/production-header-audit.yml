@@ -40,3 +40,29 @@ jobs:
       - name: Inspect HTTP redirect
         run: |
           curl --silent --show-error --max-time 60 -o /dev/null -w '%{http_code} %{redirect_url}\n' http://arelvoni.onrender.com/
+      - name: Inspect anonymous sensitive pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for route in /login /auth /account /reset-password /agent; do
+            curl --silent --show-error --max-time 90 -D /tmp/sensitive-headers -o /dev/null "https://arelvoni.onrender.com${route}"
+            ROUTE="$route" python3 - <<'PY'
+          import os
+          from pathlib import Path
+          headers = {}
+          status = ''
+          for line in Path('/tmp/sensitive-headers').read_text().splitlines():
+              if line.startswith('HTTP/'):
+                  status = line.split()[1]
+                  headers = {}
+              elif ':' in line:
+                  k, v = line.split(':', 1)
+                  headers[k.lower()] = v.strip()
+          cache = headers.get('cache-control', '')
+          print(os.environ['ROUTE'], status, 'cache-control:', cache)
+          if status not in ('200', '301', '302', '303', '307', '308', '401', '403'):
+              raise SystemExit('Unexpected response status')
+          if 'no-store' not in [v.strip().lower() for v in cache.split(',')]:
+              raise SystemExit('Missing no-store')
+          PY
+          done
