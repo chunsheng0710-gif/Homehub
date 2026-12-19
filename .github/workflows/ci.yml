@@ -76,7 +76,9 @@ jobs:
           test -x /tmp/homehub-browser/node_modules/.bin/playwright
           node tests/browser/mock-supabase.mjs >/tmp/homehub-csp-mock.log 2>&1 &
           mock_pid=$!
-          PORT=5174 HOST=127.0.0.1 bash scripts/render-photo-start.sh >/tmp/homehub-production.log 2>&1 &
+          # Synthetic runtime-only key; this server can only reach the loopback mock.
+          test "$SUPABASE_URL" = "http://127.0.0.1:54321"
+          SUPABASE_SERVICE_ROLE_KEY=sb_secret_ci_fixture_not_a_real_key PORT=5174 HOST=127.0.0.1 bash scripts/render-photo-start.sh >/tmp/homehub-production.log 2>&1 &
           prod_pid=$!
           trap 'kill "$mock_pid" "$prod_pid" 2>/dev/null || true; tail -80 /tmp/homehub-production.log; tail -40 /tmp/homehub-csp-mock.log' EXIT
           for i in $(seq 1 90); do

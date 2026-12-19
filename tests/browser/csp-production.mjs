@@ -18,7 +18,22 @@ try {
     window.cspScriptViolations = [];
     document.addEventListener("securitypolicyviolation", (event) => {
       if (event.effectiveDirective.startsWith("script-src")) {
-        window.cspScriptViolations.push(event.effectiveDirective);
+        const resource = (value) => {
+          if (!value || ["inline", "eval", "wasm-eval"].includes(value)) return value;
+          try {
+            const url = new URL(value);
+            return url.origin === location.origin ? url.pathname : url.origin;
+          } catch {
+            return "other";
+          }
+        };
+        window.cspScriptViolations.push({
+          directive: event.effectiveDirective,
+          blocked: resource(event.blockedURI),
+          source: resource(event.sourceFile),
+          line: event.lineNumber,
+          column: event.columnNumber,
+        });
       }
     });
   });
@@ -31,6 +46,8 @@ try {
     assert.match(policy, /script-src[^;]+strict-dynamic/);
     assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline|script-src[^;]*unsafe-eval/);
     assert.equal(response.headers()["cache-control"], "private, no-store");
+    const initialViolations = await page.evaluate(() => window.cspScriptViolations);
+    assert.deepEqual(initialViolations, [], "script violations during initial load of " + path);
     // Hydration may remove the streamed bootstrap scripts from the live DOM.
     // Inspect the exact network response in an inert document, never execute its scripts.
     const scripts = await page.evaluate(
@@ -55,15 +72,21 @@ try {
       scripts.every((script) => script.nonce === nonce),
       "SSR script nonce mismatch in network response",
     );
+    assert.equal(
+      await page.locator('meta[property="csp-nonce"]').getAttribute("content"),
+      nonce,
+      "client nonce metadata mismatch",
+    );
     console.log("PASS: network SSR script nonce matches CSP for " + path);
     return nonce;
   }
   const first = await checkDocument("/");
   await page.getByRole("link", { name: "登入或註冊" }).click();
   await page.waitForURL("**/login");
+  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), [], "login navigation");
   await page.getByRole("button", { name: "免費註冊", exact: true }).click();
   await page.getByRole("heading", { name: "建立會員帳號" }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), []);
+  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), [], "registration");
   const second = await checkDocument("/login");
   assert.notEqual(first, second);
   await page.getByRole("button", { name: "忘記密碼？" }).click();
