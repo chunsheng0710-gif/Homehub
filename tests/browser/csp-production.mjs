@@ -31,18 +31,31 @@ try {
     assert.match(policy, /script-src[^;]+strict-dynamic/);
     assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline|script-src[^;]*unsafe-eval/);
     assert.equal(response.headers()["cache-control"], "private, no-store");
-    const nonces = await page
-      .locator("script")
-      .evaluateAll((scripts) =>
-        scripts
-          .filter((script) => !script.src && (!script.type || script.type === "module"))
-          .map((script) => script.nonce),
-      );
-    assert.ok(nonces.length > 0, "missing SSR scripts");
-    assert.ok(
-      nonces.every((value) => value === nonce),
-      "SSR script nonce mismatch",
+    // Hydration may remove the streamed bootstrap scripts from the live DOM.
+    // Inspect the exact network response in an inert document, never execute its scripts.
+    const scripts = await page.evaluate(
+      (html) => {
+        const document = new DOMParser().parseFromString(html, "text/html");
+        return Array.from(document.querySelectorAll("script"))
+          .filter((script) =>
+            ["", "module", "text/javascript", "application/javascript", "importmap"].includes(
+              script.type.trim().toLowerCase(),
+            ),
+          )
+          .map((script) => ({
+            external: script.hasAttribute("src"),
+            nonce: script.nonce || script.getAttribute("nonce"),
+          }));
+      },
+      await response.text(),
     );
+    const inline = scripts.filter((script) => !script.external);
+    assert.ok(inline.length > 0, "missing inline SSR scripts in network response");
+    assert.ok(
+      scripts.every((script) => script.nonce === nonce),
+      "SSR script nonce mismatch in network response",
+    );
+    console.log("PASS: network SSR script nonce matches CSP for " + path);
     return nonce;
   }
   const first = await checkDocument("/");
