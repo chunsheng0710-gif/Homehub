@@ -1,3 +1,4 @@
+# Read-only acceptance for deployment dep-dcjc4lrl550s73cc310g (0fc7e708).
 import re
 import time
 import urllib.request
