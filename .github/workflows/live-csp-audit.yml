@@ -15,3 +15,5 @@ jobs:
           persist-credentials: false
       - name: Check live HTTPS response headers and unique SSR nonces
         run: python3 tests/live-csp-audit.py
+      - name: Check brand and legacy domains (read-only)
+        run: python3 tests/live-beta-domains.py
