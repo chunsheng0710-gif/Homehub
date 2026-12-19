@@ -1,3 +1,4 @@
+# Recheck legacy deployment dep-dcjfqpdbedkc73ffifdg and public domains.
 """Read-only public domain checks; synthetic parameters only, no accounts or writes."""
 import urllib.request
 import urllib.error
