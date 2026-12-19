@@ -7,7 +7,7 @@ export function secureResponse(response: Response): Response {
   // Baseline enforced CSP; retain SSR hydration compatibility pending nonce rollout.
   headers.set(
     "Content-Security-Policy",
-    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+    "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'",
   );
   headers.set("Strict-Transport-Security", "max-age=31536000");
   const type = headers.get("content-type") ?? "";
