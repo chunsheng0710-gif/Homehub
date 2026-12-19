@@ -30,7 +30,8 @@ try {
   const input = page.locator("#photo");
   const prepare = () =>
     page.evaluate(async () => {
-      const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/src/lib/listing-photo.ts");
+      const { preparePhoto, isCleanJpeg, sourceDimensions } =
+        await import("/src/lib/listing-photo.ts");
       try {
         const file = document.querySelector("#photo").files[0];
         const blob = await preparePhoto(file);
