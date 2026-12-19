@@ -1,7 +1,20 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
 
+import { setResponseHeader } from "@tanstack/react-start/server";
+import { createCspNonce, noncePolicy } from "./lib/security-headers.server";
+
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+
+const cspMiddleware = createMiddleware().server(({ next }) => {
+  if (!import.meta.env.PROD) return next();
+  const cspNonce = createCspNonce();
+  setResponseHeader(
+    "Content-Security-Policy",
+    noncePolicy(cspNonce, import.meta.env["VITE_SUPABASE_URL"]),
+  );
+  return next({ context: { cspNonce } });
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -33,5 +46,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [cspMiddleware, errorMiddleware, csrfMiddleware],
 }));

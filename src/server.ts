@@ -64,7 +64,7 @@ export default {
       }
       const handler = await getServerEntry();
       const response = await withPhotoRuntime(env, () => handler.fetch(request, env, ctx));
-      return secureResponse(await normalizeCatastrophicSsrResponse(response));
+      return secureResponse(await normalizeCatastrophicSsrResponse(response), import.meta.env.PROD);
     } catch (error) {
       console.error(error);
       return secureResponse(
@@ -72,6 +72,7 @@ export default {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },
         }),
+        import.meta.env.PROD,
       );
     }
   },

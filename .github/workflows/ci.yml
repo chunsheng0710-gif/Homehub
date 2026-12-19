@@ -56,9 +56,19 @@ jobs:
           mkdir -p /tmp/homehub-browser
           npm install --prefix /tmp/homehub-browser --no-audit --no-fund playwright@1.51.1
           /tmp/homehub-browser/node_modules/.bin/playwright install --with-deps chromium
-          cp tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs /tmp/homehub-browser/
+          cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs /tmp/homehub-browser/
           node tests/browser/mock-supabase.mjs >/tmp/homehub-mock.log 2>&1 &
           mock_pid=$!
+          PORT=5174 HOST=127.0.0.1 bash scripts/render-photo-start.sh >/tmp/homehub-production.log 2>&1 &
+          prod_pid=$!
+          trap 'kill "$mock_pid" "$prod_pid" 2>/dev/null || true; tail -80 /tmp/homehub-production.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5174/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node /tmp/homehub-browser/csp-production.mjs
+          kill "$prod_pid"
+          wait "$prod_pid" || true
           bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
           vite_pid=$!
           trap 'kill "$mock_pid" "$vite_pid" 2>/dev/null || true; tail -80 /tmp/homehub-vite.log; tail -40 /tmp/homehub-mock.log' EXIT

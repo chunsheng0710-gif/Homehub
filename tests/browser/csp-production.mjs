@@ -1,0 +1,63 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const base = "http://127.0.0.1:5174";
+const browser = await chromium.launch({ headless: true });
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await context.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return [base, "http://127.0.0.1:54321"].includes(origin) ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.cspScriptViolations = [];
+    document.addEventListener("securitypolicyviolation", (event) => {
+      if (event.effectiveDirective.startsWith("script-src")) {
+        window.cspScriptViolations.push(event.effectiveDirective);
+      }
+    });
+  });
+  async function checkDocument(path) {
+    const response = await page.goto(base + path);
+    assert.equal(response.status(), 200);
+    const policy = response.headers()["content-security-policy"];
+    const nonce = /'nonce-([A-Za-z0-9+/]{32})'/.exec(policy)?.[1];
+    assert.ok(nonce, "missing nonce policy");
+    assert.match(policy, /script-src[^;]+strict-dynamic/);
+    assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline|script-src[^;]*unsafe-eval/);
+    assert.equal(response.headers()["cache-control"], "private, no-store");
+    const nonces = await page.locator("script").evaluateAll((scripts) =>
+      scripts.filter((script) => !script.src && (!script.type || script.type === "module")).map((script) => script.nonce),
+    );
+    assert.ok(nonces.length > 0, "missing SSR scripts");
+    assert.ok(nonces.every((value) => value === nonce), "SSR script nonce mismatch");
+    return nonce;
+  }
+  const first = await checkDocument("/");
+  await page.getByRole("link", { name: "登入或註冊" }).click();
+  await page.waitForURL("**/login");
+  await page.getByRole("button", { name: "免費註冊", exact: true }).click();
+  await page.getByRole("heading", { name: "建立會員帳號" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), []);
+  const second = await checkDocument("/login");
+  assert.notEqual(first, second);
+  await page.getByRole("button", { name: "忘記密碼？" }).click();
+  await page.getByRole("heading", { name: "重設密碼" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), []);
+  await checkDocument("/buy");
+  await page.getByText("CI 合成出售物件 01", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "篩選", exact: true }).click();
+  await page.getByRole("dialog").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), []);
+  await page.evaluate(() => {
+    const script = document.createElement("script");
+    script.textContent = "window.cspInjected = true";
+    document.body.append(script);
+  });
+  await page.waitForFunction(() => window.cspScriptViolations.length > 0);
+  assert.equal(await page.evaluate(() => window.cspInjected), undefined);
+  console.log("PASS: production SSR nonce, fresh nonce, mobile hydration, search and blocked untrusted inline script");
+} finally {
+  await browser.close();
+}

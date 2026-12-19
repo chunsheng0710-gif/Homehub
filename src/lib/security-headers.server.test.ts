@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { secureResponse } from "./security-headers.server";
+import { createCspNonce, noncePolicy, secureResponse } from "./security-headers.server";
 
 describe("security response headers", () => {
   it("prevents framing, sniffing and referrer leakage", async () => {
@@ -21,6 +21,36 @@ describe("security response headers", () => {
     expect(policy).toContain("object-src 'none'");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("form-action 'self'");
+  });
+
+  it("creates unique nonces and restricts script execution", () => {
+    const nonce = createCspNonce();
+    expect(nonce).toMatch(/^[A-Za-z0-9+/]{32}$/);
+    expect(createCspNonce()).not.toBe(nonce);
+    const policy = noncePolicy(nonce, "https://example.supabase.co");
+    expect(policy).toContain("script-src 'self' 'nonce-" + nonce + "' 'strict-dynamic'");
+    expect(policy).not.toContain("unsafe-eval");
+    expect(policy).toContain(
+      "connect-src 'self' https://example.supabase.co wss://example.supabase.co",
+    );
+    expect(noncePolicy("invalid; *", "javascript:alert(1)")).toContain("script-src 'none'");
+  });
+
+  it("preserves the nonce policy and fails closed without it on production HTML", () => {
+    const policy = noncePolicy(createCspNonce());
+    const response = secureResponse(
+      new Response("page", {
+        headers: { "content-type": "text/html", "Content-Security-Policy": policy },
+      }),
+      true,
+    );
+    expect(response.headers.get("content-security-policy")).toContain(policy);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    const missing = secureResponse(
+      new Response("page", { headers: { "content-type": "text/html" } }),
+      true,
+    );
+    expect(missing.headers.get("content-security-policy")).toContain("script-src 'none'");
   });
 
   it("preserves successful photo cache and content type", () => {
