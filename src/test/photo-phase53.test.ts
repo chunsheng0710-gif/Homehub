@@ -35,8 +35,8 @@ describe("Phase 5.3 real decoder boundary", () => {
 
   it("fails closed on HEIC names, MIME and disguised ISO BMFF signatures", async () => {
     const signature = new Uint8Array([
-      0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99, 0, 0, 0, 0, 104, 101, 105, 99, 109,
-      105, 102, 49,
+      0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99, 0, 0, 0, 0, 104, 101, 105, 99, 109, 105,
+      102, 49,
     ]);
     expect(detectImage(signature)).toBeNull();
     await expect(
