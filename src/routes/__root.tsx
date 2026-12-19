@@ -109,9 +109,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const nonce = useRouter().options.ssr?.nonce;
   return (
     <html lang="zh-Hant-TW">
       <head>
+        {/* Zod 4.4+ reads this global configuration before its first eval probe.
+            Run before application modules; the script is fixed, never user-provided. */}
+        {nonce && (
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{
+              __html:
+                "globalThis.__zod_globalConfig = Object.assign(globalThis.__zod_globalConfig ?? {}, { jitless: true });",
+            }}
+          />
+        )}
         <HeadContent />
       </head>
       <body>

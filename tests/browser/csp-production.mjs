@@ -77,6 +77,11 @@ try {
       nonce,
       "client nonce metadata mismatch",
     );
+    assert.equal(
+      await page.evaluate(() => globalThis.__zod_globalConfig?.jitless),
+      true,
+      "Zod must disable dynamic compilation before application initialization",
+    );
     console.log("PASS: network SSR script nonce matches CSP for " + path);
     return nonce;
   }
