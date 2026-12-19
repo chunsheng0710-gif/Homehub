@@ -1,72 +1,180 @@
 import assert from "node:assert/strict";
-import { resolve } from "node:path";
-import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { chromium, webkit } from "playwright";
 
-const base = "http://127.0.0.1:5173";
-const browser = await chromium.launch({ headless: true });
-try {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    serviceWorkers: "block",
-  });
-  // All application API requests are denied: this test prepares images locally only.
-  await context.route("**/*", (route) =>
-    new URL(route.request().url()).origin === base && route.request().method() === "GET"
-      ? route.continue()
-      : route.abort(),
-  );
-  const page = await context.newPage();
-  // Intercept only a synthetic test document. Import the real Vite module below.
-  await page.route(base + "/__photo_test__", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><input type="file" id="photo">',
-    }),
-  );
-  await page.goto(base + "/__photo_test__");
-  assert.equal(await page.evaluate(() => window.innerWidth), 390);
-  const input = page.locator("#photo");
-  const prepare = () =>
-    page.evaluate(async () => {
-      const { preparePhoto, isCleanJpeg, sourceDimensions } = await import(
-        "/src/lib/listing-photo.ts"
+const origin = "http://127.0.0.1:5173";
+const moduleSource = readFileSync("/tmp/homehub-photo-browser/photo-module.js");
+const cases = [
+  ["gps.jpg", "image/jpeg", [2560, 1440]],
+  ["gps.webp", "image/webp", [2560, 1440]],
+  ["mobile-large.jpg", "image/jpeg", [2560, 1920]],
+  ["mobile-oriented.jpg", "image/jpeg", [1920, 2560]],
+  ["mobile-alpha.png", "image/png", [1280, 960]],
+];
+
+for (const [name, engine] of [
+  ["WebKit", webkit],
+  ["Chromium", chromium],
+]) {
+  const browser = await engine.launch({ headless: true });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      deviceScaleFactor: 3,
+      serviceWorkers: "block",
+    });
+    await context.route("**/*", (route) => {
+      const url = route.request().url();
+      if (url === origin + "/")
+        return route.fulfill({
+          contentType: "text/html",
+          body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Local photo acceptance</title>',
+        });
+      if (url === origin + "/photo-module.js")
+        return route.fulfill({ contentType: "text/javascript", body: moduleSource });
+      return route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(origin + "/");
+    assert.equal(await page.evaluate(() => innerWidth), 390);
+    for (const [filename, mime, expected] of cases) {
+      console.log("CHECK " + name + " " + filename);
+      const bytes = readFileSync("tests/generated-photos/" + filename).toString("base64");
+      const result = await page.evaluate(
+        async ({ bytes, filename, mime }) => {
+          const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
+          const input = Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0));
+          let blob;
+          try {
+            blob = await preparePhoto(new File([input], filename, { type: mime }));
+          } catch (error) {
+            const image = await createImageBitmap(new File([input], filename, { type: mime }));
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 2560 / Math.max(image.width, image.height));
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            const raw = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+            const b = new Uint8Array(await raw.arrayBuffer());
+            const markers = [];
+            let pos = 2;
+            while (pos + 4 <= b.length && b[pos] === 255 && markers.length < 40) {
+              const marker = b[pos + 1];
+              const length = (b[pos + 2] << 8) | b[pos + 3];
+              markers.push([marker, length]);
+              if (marker === 218 || length < 2) break;
+              pos += length + 2;
+            }
+            throw new Error(String(error) + " synthetic canvas markers " + JSON.stringify(markers));
+          }
+          const encoded = new Uint8Array(await blob.arrayBuffer());
+          const bitmap = await createImageBitmap(blob);
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(bitmap, 0, 0);
+            return {
+              clean: isCleanJpeg(encoded),
+              dimensions: sourceDimensions(encoded),
+              decoded: [bitmap.width, bitmap.height],
+              corner: Array.from(ctx.getImageData(0, 0, 1, 1).data),
+              size: encoded.length,
+              mime: blob.type,
+            };
+          } finally {
+            bitmap.close();
+          }
+        },
+        { bytes, filename, mime },
       );
+      assert.equal(result.clean, true, filename);
+      assert.deepEqual(result.dimensions, expected, filename);
+      assert.deepEqual(result.decoded, expected, filename);
+      assert.equal(result.mime, "image/jpeg");
+      assert(result.size > 0 && result.size <= 3 * 1024 * 1024);
+      if (filename === "mobile-alpha.png") assert(result.corner.every((v) => v >= 245));
+      console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
+    }
+    const boundary = await page.evaluate(async () => {
+      const { preparePhoto, safeSourceDimensions, ORIGINAL_PHOTO_BYTES } =
+        await import("/photo-module.js");
+      const native = window.createImageBitmap;
+      let decoded = false;
+      window.createImageBitmap = (...args) => {
+        decoded = true;
+        return native(...args);
+      };
       try {
-        const file = document.querySelector("#photo").files[0];
-        const blob = await preparePhoto(file);
-        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const rejected = [];
+        for (const file of [
+          new File([], "empty.jpg", { type: "image/jpeg" }),
+          new File([new Uint8Array([255, 216, 255])], "truncated.jpg", { type: "image/jpeg" }),
+          new File([new Uint8Array(ORIGINAL_PHOTO_BYTES + 1)], "oversize.jpg", {
+            type: "image/jpeg",
+          }),
+        ]) {
+          try {
+            await preparePhoto(file);
+            rejected.push(false);
+          } catch {
+            rejected.push(true);
+          }
+        }
         return {
-          type: blob.type,
-          size: blob.size,
-          clean: isCleanJpeg(bytes),
-          dimensions: sourceDimensions(bytes),
+          rejected,
+          decoded,
+          limit: safeSourceDimensions([8000, 5000]),
+          over: safeSourceDimensions([8001, 5000]),
+          zero: safeSourceDimensions([0, 5000]),
         };
-      } catch (error) {
-        return { error: String(error) };
+      } finally {
+        window.createImageBitmap = native;
       }
     });
-  for (const name of ["gps.jpg", "gps.webp"]) {
-    await input.setInputFiles(resolve("tests/generated-photos", name));
-    const result = await prepare();
-    assert.equal(result.error, undefined);
-    assert.equal(result.type, "image/jpeg");
-    assert.equal(result.clean, true);
-    assert.ok(result.size > 0 && result.size <= 3 * 1024 * 1024);
-    assert.deepEqual(result.dimensions, [2560, 1440]);
-    console.log("PASS: 390px browser real " + name + " to clean JPEG; metadata removed");
+    assert.deepEqual(boundary, {
+      rejected: [true, true, true],
+      decoded: false,
+      limit: true,
+      over: false,
+      zero: false,
+    });
+    console.log("PASS " + name + " empty, truncated, oversized and pixel boundary guards");
+    for (const [filename, mime] of [
+      ["mobile-huge-header.png", "image/png"],
+      ["gps.jpg", "image/heic"],
+      ["gps.jpg", "image/png"],
+    ]) {
+      const bytes = readFileSync("tests/generated-photos/" + filename).toString("base64");
+      const rejected = await page.evaluate(
+        async ({ bytes, filename, mime }) => {
+          const { preparePhoto } = await import("/photo-module.js");
+          const input = Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0));
+          const native = window.createImageBitmap;
+          let invoked = false;
+          window.createImageBitmap = (...args) => {
+            invoked = true;
+            return native(...args);
+          };
+          try {
+            await preparePhoto(new File([input], filename, { type: mime }));
+            return false;
+          } catch {
+            return !invoked;
+          } finally {
+            window.createImageBitmap = native;
+          }
+        },
+        { bytes, filename, mime },
+      );
+      assert.equal(rejected, true, filename + " " + mime);
+      console.log("PASS " + name + " rejects unsafe/unsupported input before decoding " + mime);
+    }
+  } finally {
+    await browser.close();
   }
-  await input.setInputFiles(resolve("tests/generated-photos/gps.heic"));
-  assert.match((await prepare()).error, /HEIC/);
-  console.log("PASS: HEIC browser upload remains blocked pending release acceptance");
-  await input.setInputFiles({
-    name: "fake.jpg",
-    mimeType: "image/jpeg",
-    buffer: Buffer.from("not a JPEG image"),
-  });
-  assert.match((await prepare()).error, /圖片格式不符/);
-  console.log("PASS: disguised JPEG blocked before decoding; no production writes");
-} finally {
-  await browser.close();
 }
