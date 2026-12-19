@@ -39,6 +39,11 @@ jobs:
           python3 -m venv /tmp/homehub-photo-venv
           /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0
           /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
+      - name: Isolated HEIC decoder acceptance (no production access)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: pillow-heif==1.9.0
+          /tmp/homehub-photo-venv/bin/python tests/test-heic-decode.py
       - name: Vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
