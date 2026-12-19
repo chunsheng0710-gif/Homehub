@@ -69,6 +69,10 @@ try {
   await hero.evaluate((img) => img.decode());
   assert.ok(await hero.evaluate((img) => img.naturalWidth > 0));
   await visible(page.getByText("城市意象示意圖・非實際刊登物件", { exact: true }));
+  await visible(page.getByText("公開測試準備中", { exact: false }));
+  await visible(page.getByText("照片上傳尚未開放", { exact: false }));
+  assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
+  console.log("PASS: truthful Beta preparation and locked photo notice at 390px");
   console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);

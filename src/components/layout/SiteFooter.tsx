@@ -9,7 +9,7 @@ export function SiteFooter() {
           ARELVONI 寓序里，從台中出發的找房平台。協助買方、租客、屋主與經紀人更輕鬆地找到彼此。
         </p>
         <p className="text-xs text-muted-foreground">
-          © 2026 ARELVONI 寓序里・示範版本。所有物件皆為虛構範例資料，非真實房屋資訊。
+          © 2026 ARELVONI 寓序里・公開測試準備中。公開物件以平台上架狀態為準，示意圖非實際房屋資訊。
         </p>
       </div>
     </footer>
