@@ -107,7 +107,26 @@ try {
     script.textContent = "window.cspInjected = true";
     document.body.append(script);
   });
-  await page.waitForFunction(() => window.cspScriptViolations.length > 0);
+  // Playwright 1.51 waitForFunction itself evaluates strings in the page.
+  // Poll from Node instead, without weakening the page's enforced CSP.
+  let violations = [];
+  for (let attempt = 0; attempt < 100; attempt++) {
+    violations = await page.evaluate(() => window.cspScriptViolations);
+    if (violations.length > 0) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.ok(
+    violations.some(
+      (violation) => violation.directive === "script-src-elem" && violation.blocked === "inline",
+    ),
+    "Expected a CSP violation for the deliberately injected inline script",
+  );
+  assert.ok(
+    violations.every(
+      (violation) => violation.directive === "script-src-elem" && violation.blocked === "inline",
+    ),
+    "Unexpected script violation during the negative control",
+  );
   assert.equal(await page.evaluate(() => window.cspInjected), undefined);
   console.log(
     "PASS: production SSR nonce, fresh nonce, mobile hydration, search and blocked untrusted inline script",
