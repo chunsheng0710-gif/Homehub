@@ -162,6 +162,20 @@
       "when": 1797360000000,
       "tag": "0022_listing_inquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797361000000,
+      "tag": "0023_founder_mfa_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797362000000,
+      "tag": "0024_photo_rpc_lock",
+      "breakpoints": true
     }
   ]
 }
