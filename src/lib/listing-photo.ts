@@ -148,6 +148,10 @@ export function safeSourceDimensions(dimensions: [number, number] | null): boole
 }
 
 export async function preparePhoto(file: File): Promise<Blob> {
+  // HEIC/HEIF is not yet accepted: native iPhone decoding and metadata removal
+  // need independent device verification before expanding the format allowlist.
+  if (/^image\/(heic|heif)(-sequence)?$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name))
+    throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
   if (file.size > ORIGINAL_PHOTO_BYTES || !PHOTO_TYPES.includes(file.type))
     throw new Error("照片格式不支援或超過150MB");
   const header = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());

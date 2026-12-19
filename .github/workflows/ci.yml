@@ -41,6 +41,8 @@ jobs:
           /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
       - name: Vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          HOMEHUB_TEST_PHOTO_PYTHON: /tmp/homehub-photo-venv/bin/python
         run: bun run test
       - name: Public key guard regression
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

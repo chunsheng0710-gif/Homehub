@@ -56,6 +56,21 @@ describe("public photo delivery", () => {
     expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
   });
 
+  it("rejects a full-size image stored at the thumbnail path", async () => {
+    const deps = dependencies();
+    deps.download.mockResolvedValue(new Blob([readFileSync("tests/generated-photos/2560.webp")]));
+    const response = await servePublicPhoto(new Request(base + "/" + id + "/thumb"), deps);
+    expect(response.status).toBe(404);
+    expect((await response.arrayBuffer()).byteLength).toBe(0);
+  });
+
+  it("rejects real GPS metadata in a public photo", async () => {
+    const deps = dependencies();
+    deps.download.mockResolvedValue(new Blob([readFileSync("tests/generated-photos/gps.webp")]));
+    const response = await servePublicPhoto(new Request(base + "/" + id + "/main"), deps);
+    expect(response.status).toBe(404);
+  });
+
   it("rejects foreign paths and a row removed during download", async () => {
     const deps = dependencies();
     deps.rows.mockResolvedValueOnce([{ ...row, object_path: "foreign.jpg" }]);

@@ -1,5 +1,5 @@
 import { cleanWebp } from "@/lib/photo-decoder.server";
-import { isCleanJpeg, MAX_PHOTO_BYTES } from "@/lib/listing-photo";
+import { isCleanJpeg, MAX_PHOTO_BYTES, sourceDimensions } from "@/lib/listing-photo";
 
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const pathPattern = new RegExp(
@@ -62,6 +62,10 @@ export async function servePublicPhoto(request: Request, deps: PublicPhotoDepend
     if (blob.size === 0 || blob.size > MAX_PHOTO_BYTES) return unavailable();
     const bytes = new Uint8Array(await blob.arrayBuffer());
     if (!(row.mime_type === "image/webp" ? cleanWebp(bytes) : isCleanJpeg(bytes)))
+      return unavailable();
+    const dimensions = sourceDimensions(bytes);
+    const edge = variant === "thumb" ? 640 : 2560;
+    if (!dimensions || Math.min(...dimensions) < 1 || Math.max(...dimensions) > edge)
       return unavailable();
     // Recheck both the listing and ready row after Storage read, before emitting bytes.
     if (!(await deps.visible(listing))) return unavailable();
