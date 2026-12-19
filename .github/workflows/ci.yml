@@ -78,6 +78,16 @@ jobs:
           node /tmp/homehub-browser/founder-mobile.mjs
           node /tmp/homehub-browser/subscription-mobile.mjs
           node /tmp/homehub-browser/photo-selection-mobile.mjs
+      - name: Original WebKit and Chromium photo regression (390px, offline)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          test -x /tmp/homehub-browser/node_modules/.bin/playwright
+          /tmp/homehub-browser/node_modules/.bin/playwright install --with-deps chromium webkit
+          /tmp/homehub-photo-venv/bin/python tests/generate-mobile-photo-fixtures.py tests/generated-photos
+          mkdir -p /tmp/homehub-photo-browser
+          bun build src/lib/listing-photo.ts --target browser --format esm --outfile /tmp/homehub-photo-browser/photo-module.js
+          cp tests/browser/photo-mobile.mjs /tmp/homehub-browser/
+          node /tmp/homehub-browser/photo-mobile.mjs
       - name: Production SSR CSP Chromium 390px
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
