@@ -13,6 +13,16 @@ describe("security response headers", () => {
     expect(await response.text()).toBe("page");
   });
 
+  it("blocks inline event handlers while preserving baseline CSP", () => {
+    const response = secureResponse(new Response("page"));
+    const policy = response.headers.get("content-security-policy");
+    expect(policy).toContain("script-src-attr 'none'");
+    expect(policy).toContain("base-uri 'self'");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("frame-ancestors 'none'");
+    expect(policy).toContain("form-action 'self'");
+  });
+
   it("preserves successful photo cache and content type", () => {
     const response = secureResponse(
       new Response("photo", {
