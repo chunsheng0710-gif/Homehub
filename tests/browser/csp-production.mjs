@@ -136,14 +136,16 @@ try {
   }
   assert.ok(
     violations.some(
-      (violation) => ["script-src", "script-src-elem"].includes(violation.directive) &&
+      (violation) =>
+        ["script-src", "script-src-elem"].includes(violation.directive) &&
         violation.blocked === "inline",
     ),
     "Expected a CSP violation for the deliberately injected inline script",
   );
   assert.ok(
     violations.every(
-      (violation) => ["script-src", "script-src-elem"].includes(violation.directive) &&
+      (violation) =>
+        ["script-src", "script-src-elem"].includes(violation.directive) &&
         violation.blocked === "inline",
     ),
     "Unexpected script violation during the negative control",
