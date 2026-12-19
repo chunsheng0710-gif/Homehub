@@ -1,0 +1,17 @@
+name: ARELVONI live read-only CSP acceptance
+on:
+  push:
+    branches:
+      - audit/arelvoni-live-csp
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check live HTTPS response headers and unique SSR nonces
+        run: python3 tests/live-csp-audit.py
