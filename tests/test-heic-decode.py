@@ -21,6 +21,9 @@ assert pillow_heif.get_file_mimetype(data) in ("image/heic", "image/heif")
 with Image.open(io.BytesIO(data)) as original:
     assert original.size == (4032, 3024)
     assert original.getexif().get_ifd(34853)
+fixture = Path(__file__).resolve().parent / "generated-photos" / "gps.heic"
+fixture.parent.mkdir(parents=True, exist_ok=True)
+fixture.write_bytes(data)
 print("PASS: real tiled HEIC with synthetic GPS metadata", flush=True)
 script = Path(__file__).resolve().parents[1] / "scripts/photo-heic-decode.py"
 
