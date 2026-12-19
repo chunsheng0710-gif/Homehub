@@ -46,3 +46,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
+          # Candidate hardening is applied only to this disposable database, after the original suite.
+          psql -v ON_ERROR_STOP=1 < drizzle/candidates/phase53-photo-rpc-lock.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
