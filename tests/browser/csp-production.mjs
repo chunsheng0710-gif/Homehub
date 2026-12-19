@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 const base = "http://127.0.0.1:5174";
 const browser = await chromium.launch({ headless: true });
 try {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
   await context.route("**/*", (route) => {
     const origin = new URL(route.request().url()).origin;
     return [base, "http://127.0.0.1:54321"].includes(origin) ? route.continue() : route.abort();
@@ -27,11 +31,18 @@ try {
     assert.match(policy, /script-src[^;]+strict-dynamic/);
     assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline|script-src[^;]*unsafe-eval/);
     assert.equal(response.headers()["cache-control"], "private, no-store");
-    const nonces = await page.locator("script").evaluateAll((scripts) =>
-      scripts.filter((script) => !script.src && (!script.type || script.type === "module")).map((script) => script.nonce),
-    );
+    const nonces = await page
+      .locator("script")
+      .evaluateAll((scripts) =>
+        scripts
+          .filter((script) => !script.src && (!script.type || script.type === "module"))
+          .map((script) => script.nonce),
+      );
     assert.ok(nonces.length > 0, "missing SSR scripts");
-    assert.ok(nonces.every((value) => value === nonce), "SSR script nonce mismatch");
+    assert.ok(
+      nonces.every((value) => value === nonce),
+      "SSR script nonce mismatch",
+    );
     return nonce;
   }
   const first = await checkDocument("/");
@@ -57,7 +68,9 @@ try {
   });
   await page.waitForFunction(() => window.cspScriptViolations.length > 0);
   assert.equal(await page.evaluate(() => window.cspInjected), undefined);
-  console.log("PASS: production SSR nonce, fresh nonce, mobile hydration, search and blocked untrusted inline script");
+  console.log(
+    "PASS: production SSR nonce, fresh nonce, mobile hydration, search and blocked untrusted inline script",
+  );
 } finally {
   await browser.close();
 }
