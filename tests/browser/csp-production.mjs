@@ -102,11 +102,30 @@ try {
   await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("dialog").waitFor();
   assert.deepEqual(await page.evaluate(() => window.cspScriptViolations), []);
-  await page.evaluate(() => {
-    const script = document.createElement("script");
-    script.textContent = "window.cspInjected = true";
-    document.body.append(script);
+  // A DevTools evaluation is privileged and may bypass page CSP. Deliver the
+  // untrusted script as parser-inserted HTML with the real server policy intact.
+  const probeUrl = base + "/login?csp-negative-control=1";
+  const probe = '<script id="csp-negative-probe">window.cspInjected = true;</script>';
+  await page.route(probeUrl, async (route) => {
+    const response = await route.fetch();
+    assert.equal(response.status(), 200);
+    const headers = response.headers();
+    assert.match(headers["content-security-policy"], /'nonce-[A-Za-z0-9+/]{32}'/);
+    assert.match(headers["content-security-policy"], /script-src[^;]+strict-dynamic/);
+    const html = await response.text();
+    assert.ok(html.includes("</head>"), "Missing HTML head for negative control");
+    delete headers["content-length"];
+    delete headers["content-encoding"];
+    await route.fulfill({
+      response,
+      headers,
+      body: html.replace("</head>", probe + "</head>"),
+    });
   });
+  const probeResponse = await page.goto(probeUrl);
+  assert.equal(probeResponse.status(), 200);
+  assert.ok((await probeResponse.text()).includes(probe), "Probe not delivered to browser");
+  await page.getByRole("heading", { name: "歡迎回來" }).waitFor();
   // Playwright 1.51 waitForFunction itself evaluates strings in the page.
   // Poll from Node instead, without weakening the page's enforced CSP.
   let violations = [];
@@ -117,13 +136,15 @@ try {
   }
   assert.ok(
     violations.some(
-      (violation) => violation.directive === "script-src-elem" && violation.blocked === "inline",
+      (violation) => ["script-src", "script-src-elem"].includes(violation.directive) &&
+        violation.blocked === "inline",
     ),
     "Expected a CSP violation for the deliberately injected inline script",
   );
   assert.ok(
     violations.every(
-      (violation) => violation.directive === "script-src-elem" && violation.blocked === "inline",
+      (violation) => ["script-src", "script-src-elem"].includes(violation.directive) &&
+        violation.blocked === "inline",
     ),
     "Unexpected script violation during the negative control",
   );
