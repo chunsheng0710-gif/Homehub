@@ -31,7 +31,11 @@ jobs:
           psql -Atqc 'SELECT version()'
           psql -v ON_ERROR_STOP=1 < tests/database/bootstrap.sql
           psql -v ON_ERROR_STOP=1 < tests/database/storage-bootstrap.sql
+          lock_migration="drizzle/migrations/0024_photo_rpc_lock.sql"
+          test -f "$lock_migration"
+          # Exercise the original unlocked reservation behavior only on the historical schema.
           for migration in drizzle/migrations/*.sql; do
+            if [ "$migration" = "$lock_migration" ]; then break; fi
             psql -v ON_ERROR_STOP=1 < "$migration"
           done
           psql -v ON_ERROR_STOP=1 < tests/database/security.sql
@@ -46,6 +50,24 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
-          # Candidate hardening is applied only to this disposable database, after the original suite.
-          psql -v ON_ERROR_STOP=1 < drizzle/candidates/phase53-photo-rpc-lock.sql
+          # Apply the actual numbered migration, then any later migrations in order.
+          apply_lock=0
+          for migration in drizzle/migrations/*.sql; do
+            if [ "$migration" = "$lock_migration" ]; then apply_lock=1; fi
+            if [ "$apply_lock" = 1 ]; then psql -v ON_ERROR_STOP=1 < "$migration"; fi
+          done
+          test "$apply_lock" = 1
+          # Rerun the full security suite against the locked schema; seed inventory without granting RPCs.
+          psql -v ON_ERROR_STOP=1 < tests/database/security.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listings-latest.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-photos-locked.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/photo-recovery.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/member-workspace.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/platform-founder.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-billing.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
           psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
