@@ -157,8 +157,7 @@ export async function preparePhoto(
     if (!decodeHeif) throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
     if (file.size < 12 || file.size > 16 * 1024 * 1024) throw new Error("HEIC 尺寸超限");
     const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    if (String.fromCharCode(...header.slice(4, 8)) !== "ftyp")
-      throw new Error("HEIC 格式不符");
+    if (String.fromCharCode(...header.slice(4, 8)) !== "ftyp") throw new Error("HEIC 格式不符");
     const converted = await decodeHeif(file);
     if (converted.type !== "image/jpeg" || converted.size > MAX_PHOTO_BYTES)
       throw new Error("HEIC 轉換結果不符");
