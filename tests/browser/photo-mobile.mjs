@@ -6,6 +6,10 @@ const origin = "http://127.0.0.1:5173";
 const moduleSource = readFileSync("/tmp/homehub-photo-browser/photo-module.js");
 const cases = [
   ["gps.jpg", "image/jpeg", [2560, 1440]],
+  ["gps.jpg", "", [2560, 1440]],
+  ["gps.jpg", "image/jpg", [2560, 1440]],
+  ["gps.webp", "application/octet-stream", [2560, 1440]],
+  ["mobile-alpha.png", "", [1280, 960]],
   ["gps.webp", "image/webp", [2560, 1440]],
   ["mobile-large.jpg", "image/jpeg", [2560, 1920]],
   ["mobile-oriented.jpg", "image/jpeg", [1920, 2560]],

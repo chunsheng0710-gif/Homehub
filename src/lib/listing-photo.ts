@@ -152,13 +152,17 @@ export async function preparePhoto(file: File): Promise<Blob> {
   // need independent device verification before expanding the format allowlist.
   if (/^image\/(heic|heif)(-sequence)?$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name))
     throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
-  if (file.size > ORIGINAL_PHOTO_BYTES || !PHOTO_TYPES.includes(file.type))
+  const declared = file.type.toLowerCase();
+  const generic = declared === "" || declared === "application/octet-stream";
+  const mime = declared === "image/jpg" ? "image/jpeg" : declared;
+  if (file.size > ORIGINAL_PHOTO_BYTES || (!generic && !PHOTO_TYPES.includes(mime)))
     throw new Error("照片格式不支援或超過150MB");
   const header = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
-  if (detectImage(header, ORIGINAL_PHOTO_BYTES) !== file.type) throw new Error("圖片格式不符");
+  const detected = detectImage(header, ORIGINAL_PHOTO_BYTES);
+  if (!detected || (!generic && detected !== mime)) throw new Error("圖片格式不符");
   const dimensions = sourceDimensions(header);
   if (!safeSourceDimensions(dimensions)) throw new Error("圖片超過目前安全解碼限制");
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file.slice(0, file.size, detected));
   try {
     if (!safeSourceDimensions([bitmap.width, bitmap.height])) throw new Error("圖片尺寸過大");
     const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
