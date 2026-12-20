@@ -85,6 +85,15 @@ try {
     console.log("PASS: network SSR script nonce matches CSP for " + path);
     return nonce;
   }
+  // Exercise the actual built HTTP server, not a mock guard or direct unit call.
+  const oversize = await fetch(base + "/login", {
+    method: "POST",
+    headers: { "content-type": "multipart/form-data; boundary=ci" },
+    body: Buffer.alloc(17 * 1024 * 1024 + 1),
+  });
+  assert.equal(oversize.status, 413);
+  assert.equal(oversize.headers.get("cache-control"), "private, no-store");
+  console.log("PASS: production HTTP multipart envelope rejects over 17MiB before parsing");
   const first = await checkDocument("/");
   await page.getByRole("link", { name: "登入或註冊" }).click();
   await page.waitForURL("**/login");

@@ -66,6 +66,83 @@ try {
   });
   assert.match((await prepare()).error, /圖片格式不符/);
   console.log("PASS: disguised JPEG blocked before decoding; no production writes");
+
+  // Real application and server-function transport, using only the loopback mock.
+  const api = "http://127.0.0.1:54321";
+  const listingId = "85000000-0000-4000-8000-000000000999";
+  await context.unroute("**/*");
+  await context.route("**/*", (route) =>
+    [base, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort(),
+  );
+  assert.equal((await fetch(api + "/__test/member-reset", { method: "POST" })).status, 200);
+  assert.equal((await fetch(api + "/__test/heif-fixture", { method: "POST" })).status, 200);
+  async function login(member) {
+    const session = await (await fetch(api + "/__test/session?member=" + member)).json();
+    await page.goto(base + "/buy");
+    await page.evaluate(
+      (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+      session,
+    );
+    await page.goto(base + "/agent");
+    return session.user.id;
+  }
+  try {
+    const owner = await login("agent");
+    await page.getByRole("heading", { name: "CI HEIF draft" }).waitFor({ timeout: 45000 });
+    await page.getByRole("button", { name: "管理照片", exact: true }).click();
+    const locked = page.locator('input[type="file"]');
+    await locked.waitFor({ timeout: 45000 });
+    assert.ok(await locked.isDisabled());
+    assert.match(await locked.getAttribute("accept"), /image\/heic,image\/heif/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    console.log("PASS: real 390px agent photo picker accepts HEIF formats but remains disabled");
+
+    async function directConversion(expectedOwner) {
+      await page.evaluate(() => {
+        const picker = document.createElement("input");
+        picker.type = "file";
+        picker.id = "heif-transport-probe";
+        document.body.append(picker);
+      });
+      const probe = page.locator("#heif-transport-probe");
+      await probe.setInputFiles(resolve("tests/generated-photos/gps.heic"));
+      return page.evaluate(
+        async ({ expectedOwner, listingId }) => {
+          const { convertListingHeif } = await import("/src/lib/listing-photo.functions.ts");
+          const picker = document.querySelector("#heif-transport-probe");
+          const data = new FormData();
+          data.set("expectedOwner", expectedOwner);
+          data.set("listingId", listingId);
+          data.set("photo", picker.files[0], "source.heic");
+          picker.remove();
+          try {
+            await convertListingHeif({ data });
+            return false;
+          } catch {
+            return true;
+          }
+        },
+        { expectedOwner, listingId },
+      );
+    }
+    const other = await login("otherAgent");
+    const checks = async () => (await (await fetch(api + "/__test/heif-checks")).json()).length;
+    const before = await checks();
+    assert.equal(await directConversion(owner), true);
+    assert.equal(await checks(), before, "forged owner must fail before the ownership RPC");
+    assert.equal(await directConversion(other), true);
+    assert.equal(await checks(), before + 1);
+    await login("agent");
+    const afterLogin = await checks();
+    assert.equal(await directConversion(owner), true);
+    const audit = await (await fetch(api + "/__test/heif-checks")).json();
+    assert.equal(audit.length, afterLogin + 1);
+    assert.deepEqual(audit.at(-2), { id: other, allowed: false });
+    assert.deepEqual(audit.at(-1), { id: owner, allowed: true });
+    console.log("PASS: real HEIF server function rejects forged owner, other agent and locked owner");
+  } finally {
+    await fetch(api + "/__test/member-reset", { method: "POST" });
+  }
 } finally {
   await browser.close();
 }

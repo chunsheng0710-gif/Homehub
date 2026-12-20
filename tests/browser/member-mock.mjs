@@ -28,6 +28,8 @@ const qualificationReviews = [];
 let listingExpired = false;
 const privateListings = [];
 const privateAddresses = new Map();
+const heifChecks = [];
+const heifListing = "85000000-0000-4000-8000-000000000999";
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
 function token(id, aal = id === founder ? "aal2" : "aal1") {
   const body =
@@ -83,6 +85,23 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     send(200, {});
     return true;
   }
+  if (path === "/__test/heif-fixture" && req.method === "POST") {
+    listingFixture = true;
+    heifChecks.length = 0;
+    privateListings.push({
+      ...rows[0],
+      id: heifListing,
+      agent_id: agentIds[0],
+      status: "draft",
+      title: "CI HEIF draft",
+    });
+    send(200, {});
+    return true;
+  }
+  if (path === "/__test/heif-checks" && req.method === "GET") {
+    send(200, heifChecks);
+    return true;
+  }
   if (path === "/__test/listing-fixture" && req.method === "POST") {
     listingFixture = true;
     listingExpired = url.searchParams.get("expired") === "1";
@@ -97,6 +116,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     qualificationReviews.length = 0;
     listingExpired = false;
     privateListings.length = 0;
+    heifChecks.length = 0;
     privateAddresses.clear();
     resetBilling();
     resetSubscriptions();
@@ -179,6 +199,12 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     }
     res.setHeader("Content-Range", own.length ? "0-" + (own.length - 1) + "/" + own.length : "*/0");
     send(200, (req.headers.accept || "").includes("vnd.pgrst.object") ? own[0] : own);
+    return true;
+  }
+  if (listingFixture && name === "listing_photos") {
+    const listing = url.searchParams.get("listing_id")?.slice(3);
+    const allowed = privateListings.some((row) => row.id === listing && row.agent_id === id);
+    send(allowed ? 200 : 403, allowed ? [] : { message: "photo ownership required" });
     return true;
   }
   if (!tables.includes(name) && !path.startsWith("/rest/v1/rpc/")) return false;
@@ -271,6 +297,17 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     const input = JSON.parse(raw || "{}");
+    if (name === "can_manage_listing_photos") {
+      const allowed =
+        listingFixture &&
+        !suspended.has(id) &&
+        privateListings.some(
+          (row) => row.id === input._listing && row.agent_id === id && row.status !== "published",
+        );
+      if (input._listing === heifListing) heifChecks.push({ id, allowed });
+      send(200, allowed);
+      return true;
+    }
     if (qualificationFixture && name === "resubmit_agent_application") {
       if (application?.user_id !== id || application.status !== "needs_revision") {
         send(403, { message: "resubmit denied" });
