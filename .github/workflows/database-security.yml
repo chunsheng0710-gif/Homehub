@@ -55,6 +55,7 @@ jobs:
           apply_lock=0
           for migration in drizzle/migrations/*.sql; do
             if [ "$migration" = "$lock_migration" ]; then apply_lock=1; fi
+            if [ "$migration" = "drizzle/migrations/0026_beta_operations_candidate.sql" ]; then break; fi
             if [ "$apply_lock" = 1 ]; then psql -v ON_ERROR_STOP=1 < "$migration"; fi
           done
           test "$apply_lock" = 1
@@ -73,3 +74,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
           psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
           psql -v ON_ERROR_STOP=1 < tests/database/beta-legal.sql
+          # Preserve every historical assertion; test the new boundary separately.
+          psql -v ON_ERROR_STOP=1 < drizzle/migrations/0026_beta_operations_candidate.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/beta-operations.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
