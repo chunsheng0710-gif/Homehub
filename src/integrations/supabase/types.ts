@@ -8,6 +8,22 @@ export type Database = {
   };
   public: {
     Tables: {
+      support_tickets: {
+        Row: {
+          id: string;
+          user_id: string;
+          category: string;
+          listing_id: string | null;
+          message: string;
+          status: string;
+          response: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       policy_acknowledgements: {
         Row: {
           user_id: string;
@@ -15,7 +31,7 @@ export type Database = {
           document_revision: string;
           acknowledged_at: string;
         };
-        Insert: { policy_version: string };
+        Insert: never;
         Update: never;
         Relationships: [];
       };
@@ -458,11 +474,29 @@ export type Database = {
         Row: Omit<
           Database["public"]["Tables"]["property_listings"]["Row"],
           "agent_id" | "status" | "created_at"
-        >;
+        > & { brokerage_name: string };
         Relationships: [];
       };
     };
     Functions: {
+      acknowledge_beta_draft: {
+        Args: { _expected: string; _version: string };
+        Returns: string;
+      };
+      create_beta_support_ticket: {
+        Args: { _expected: string; _category: string; _listing: string | null; _message: string };
+        Returns: string;
+      };
+      resolve_beta_support_ticket: {
+        Args: {
+          _expected: string;
+          _ticket: string;
+          _from: string;
+          _to: string;
+          _response: string;
+        };
+        Returns: boolean;
+      };
       current_member_active: { Args: Record<string, never>; Returns: boolean };
       create_listing_inquiry: {
         Args: { _expected: string; _listing: string; _message: string; _consent: string };

@@ -19,10 +19,11 @@ export function PolicyReceipt({ userId }: { userId: string }) {
     try {
       const session = await supabase.auth.getUser();
       if (session.error || session.data.user?.id !== userId) throw new Error("Session changed");
-      const result = await supabase.from("policy_acknowledgements").insert({
-        policy_version: version,
+      const result = await supabase.rpc("acknowledge_beta_draft", {
+        _expected: userId,
+        _version: version,
       });
-      if (result.error && result.error.code !== "23505") throw result.error;
+      if (result.error || !result.data) throw new Error("Receipt unavailable");
       const saved = await supabase
         .from("policy_acknowledgements")
         .select("user_id,policy_version,document_revision,acknowledged_at")

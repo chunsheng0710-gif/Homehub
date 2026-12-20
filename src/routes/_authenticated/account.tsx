@@ -15,6 +15,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { MfaSettings } from "@/components/auth/MfaSettings";
 import { PolicyReceipt } from "@/components/legal/PolicyReceipt";
+import { SupportWorkspace } from "@/components/legal/SupportWorkspace";
 import { getMyAccount } from "@/lib/account.functions";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
@@ -139,6 +140,7 @@ function AccountContent({ userId }: { userId: string }) {
       </div>
 
       {data.profile.status === "active" && <PolicyReceipt key={userId} userId={userId} />}
+      {data.profile.status === "active" && <SupportWorkspace key={userId} userId={userId} />}
       {data.profile.status === "active" && <MfaSettings key={userId} userId={userId} />}
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
