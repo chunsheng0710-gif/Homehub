@@ -48,7 +48,13 @@ export function createMultipartGuard(limit = DEFAULT_LIMIT, timeout = DEFAULT_TI
       if (length !== null && Number(length) !== size) return reject(400);
       const headers = new Headers(request.headers);
       headers.set("content-length", String(size));
-      const bounded = new Request(request, { headers, body: new Blob(chunks) });
+      // Framework request adapters may not have native Undici internal slots.
+      const bounded = new Request(request.url, {
+        method: request.method,
+        headers,
+        body: new Blob(chunks),
+        signal: request.signal,
+      });
       const response = await next(bounded);
       const responseHeaders = new Headers(response.headers);
       responseHeaders.set("Cache-Control", "private, no-store");

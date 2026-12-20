@@ -139,7 +139,9 @@ try {
     assert.equal(audit.length, afterLogin + 1);
     assert.deepEqual(audit.at(-2), { id: other, allowed: false });
     assert.deepEqual(audit.at(-1), { id: owner, allowed: true });
-    console.log("PASS: real HEIF server function rejects forged owner, other agent and locked owner");
+    console.log(
+      "PASS: real HEIF server function rejects forged owner, other agent and locked owner",
+    );
   } finally {
     await fetch(api + "/__test/member-reset", { method: "POST" });
   }

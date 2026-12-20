@@ -31,6 +31,29 @@ describe("raw multipart request guard", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("rebuilds a framework request adapter without native Request internal slots", async () => {
+    const guard = createMultipartGuard(8);
+    const original = request("abc", {
+      authorization: "Bearer synthetic",
+      origin: "http://localhost",
+    });
+    const adapter = Object.create(Request.prototype) as Request;
+    for (const key of ["url", "method", "headers", "body", "signal"] as const) {
+      Object.defineProperty(adapter, key, { value: original[key] });
+    }
+    const response = await guard(adapter, async (bounded) => {
+      expect(bounded.url).toBe(original.url);
+      expect(bounded.method).toBe("POST");
+      expect(bounded.headers.get("authorization")).toBe("Bearer synthetic");
+      expect(bounded.headers.get("origin")).toBe("http://localhost");
+      expect(bounded.headers.get("content-type")).toBe(original.headers.get("content-type"));
+      expect(await bounded.text()).toBe("abc");
+      return new Response("ok");
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
   it("rejects concurrent multipart work and permits the next request after completion", async () => {
     const guard = createMultipartGuard(8);
     let finish!: (response: Response) => void;
