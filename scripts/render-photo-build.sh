@@ -7,3 +7,5 @@ python3 -m venv --clear .homehub-photo-runtime
 python3 scripts/check-public-keys.py
 # Render runs a standalone Node server; do not use the default Cloudflare Worker preset.
 NITRO_PRESET=node-server bun run build
+# Mandatory full-resolution decoder validation for every deploy, before release.
+bash scripts/render-photo-start.sh --check-only

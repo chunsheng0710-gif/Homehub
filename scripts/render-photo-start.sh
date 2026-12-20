@@ -6,6 +6,11 @@ export HOMEHUB_PHOTO_SCRIPT="$PWD/scripts/photo-decode.py"
 test -x "$HOMEHUB_PHOTO_PYTHON"
 test -f "$HOMEHUB_PHOTO_SCRIPT"
 test -f .output/server/index.mjs
-"$HOMEHUB_PHOTO_PYTHON" -I scripts/photo-runtime-check.py "$HOMEHUB_PHOTO_SCRIPT"
-if [ "${1:-}" = "--check-only" ]; then exit 0; fi
+if [ "${1:-}" = "--check-only" ]; then
+  "$HOMEHUB_PHOTO_PYTHON" -I scripts/photo-runtime-check.py "$HOMEHUB_PHOTO_SCRIPT"
+  exit 0
+fi
+# The full-size stress check is mandatory at build; this still exercises every
+# codec/size option before opening the listener. No failure is ignored.
+"$HOMEHUB_PHOTO_PYTHON" -I scripts/photo-runtime-check.py "$HOMEHUB_PHOTO_SCRIPT" --startup
 exec node .output/server/index.mjs

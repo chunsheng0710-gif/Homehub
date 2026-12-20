@@ -1,13 +1,22 @@
-# Fixed synthetic self-test at startup; no network, user photos or database access.
+# Full-size release self-test and smaller fail-closed startup probe; no network or user data.
 import io
 import subprocess
 import sys
+import time
 from PIL import Image, __version__
 
 if __version__ != "13.0.0":
     raise RuntimeError("Unexpected decoder version")
-source = Image.new("RGB", (2560, 2560), (50, 90, 120))
-source.paste((190, 150, 70), (20, 20, 2000, 1900))
+if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--startup"):
+    raise ValueError("Invalid decoder check mode")
+started = time.monotonic()
+startup = len(sys.argv) == 3
+# Keep both output sizes and both codecs in the startup probe, including a real
+# downscale to 640px. The unchanged 2560px stress check runs at every build and
+# in --check-only CI. Production uploads remain unconditionally locked.
+source_edge = 672 if startup else 2560
+source = Image.new("RGB", (source_edge, source_edge), (50, 90, 120))
+source.paste((190, 150, 70), (20, 20, min(2000, source_edge - 20), min(1900, source_edge - 20)))
 buf = io.BytesIO()
 source.save(buf, format="JPEG", quality=85)
 del source
@@ -26,8 +35,13 @@ for fmt in ("WEBP", "JPEG"):
         assert 0 < len(result.stdout) <= 3 * 1024 * 1024
         with Image.open(io.BytesIO(result.stdout)) as image:
             image.load()
-            assert image.size == (edge, edge)
+            assert image.size == (min(edge, source_edge), min(edge, source_edge))
             assert image.format == fmt
             assert not image.getexif()
             assert not any(k in image.info for k in ("exif", "xmp", "icc_profile", "comment"))
-print("PASS HOMEHUB Render decoder startup self-test; upload gate unchanged", flush=True)
+mode = "startup-672" if startup else "full-2560"
+print(
+    f"PASS HOMEHUB Render decoder self-test; upload gate unchanged; mode={mode}; "
+    f"four variants; elapsed={time.monotonic() - started:.3f}s",
+    flush=True,
+)
