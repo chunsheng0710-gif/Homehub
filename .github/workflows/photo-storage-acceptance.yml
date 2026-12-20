@@ -1,7 +1,7 @@
 name: HOMEHUB isolated Storage acceptance
 on:
   push:
-    branches: ['ci/photo-storage-acceptance']
+    branches: ['ci/photo-storage-acceptance', 'ci/arelvoni-photo-runtime-5-7']
 permissions:
   contents: read
 jobs:
@@ -22,8 +22,9 @@ jobs:
         run: |
           bun install --frozen-lockfile
           python3 -m venv /tmp/homehub-photo-venv
-          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0
+          /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: Pillow==13.0.0 pillow-heif==1.9.0
           /tmp/homehub-photo-venv/bin/python tests/generate-photo-fixtures.py tests/generated-photos
+          /tmp/homehub-photo-venv/bin/python tests/test-heic-decode.py
       - name: Start disposable local Storage stack
         run: |
           set -euo pipefail

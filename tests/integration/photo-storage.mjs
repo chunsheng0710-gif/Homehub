@@ -68,21 +68,36 @@ const storage = (c) => c.storage.from(bucket);
 const anon = client();
 assert.equal(sql("select public from storage.buckets where id='listing-photos';"), "f");
 
-const source = readFileSync("tests/generated-photos/2560.jpg");
+const source = readFileSync("tests/generated-photos/gps.heic");
 function encode(edge) {
   return execFileSync(
     "/tmp/homehub-photo-venv/bin/python",
-    ["-I", "scripts/photo-decode.py", String(edge), "WEBP", "82"],
-    { input: source, timeout: 15000, maxBuffer: 3 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] },
+    ["-I", "scripts/photo-heic-decode.py", String(edge), "WEBP", "82"],
+    { input: source, timeout: 20000, maxBuffer: 3 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"] },
   );
 }
 const main = encode(2560);
 const thumb = encode(640);
-const reserve = async () =>
-  ok(
-    await owner.c.rpc("reserve_listing_photo_format", { _listing: listing, _mime: "image/webp" }),
-    "reserve photo",
+// Check release lock under real local Auth, without restoring any privileges.
+for (const c of [owner.c, other.c, anon, admin]) {
+  assert((await c.rpc("reserve_listing_photo", { _listing: listing })).error);
+  assert(
+    (await c.rpc("reserve_listing_photo_format", { _listing: listing, _mime: "image/webp" }))
+      .error,
   );
+}
+log("both reservation RPCs remain locked for every API role");
+// Seed only synthetic pending rows in the disposable postgres instance.
+// This is deliberately not the production reservation path.
+let position = 0;
+const reserve = async () => {
+  const id = randomUUID();
+  const object_path = listing + "/" + id + ".webp";
+  const thumbnail_path = listing + "/" + id + "-thumb.webp";
+  sql(`insert into public.listing_photos(id,listing_id,object_path,thumbnail_path,position,mime_type)
+    values ('${id}','${listing}','${object_path}','${thumbnail_path}',${position++},'image/webp');`);
+  return { id, object_path, thumbnail_path };
+};
 const p = await reserve();
 const paths = [p.object_path, p.thumbnail_path];
 assert(paths.every((path) => path.startsWith(listing + "/") && path.endsWith(".webp")));
@@ -125,6 +140,38 @@ assert.equal(
   0,
 );
 log("real ready objects owner-readable, cross-account and anonymous reads/signing/writes denied");
+
+// Exercise the actual compensation helper against real local Storage.
+const { storeVariants } = await import("../../src/lib/photo-storage.server.ts");
+const failed = await reserve();
+const failedPaths = [failed.object_path, failed.thumbnail_path];
+await assert.rejects(
+  storeVariants(
+    {
+      put: async (path, body, format) => {
+        if (path === failedPaths[1]) throw new Error("synthetic second write failure");
+        ok(await storage(admin).upload(path, body, { contentType: format }), "first write");
+      },
+      remove: async (names) => {
+        ok(await storage(admin).remove(names), "compensate");
+      },
+      finish: async () => {
+        throw new Error("unexpected finish");
+      },
+      release: async () => {
+        ok(await admin.from("listing_photos").delete().eq("id", failed.id), "release");
+      },
+    },
+    failedPaths,
+    main,
+    thumb,
+    "image/webp",
+  ),
+  /synthetic second write failure/,
+);
+for (const path of failedPaths) assert((await storage(admin).download(path)).error);
+assert.equal(sql("select count(*) from public.listing_photos where id='" + failed.id + "';"), "0");
+log("real HEIC first object compensated after second write failure");
 
 const second = await reserve();
 const secondPaths = [second.object_path, second.thumbnail_path];
