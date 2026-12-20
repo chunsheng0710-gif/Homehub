@@ -157,6 +157,7 @@ try {
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
   await noOverflow();
+  assert.equal(await page.getByText("經紀業：CI 合成經紀有限公司", { exact: true }).count(), 20);
   console.log("PASS: 390px purchase results, 20 rows, no horizontal overflow");
   await page.getByLabel("排序").selectOption("price_asc");
   await visible(page.locator("article").first().getByText("CI 合成出售物件 01", { exact: true }));

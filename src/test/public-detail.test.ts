@@ -24,7 +24,7 @@ describe("public detail access", () => {
   it("uses only the public projection and explicit id", async () => {
     mocks.maybeSingle.mockResolvedValue({ data: { id }, error: null });
     expect(await getPublicListing(id)).toEqual({ id });
-    expect(mocks.from).toHaveBeenCalledWith("public_property_listings");
+    expect(mocks.from).toHaveBeenCalledWith("public_beta_property_listings");
     expect(mocks.select).toHaveBeenCalledWith(PUBLIC_COLUMNS);
     expect(mocks.eq).toHaveBeenCalledWith("id", id);
   });

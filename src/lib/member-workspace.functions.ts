@@ -42,7 +42,7 @@ export const getMemberWorkspace = createServerFn({ method: "POST" })
     const ids = [...new Set([...favorites.data, ...views.data].map((r) => r.listing_id))];
     const visible = ids.length
       ? await supabase
-          .from("public_property_listings")
+          .from("public_beta_property_listings")
           .select("id,title,transaction_type,price_twd,city,district,area_ping")
           .in("id", ids)
       : { data: [], error: null };

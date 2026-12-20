@@ -36,6 +36,7 @@ export function PublicListingGrid({ listings }: { listings: PublicListing[] }) {
               {formatArea(l.area_ping)}・{formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)}
             </p>
             <p className="text-sm text-muted-foreground">{PROPERTY_TYPE_NAMES[l.property_type]}</p>
+            <p className="break-words text-sm">經紀業：{l.brokerage_name}</p>
           </div>
         </article>
       ))}

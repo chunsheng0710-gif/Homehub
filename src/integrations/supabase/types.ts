@@ -8,6 +8,17 @@ export type Database = {
   };
   public: {
     Tables: {
+      policy_acknowledgements: {
+        Row: {
+          user_id: string;
+          policy_version: string;
+          document_revision: string;
+          acknowledged_at: string;
+        };
+        Insert: { policy_version: string };
+        Update: never;
+        Relationships: [];
+      };
       agent_subscriptions: {
         Row: {
           id: string;
@@ -437,6 +448,12 @@ export type Database = {
       };
     };
     Views: {
+      public_beta_property_listings: {
+        Row: Database["public"]["Views"]["public_property_listings"]["Row"] & {
+          brokerage_name: string;
+        };
+        Relationships: [];
+      };
       public_property_listings: {
         Row: Omit<
           Database["public"]["Tables"]["property_listings"]["Row"],

@@ -62,6 +62,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           {l.city}
           {l.district}・{l.street_label}
         </p>
+        <p className="break-words text-sm">經紀業：{l.brokerage_name}</p>
         <ListingMemberActions listingId={l.id} />
       </div>
       <PropertyInfoSection

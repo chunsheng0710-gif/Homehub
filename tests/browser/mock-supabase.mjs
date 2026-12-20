@@ -11,6 +11,7 @@ const rows = Array.from({ length: 24 }, (_, index) => {
     city: n === 2 ? "臺中市" : n <= 22 ? "台中市" : "高雄市",
     district: n <= 22 ? "西屯區" : "左營區",
     street_label: "合成路段",
+    brokerage_name: "CI 合成經紀有限公司",
     price_twd: n * 1000000,
     area_ping: 30,
     bedrooms: 3,
@@ -118,7 +119,12 @@ createServer(async (req, res) => {
     unavailable = true;
     return send(200, {});
   }
-  if (url.pathname !== "/rest/v1/public_property_listings" || req.method !== "GET") {
+  if (
+    !["/rest/v1/public_property_listings", "/rest/v1/public_beta_property_listings"].includes(
+      url.pathname,
+    ) ||
+    req.method !== "GET"
+  ) {
     return send(404, { message: "Unsupported mock endpoint" });
   }
   if (unavailable) return send(503, { message: "Synthetic outage" });

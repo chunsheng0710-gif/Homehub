@@ -5,11 +5,11 @@ import type { Database } from "@/integrations/supabase/types";
 import { validateSearchParams, type SearchParams } from "@/lib/search-params";
 import type { TransactionType } from "@/types/listing";
 
-export type PublicListing = Database["public"]["Views"]["public_property_listings"]["Row"];
+export type PublicListing = Database["public"]["Views"]["public_beta_property_listings"]["Row"];
 export const PAGE_SIZE = 20;
 export const MAX_PAGE = 10000;
 export const PUBLIC_COLUMNS =
-  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at" as const;
+  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at,brokerage_name" as const;
 
 export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit = PAGE_SIZE) {
   const s = validateSearchParams(raw as Record<string, unknown>);
@@ -42,7 +42,7 @@ export async function searchPublicListings(
 ) {
   const p = publicSearchPlan(raw, mode, limit);
   let q = supabase
-    .from("public_property_listings")
+    .from("public_beta_property_listings")
     .select(PUBLIC_COLUMNS, { count: "exact" })
     .eq("transaction_type", mode);
   if (p.city) q = q.in("city", citySearchValues(p.city));
@@ -71,7 +71,7 @@ export function isPublicListingId(id: string): boolean {
 export async function getPublicListing(id: string): Promise<PublicListing | null> {
   if (!isPublicListingId(id)) return null;
   const result = await supabase
-    .from("public_property_listings")
+    .from("public_beta_property_listings")
     .select(PUBLIC_COLUMNS)
     .eq("id", id)
     .maybeSingle();
