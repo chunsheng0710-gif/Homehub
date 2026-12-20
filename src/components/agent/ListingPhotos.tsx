@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { preparePhoto } from "@/lib/listing-photo";
+import { MOBILE_PHOTO_ACCEPT, preparePhoto } from "@/lib/listing-photo";
 import { getPhotos, uploadPhoto, deletePhoto, reorderPhotos } from "@/lib/listing-photo.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
@@ -46,7 +46,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
         照片上傳暫停：等待伺服器解碼安全驗收
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={MOBILE_PHOTO_ACCEPT}
           disabled={true}
           onChange={(event) => {
             const file = event.target.files?.[0];

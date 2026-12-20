@@ -8,7 +8,12 @@ const MAX_HEIC_BYTES = 16 * 1024 * 1024;
 type Format = "image/webp" | "image/jpeg";
 let busy = false;
 
-export async function decodeHeicVariants(python: string, script: string, input: Uint8Array) {
+export async function decodeHeicVariants(
+  python: string,
+  script: string,
+  input: Uint8Array,
+  jpegOnly = false,
+) {
   if (!isAbsolute(python) || !isAbsolute(script)) throw new Error("Invalid HEIC configuration");
   if (
     input.length < 12 ||
@@ -52,7 +57,8 @@ export async function decodeHeicVariants(python: string, script: string, input: 
         throw new Error("Unsafe HEIC output");
       return { output, dimensions };
     };
-    for (const format of ["image/webp", "image/jpeg"] as const) {
+    const formats: Format[] = jpegOnly ? ["image/jpeg"] : ["image/webp", "image/jpeg"];
+    for (const format of formats) {
       try {
         const main = await render(2560, format, 82);
         const thumb = await render(640, format, 75);

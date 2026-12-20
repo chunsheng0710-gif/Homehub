@@ -115,14 +115,25 @@ for (const [name, engine] of [
       if (result.status !== 0) throw new Error("HEIF decoder rejected input");
       return Array.from(result.stdout);
     });
-    const heifBytes = readFileSync("tests/generated-photos/gps.heic").toString("base64");
+    const heifBytes = readFileSync("tests/generated-photos/gps.heic");
+    await page.evaluate(() => {
+      const picker = document.createElement("input");
+      picker.type = "file";
+      picker.id = "heif-picker";
+      document.body.append(picker);
+    });
     for (const mime of ["image/heic", "image/heif"]) {
+      await page.locator("#heif-picker").setInputFiles({
+        name: mime === "image/heic" ? "fixture.heic" : "fixture.heif",
+        mimeType: mime,
+        buffer: heifBytes,
+      });
       const result = await page.evaluate(
-        async ({ heifBytes, mime }) => {
+        async () => {
           const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
-          const source = Uint8Array.from(atob(heifBytes), (c) => c.charCodeAt(0));
+          const source = document.querySelector("#heif-picker").files[0];
           const converted = await preparePhoto(
-            new File([source], "fixture.heic", { type: mime }),
+            source,
             async (blob) => {
               const output = await window.decodeFixtureHeif(
                 Array.from(new Uint8Array(await blob.arrayBuffer())),
@@ -136,7 +147,6 @@ for (const [name, engine] of [
           bitmap.close();
           return { clean: isCleanJpeg(bytes), dimensions, header: sourceDimensions(bytes) };
         },
-        { heifBytes, mime },
       );
       assert.deepEqual(result, { clean: true, dimensions: [2560, 1920], header: [2560, 1920] });
       console.log("PASS " + name + " 390px real HEIF decoder bridge " + mime);
