@@ -69,7 +69,12 @@ export function AgentQualification({ userId }: { userId: string }) {
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
           <p className="text-sm sm:col-span-2">
             申請資料用於資格審核及聯繫；未提供必要資料無法完成審核。
-            <Link to="/privacy" className="ml-1 underline" target="_blank" rel="noopener noreferrer">
+            <Link
+              to="/privacy"
+              className="ml-1 underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               個資告知（草案）
             </Link>
           </p>

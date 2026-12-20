@@ -349,13 +349,32 @@ export function AuthPage() {
               />
             </Field>
             <div className="space-y-3 rounded-lg border p-3 text-sm">
-              <p>註冊前請閱讀<Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline">隱私權政策及個資告知</Link>及<Link to="/terms" target="_blank" rel="noopener noreferrer" className="underline">服務條款</Link>（審核草案）。必要資料用於帳號驗證及服務，未提供則無法註冊。此確認不包含行銷同意。</p>
+              <p>
+                註冊前請閱讀
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="underline">
+                  隱私權政策及個資告知
+                </Link>
+                及
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" className="underline">
+                  服務條款
+                </Link>
+                （審核草案）。必要資料用於帳號驗證及服務，未提供則無法註冊。此確認不包含行銷同意。
+              </p>
               <label className="flex min-h-11 items-start gap-2">
-                <input type="checkbox" checked={policyRead} disabled={busy} onChange={(event) => setPolicyRead(event.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={policyRead}
+                  disabled={busy}
+                  onChange={(event) => setPolicyRead(event.target.checked)}
+                />
                 我已閱讀政策文件（草案驗收）
               </label>
             </div>
-            <Button type="submit" className="h-12 w-full rounded-xl" disabled={busy || authLoading || !policyRead}>
+            <Button
+              type="submit"
+              className="h-12 w-full rounded-xl"
+              disabled={busy || authLoading || !policyRead}
+            >
               {busy && <LoaderCircle className="animate-spin" />} 註冊並寄出驗證信
             </Button>
           </form>

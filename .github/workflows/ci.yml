@@ -30,7 +30,8 @@ jobs:
       - name: Generate route types from locked TanStack generator
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          bun -e 'import { Generator, getConfig } from "@tanstack/router-generator"; const root = process.cwd(); await new Generator({ config: getConfig({}, root), root }).run()'
+          bun -e 'import { Generator, getConfig } from "@tanstack/router-generator"; import { readFileSync } from "node:fs"; const root = process.cwd(); const source = readFileSync("src/routeTree.gen.ts", "utf8"); const footer = source.slice(source.indexOf("import type { getRouter } from")); if (!footer.startsWith("import type { getRouter }") || !footer.includes("interface Register")) throw new Error("Missing Start registration footer"); await new Generator({ config: getConfig({ routeTreeFileFooter: footer.split("\n") }, root), root }).run()'
+          grep -q "interface Register" src/routeTree.gen.ts
           grep -q "'/privacy'" src/routeTree.gen.ts
           grep -q "'/terms'" src/routeTree.gen.ts
           grep -q "'/listing-rules'" src/routeTree.gen.ts

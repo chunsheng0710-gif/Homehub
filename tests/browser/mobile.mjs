@@ -112,11 +112,19 @@ try {
     await policy.goto(base + path);
     await policy.getByRole("heading", { name: heading, exact: true }).waitFor();
     assert.equal(await policy.locator('meta[name="robots"]').getAttribute("content"), "noindex");
-    assert.ok(await policy.getByText("法定營運主體、公開客服及個資權利受理管道尚待確認", { exact: false }).count());
-    assert.ok(await policy.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    assert.ok(
+      await policy
+        .getByText("法定營運主體、公開客服及個資權利受理管道尚待確認", { exact: false })
+        .count(),
+    );
+    assert.ok(
+      await policy.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    );
     await policy.close();
   }
-  console.log("PASS: draft legal pages, mobile layout and opt-in registration acknowledgement; no signup sent");
+  console.log(
+    "PASS: draft legal pages, mobile layout and opt-in registration acknowledgement; no signup sent",
+  );
   await page.getByRole("button", { name: "登入", exact: true, pressed: false }).click();
   await page.getByRole("button", { name: "忘記密碼？" }).click();
   await visible(page.getByRole("heading", { name: "重設密碼" }));
