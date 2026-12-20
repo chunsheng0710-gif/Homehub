@@ -4,7 +4,8 @@ export const DESIGN_MAX_PIXELS = 250000000;
 // Conservative mobile gate until device-specific decoding is verified.
 export const SAFE_DECODE_PIXELS = 40000000;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-export const MOBILE_PHOTO_ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
+export const MOBILE_PHOTO_ACCEPT =
+  "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
 
 export function detectImage(bytes: Uint8Array, limit = MAX_PHOTO_BYTES) {
   if (bytes.length < 12 || bytes.length > limit) return null;

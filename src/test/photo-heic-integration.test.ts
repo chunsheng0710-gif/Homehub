@@ -5,15 +5,16 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { decodeHeicVariants } from "@/lib/photo-heic-candidate.server";
 import { cleanWebp } from "@/lib/photo-decoder.server";
-import { sourceDimensions } from "@/lib/listing-photo";
+import { isCleanJpeg, MAX_PHOTO_BYTES, sourceDimensions } from "@/lib/listing-photo";
 import { storeVariants, removeVariants } from "@/lib/photo-storage.server";
 import { requirePhotoUploadVerified } from "@/lib/photo-runtime.server";
 
-const decode = (data: Uint8Array) =>
+const decode = (data: Uint8Array, jpegOnly = false) =>
   decodeHeicVariants(
     process.env["HOMEHUB_TEST_PHOTO_PYTHON"] ?? resolve(".homehub-photo-runtime/bin/python"),
     resolve("scripts/photo-heic-decode.py"),
     data,
+    jpegOnly,
   );
 const fixture = () => new Uint8Array(readFileSync("tests/generated-photos/gps.heic"));
 const paths: [string, string] = ["synthetic/main.webp", "synthetic/thumb.webp"];
@@ -69,6 +70,18 @@ describe("isolated HEIC candidate integration", () => {
     expect(objects.size).toBe(0);
     expect(storage.finish).toHaveBeenCalledTimes(1);
     expect(storage.release).toHaveBeenCalledTimes(3);
+  }, 90000);
+
+  it("validates the actual JPEG-only candidate transport output", async () => {
+    const result = await decode(fixture(), true);
+    expect(result.format).toBe("image/jpeg");
+    expect(isCleanJpeg(result.main)).toBe(true);
+    expect(isCleanJpeg(result.thumbnail)).toBe(true);
+    expect(result.main.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+    expect(result.thumbnail.length).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+    expect(sourceDimensions(result.main)).toEqual([2560, 1920]);
+    expect(sourceDimensions(result.thumbnail)).toEqual([640, 480]);
+    expect(() => requirePhotoUploadVerified()).toThrow("照片完整解碼服務尚未驗收");
   }, 90000);
 
   it("rejects concurrent decoding and malformed inputs without opening the release gate", async () => {
