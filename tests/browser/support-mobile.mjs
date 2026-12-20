@@ -18,7 +18,8 @@ try {
   });
   const page = await context.newPage();
   const visible = (locator) => locator.waitFor({ state: "visible", timeout: 45000 });
-  const section = (heading) => page.getByRole("heading", { name: heading, exact: true }).locator("..");
+  const section = (heading) =>
+    page.getByRole("heading", { name: heading, exact: true }).locator("..");
   const button = (container, name) => container.getByRole("button", { name, exact: true });
   async function login(member, aal = "") {
     const session = await (await fetch(api + "/__test/session?member=" + member + aal)).json();
