@@ -26,6 +26,47 @@ export const getPhotos = createServerFn({ method: "POST" })
     return { ownerId: context.userId, photos: result.data };
   });
 
+// Candidate transport remains fail-closed until the existing release gate is approved.
+export const convertListingHeif = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => {
+    if (!(input instanceof FormData)) throw new Error("Invalid HEIF request");
+    const data = identity.parse({
+      listingId: input.get("listingId"),
+      expectedOwner: input.get("expectedOwner"),
+    });
+    const photo = input.get("photo");
+    if (!(photo instanceof Blob) || photo.size < 12 || photo.size > 16 * 1024 * 1024)
+      throw new Error("Invalid HEIF size");
+    return { ...data, photo };
+  })
+  .handler(async ({ context, data }) => {
+    assertSessionOwner(data.expectedOwner, context.userId);
+    const allowed = await context.supabase.rpc("can_manage_listing_photos", {
+      _listing: data.listingId,
+    });
+    if (allowed.error || !allowed.data) throw new Error("無權處理照片");
+    const { requirePhotoUploadVerified } = await import("@/lib/photo-runtime.server");
+    requirePhotoUploadVerified();
+    const python = process.env["HOMEHUB_HEIF_PYTHON"];
+    const script = process.env["HOMEHUB_HEIF_SCRIPT"];
+    if (!python || !script) throw new Error("HEIF decoder unavailable");
+    const { decodeHeicVariants } = await import("@/lib/photo-heic-candidate.server");
+    const result = await decodeHeicVariants(
+      python,
+      script,
+      new Uint8Array(await data.photo.arrayBuffer()),
+      true,
+    );
+    const recheck = await context.supabase.rpc("can_manage_listing_photos", {
+      _listing: data.listingId,
+    });
+    if (recheck.error || !recheck.data) throw new Error("無權處理照片");
+    if (result.format !== "image/jpeg" || !isCleanJpeg(result.main))
+      throw new Error("Invalid HEIF output");
+    return { ownerId: context.userId, jpeg: Buffer.from(result.main).toString("base64") };
+  });
+
 export const uploadPhoto = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => {

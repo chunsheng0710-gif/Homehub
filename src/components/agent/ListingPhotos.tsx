@@ -3,7 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { MOBILE_PHOTO_ACCEPT, preparePhoto } from "@/lib/listing-photo";
-import { getPhotos, uploadPhoto, deletePhoto, reorderPhotos } from "@/lib/listing-photo.functions";
+import {
+  getPhotos,
+  uploadPhoto,
+  deletePhoto,
+  reorderPhotos,
+  convertListingHeif,
+} from "@/lib/listing-photo.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
 export function ListingPhotos({ userId, listingId }: { userId: string; listingId: string }) {
@@ -53,7 +59,16 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
             event.target.value = "";
             if (!file) return;
             void act(async () => {
-              const blob = await preparePhoto(file);
+              const blob = await preparePhoto(file, async (source) => {
+                const request = new FormData();
+                request.set("listingId", listingId);
+                request.set("expectedOwner", userId);
+                request.set("photo", source, "source.heic");
+                const result = await convertListingHeif({ data: request });
+                assertSessionOwner(userId, result.ownerId);
+                const bytes = Uint8Array.from(atob(result.jpeg), (char) => char.charCodeAt(0));
+                return new Blob([bytes], { type: "image/jpeg" });
+              });
               const data = new FormData();
               data.set("listingId", listingId);
               data.set("expectedOwner", userId);

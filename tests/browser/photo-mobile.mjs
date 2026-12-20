@@ -128,26 +128,21 @@ for (const [name, engine] of [
         mimeType: mime,
         buffer: heifBytes,
       });
-      const result = await page.evaluate(
-        async () => {
-          const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
-          const source = document.querySelector("#heif-picker").files[0];
-          const converted = await preparePhoto(
-            source,
-            async (blob) => {
-              const output = await window.decodeFixtureHeif(
-                Array.from(new Uint8Array(await blob.arrayBuffer())),
-              );
-              return new Blob([new Uint8Array(output)], { type: "image/jpeg" });
-            },
+      const result = await page.evaluate(async () => {
+        const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
+        const source = document.querySelector("#heif-picker").files[0];
+        const converted = await preparePhoto(source, async (blob) => {
+          const output = await window.decodeFixtureHeif(
+            Array.from(new Uint8Array(await blob.arrayBuffer())),
           );
-          const bytes = new Uint8Array(await converted.arrayBuffer());
-          const bitmap = await createImageBitmap(converted);
-          const dimensions = [bitmap.width, bitmap.height];
-          bitmap.close();
-          return { clean: isCleanJpeg(bytes), dimensions, header: sourceDimensions(bytes) };
-        },
-      );
+          return new Blob([new Uint8Array(output)], { type: "image/jpeg" });
+        });
+        const bytes = new Uint8Array(await converted.arrayBuffer());
+        const bitmap = await createImageBitmap(converted);
+        const dimensions = [bitmap.width, bitmap.height];
+        bitmap.close();
+        return { clean: isCleanJpeg(bytes), dimensions, header: sourceDimensions(bytes) };
+      });
       assert.deepEqual(result, { clean: true, dimensions: [2560, 1920], header: [2560, 1920] });
       console.log("PASS " + name + " 390px real HEIF decoder bridge " + mime);
     }
