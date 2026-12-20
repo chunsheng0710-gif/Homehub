@@ -176,6 +176,13 @@
       "when": 1797362000000,
       "tag": "0024_photo_rpc_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797768000000,
+      "tag": "0025_beta_legal_candidate",
+      "breakpoints": true
     }
   ]
 }

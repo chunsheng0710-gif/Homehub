@@ -14,3 +14,7 @@ https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021 （個資法第3、8�
 https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0060066 （不動產經紀業管理條例第21條）
 https://law.ftc.gov.tw/law/LawContent.aspx?id=FL040094 （公平會不動產廣告處理原則）
 https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=j0170001 （消費者保護法）
+
+## 5.5 候選資料庫與驗收
+
+0025 僅供 CI 拋棄式 PostgreSQL，不套用正式 Supabase。本專案依既有編號 SQL / journal 規則。草案閱讀紀錄由登入本人確認，資料庫生成時間、限定版本及唯一鍵去重，不允許一般帳號修改或刪除；不作為正式契約同意或權限授予。正式註冊前告知、直接 Auth API 與既有會員通知仍需確認。候選公開 view 只從既有可見物件及核准申請提取經紀業名稱，缺少或明顯不安全名稱時不顯示；名稱仍需人工查核。舊 view、底層 RLS 及其他既有讀取路徑未切換，正式發布前須整體驗證並遷移所有公開資料路徑。不得於正式環境建立草案紀錄。
