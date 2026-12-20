@@ -1,4 +1,4 @@
-# Read-only acceptance for deployment dep-dcjc4lrl550s73cc310g (0fc7e708).
+# Post-Live read-only acceptance for deployment dep-dcjgbus0916s73ann6jg (feb34e98).
 import re
 import time
 import urllib.request
@@ -45,8 +45,14 @@ for path in ("/", "/login", "/buy", "/rent", "/", "/login"):
             assert "max-age=31536000" in h.get("Strict-Transport-Security", "")
             assert all(x in h.get("Permissions-Policy", "") for x in ("camera=()", "microphone=()", "geolocation=()"))
             assert all(x in h.get("Cache-Control", "").lower() for x in ("private", "no-store"))
+            html = r.read().decode("utf-8")
+            assert "公開測試準備中" in html, "new Beta footer missing"
+            assert "照片上傳尚未開放" in html, "photo lock notice missing"
+            assert "物件詢問需登入並同意提供內容" in html, "updated inquiry notice missing"
+            assert "所有物件皆為虛構" not in html, "obsolete sample disclaimer present"
+            print(f"PASS BETA {path}: new footer, photo lock and inquiry notices", flush=True)
             doc = Document()
-            doc.feed(r.read().decode("utf-8"))
+            doc.feed(html)
             assert doc.nonces and all(x == nonce for x in doc.nonces), "SSR script nonce mismatch"
             assert doc.meta == [nonce], "missing or mismatched client nonce"
             print(f"PASS {path}: HTTP 200, TLS, CSP, unique nonce, SSR script match, HSTS, framing, referrer, permissions, private no-store; {time.monotonic()-started:.2f}s", flush=True)
