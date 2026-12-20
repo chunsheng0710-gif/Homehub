@@ -66,6 +66,12 @@ export function ListingDashboard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
+      <p className="rounded-lg border p-3 text-sm">
+        刊登前請確認合法委託、經紀業名稱、物件資訊及照片授權。
+        <Link to="/listing-rules" className="ml-1 underline" target="_blank" rel="noopener noreferrer">
+          房仲刊登規範（草案）
+        </Link>
+      </p>
       {editor !== undefined ? (
         <ListingEditor
           key={editor ?? "new"}

@@ -27,6 +27,13 @@ jobs:
       - name: Install locked dependencies
         id: install
         run: bun install --frozen-lockfile
+      - name: Generate route types from locked TanStack generator
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          bun -e 'import { Generator, getConfig } from "@tanstack/router-generator"; const root = process.cwd(); await new Generator({ config: getConfig({}, root), root }).run()'
+          grep -q "'/privacy'" src/routeTree.gen.ts
+          grep -q "'/terms'" src/routeTree.gen.ts
+          grep -q "'/listing-rules'" src/routeTree.gen.ts
       - name: TypeScript
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun run tsc --noEmit
