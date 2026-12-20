@@ -76,5 +76,21 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/beta-legal.sql
           # Preserve every historical assertion; test the new boundary separately.
           psql -v ON_ERROR_STOP=1 < drizzle/migrations/0026_beta_operations_candidate.sql
-          psql -v ON_ERROR_STOP=1 < tests/database/beta-operations.sql
+          # Rerun every locked-schema regression on 0026. Existing assertions remain.
+          echo 'BEGIN full 0026 locked-schema regression'
+          psql -v ON_ERROR_STOP=1 < tests/database/security.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/adversarial.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listings-latest.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-photos-locked.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/photo-recovery.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/member-workspace.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/platform-founder.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-billing.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
           psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/beta-operations.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/beta-operations-regression.sql
+          echo 'PASS: full 0026 locked-schema regression'

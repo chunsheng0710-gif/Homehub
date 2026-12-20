@@ -8,8 +8,8 @@ INSERT INTO public.platform_founder(user_id) VALUES('92000000-0000-4000-8000-000
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('92000000-0000-4000-8000-000000000002','agent'),
 ('92000000-0000-4000-8000-000000000003','admin');
-INSERT INTO public.agent_applications(user_id,status)
-VALUES('92000000-0000-4000-8000-000000000002','approved');
+INSERT INTO public.agent_applications(user_id,status,brokerage_name) VALUES
+('92000000-0000-4000-8000-000000000002', 'approved','CI Synthetic Brokerage');
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot)
 VALUES('92000000-0000-4000-8000-000000000002',1);
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping)

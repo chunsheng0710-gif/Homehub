@@ -7,9 +7,9 @@ INSERT INTO auth.users(id,email) VALUES
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('93000000-0000-4000-8000-000000000002','agent'),
 ('93000000-0000-4000-8000-000000000004','agent');
-INSERT INTO public.agent_applications(user_id,status) VALUES
-('93000000-0000-4000-8000-000000000002','approved'),
-('93000000-0000-4000-8000-000000000004','approved');
+INSERT INTO public.agent_applications(user_id,status,brokerage_name) VALUES
+('93000000-0000-4000-8000-000000000002', 'approved','CI Synthetic Brokerage'),
+('93000000-0000-4000-8000-000000000004', 'approved','CI Synthetic Brokerage');
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES
 ('93000000-0000-4000-8000-000000000002',1);
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,status)

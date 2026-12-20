@@ -6,8 +6,8 @@ INSERT INTO auth.users(id,email) VALUES
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('70000000-0000-0000-0000-000000000001','agent'),
 ('70000000-0000-0000-0000-000000000003','admin');
-INSERT INTO public.agent_applications(user_id,status) VALUES
-('70000000-0000-0000-0000-000000000001','approved');
+INSERT INTO public.agent_applications(user_id,status,brokerage_name) VALUES
+('70000000-0000-0000-0000-000000000001', 'approved','CI Synthetic Brokerage');
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES
 ('70000000-0000-0000-0000-000000000001',1);
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,status)

@@ -6,9 +6,9 @@ INSERT INTO auth.users(id,email) VALUES
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('30000000-0000-0000-0000-000000000001','agent'),
 ('30000000-0000-0000-0000-000000000002','agent');
-INSERT INTO public.agent_applications(user_id,status) VALUES
-('30000000-0000-0000-0000-000000000001','approved'),
-('30000000-0000-0000-0000-000000000002','approved');
+INSERT INTO public.agent_applications(user_id,status,brokerage_name) VALUES
+('30000000-0000-0000-0000-000000000001', 'approved','CI Synthetic Brokerage'),
+('30000000-0000-0000-0000-000000000002', 'approved','CI Synthetic Brokerage');
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES
 ('30000000-0000-0000-0000-000000000001',1);
 SET LOCAL ROLE authenticated;
