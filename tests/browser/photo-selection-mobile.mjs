@@ -84,6 +84,18 @@ try {
       session,
     );
     await page.goto(base + "/agent");
+    // Wait for actual authenticated application data, not just document navigation.
+    if (member === "agent") {
+      await page.getByRole("heading", { name: "CI HEIF draft" }).waitFor({ timeout: 45000 });
+    } else {
+      await page.getByText("目前沒有符合條件的物件。", { exact: true }).waitFor({ timeout: 45000 });
+    }
+    const actualOwner = await page.evaluate(async () => {
+      const { supabase } = await import("/src/integrations/supabase/client.ts");
+      const { data } = await supabase.auth.getSession();
+      return data.session?.user.id;
+    });
+    assert.equal(actualOwner, session.user.id, "client session must match fixture account");
     return session.user.id;
   }
   try {
@@ -117,9 +129,9 @@ try {
           picker.remove();
           try {
             await convertListingHeif({ data });
-            return false;
-          } catch {
-            return true;
+            return { rejected: false };
+          } catch (error) {
+            return { rejected: true, message: String(error) };
           }
         },
         { expectedOwner, listingId },
@@ -128,15 +140,18 @@ try {
     const other = await login("otherAgent");
     const checks = async () => (await (await fetch(api + "/__test/heif-checks")).json()).length;
     const before = await checks();
-    assert.equal(await directConversion(owner), true);
+    const forged = await directConversion(owner);
+    assert.equal(forged.rejected, true);
     assert.equal(await checks(), before, "forged owner must fail before the ownership RPC");
-    assert.equal(await directConversion(other), true);
-    assert.equal(await checks(), before + 1);
+    const denied = await directConversion(other);
+    assert.equal(denied.rejected, true);
+    assert.equal(await checks(), before + 1, "other agent RPC missing: " + denied.message);
     await login("agent");
     const afterLogin = await checks();
-    assert.equal(await directConversion(owner), true);
+    const lockedOwner = await directConversion(owner);
+    assert.equal(lockedOwner.rejected, true);
     const audit = await (await fetch(api + "/__test/heif-checks")).json();
-    assert.equal(audit.length, afterLogin + 1);
+    assert.equal(audit.length, afterLogin + 1, "owner RPC missing: " + lockedOwner.message);
     assert.deepEqual(audit.at(-2), { id: other, allowed: false });
     assert.deepEqual(audit.at(-1), { id: owner, allowed: true });
     console.log(
