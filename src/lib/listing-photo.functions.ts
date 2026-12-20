@@ -41,13 +41,10 @@ export const convertListingHeif = createServerFn({ method: "POST" })
     return { ...data, photo };
   })
   .handler(async ({ context, data }) => {
-    assertSessionOwner(data.expectedOwner, context.userId);
-    const allowed = await context.supabase.rpc("can_manage_listing_photos", {
-      _listing: data.listingId,
-    });
-    if (allowed.error || !allowed.data) throw new Error("無權處理照片");
-    const { requirePhotoUploadVerified } = await import("@/lib/photo-runtime.server");
-    requirePhotoUploadVerified();
+    const { requireHeifAccess, checkHeifOwnership } = await import("@/lib/heif-access.server");
+    const canManage = () =>
+      context.supabase.rpc("can_manage_listing_photos", { _listing: data.listingId });
+    await requireHeifAccess(data.expectedOwner, context.userId, canManage);
     const python = process.env["HOMEHUB_HEIF_PYTHON"];
     const script = process.env["HOMEHUB_HEIF_SCRIPT"];
     if (!python || !script) throw new Error("HEIF decoder unavailable");
@@ -58,10 +55,7 @@ export const convertListingHeif = createServerFn({ method: "POST" })
       new Uint8Array(await data.photo.arrayBuffer()),
       true,
     );
-    const recheck = await context.supabase.rpc("can_manage_listing_photos", {
-      _listing: data.listingId,
-    });
-    if (recheck.error || !recheck.data) throw new Error("無權處理照片");
+    await checkHeifOwnership(data.expectedOwner, context.userId, canManage);
     if (result.format !== "image/jpeg" || !isCleanJpeg(result.main))
       throw new Error("Invalid HEIF output");
     return { ownerId: context.userId, jpeg: Buffer.from(result.main).toString("base64") };

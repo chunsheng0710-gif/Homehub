@@ -5,6 +5,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { withPhotoRuntime } from "./lib/photo-runtime.server";
 import { legacyRedirect } from "./lib/legacy-redirect.server";
 import { secureResponse } from "./lib/security-headers.server";
+import { guardMultipart } from "./lib/multipart-limit.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -63,7 +64,9 @@ export default {
         return secureResponse(await handlePublicPhoto(request));
       }
       const handler = await getServerEntry();
-      const response = await withPhotoRuntime(env, () => handler.fetch(request, env, ctx));
+      const response = await guardMultipart(request, async (bounded) =>
+        withPhotoRuntime(env, () => handler.fetch(bounded, env, ctx)),
+      );
       return secureResponse(await normalizeCatastrophicSsrResponse(response), import.meta.env.PROD);
     } catch (error) {
       console.error(error);
