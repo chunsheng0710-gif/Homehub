@@ -20,6 +20,8 @@ const moderationBlocked = new Set();
 const moderationUnlisted = new Set();
 const moderationAudit = [];
 const inquiries = [];
+const supportTickets = [];
+const policyReceipts = new Map();
 const state = new Map();
 let listingFixture = false;
 let qualificationFixture = false;
@@ -108,6 +110,8 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     moderationUnlisted.clear();
     moderationAudit.length = 0;
     inquiries.length = 0;
+    supportTickets.length = 0;
+    policyReceipts.clear();
     send(200, {});
     return true;
   }
@@ -158,6 +162,8 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     "member_favorites",
     "member_saved_searches",
     "member_recent_views",
+    "support_tickets",
+    "policy_acknowledgements",
   ];
   const name = path.split("/").at(-1);
   if (listingFixture && ["property_listings", "property_listing_addresses"].includes(name)) {
@@ -199,6 +205,29 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       );
     } else send(200, list);
   };
+  if (name === "policy_acknowledgements") {
+    if (req.method !== "GET") {
+      send(403, { message: "direct write denied" });
+      return true;
+    }
+    const receipt = policyReceipts.get(id);
+    result(receipt && !suspended.has(id) ? [receipt] : []);
+    return true;
+  }
+  if (name === "support_tickets") {
+    if (req.method !== "GET") {
+      send(403, { message: "direct write denied" });
+      return true;
+    }
+    let own = supportTickets.filter(
+      (ticket) => !suspended.has(id) && (ticket.user_id === id || id === authorizedFounder),
+    );
+    const filter = url.searchParams.get("user_id");
+    if (filter) own = own.filter((ticket) => "eq." + ticket.user_id === filter);
+    if (url.searchParams.get("status")) own = own.filter((ticket) => ticket.status !== "resolved");
+    result(own.slice().reverse().slice(0, 50));
+    return true;
+  }
   if (name === "profiles") {
     const status = suspended.has(id) ? "suspended" : "active";
     result([{ ...user(id), display_name: "CI member", status }]);
@@ -364,6 +393,73 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     }
     if (input._expected !== id) {
       send(403, { message: "owner mismatch" });
+      return true;
+    }
+    if (name === "acknowledge_beta_draft") {
+      if (suspended.has(id) || input._version !== "beta-draft-2026-12-20-v0.1") {
+        send(403, { message: "receipt denied" });
+        return true;
+      }
+      if (!policyReceipts.has(id)) {
+        policyReceipts.set(id, {
+          user_id: id,
+          policy_version: input._version,
+          document_revision: "e52bca2832f35a2a9bb213d4bed1e27e0f71fca6",
+          acknowledged_at: new Date().toISOString(),
+        });
+      }
+      send(200, policyReceipts.get(id).acknowledged_at);
+      return true;
+    }
+    if (name === "create_beta_support_ticket") {
+      const message = String(input._message ?? "").trim();
+      if (
+        suspended.has(id) ||
+        !["support", "report", "appeal", "privacy"].includes(input._category) ||
+        message.length < 10 ||
+        message.length > 1000 ||
+        (input._listing &&
+          (input._category !== "report" ||
+            !rows.some((row) => row.id === input._listing && !hidden.has(row.id)))) ||
+        supportTickets.filter((ticket) => ticket.user_id === id).length >= 3
+      ) {
+        send(403, { message: "support denied" });
+        return true;
+      }
+      const ticket = {
+        id: "57000000-0000-4000-8000-" + String(supportTickets.length + 1).padStart(12, "0"),
+        user_id: id,
+        category: input._category,
+        listing_id: input._listing,
+        message,
+        status: "open",
+        response: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      supportTickets.push(ticket);
+      send(200, ticket.id);
+      return true;
+    }
+    if (name === "resolve_beta_support_ticket") {
+      const ticket = supportTickets.find((row) => row.id === input._ticket);
+      const response = String(input._response ?? "").trim();
+      if (
+        id !== authorizedFounder ||
+        !ticket ||
+        ticket.status !== input._from ||
+        !response ||
+        response.length > 1000 ||
+        ticket.status === "resolved" ||
+        (input._to !== "resolved" && !(ticket.status === "open" && input._to === "in_review"))
+      ) {
+        send(403, { message: "resolve denied" });
+        return true;
+      }
+      ticket.status = input._to;
+      ticket.response = response;
+      ticket.updated_at = new Date().toISOString();
+      send(200, true);
       return true;
     }
     if (name === "create_listing_inquiry") {
