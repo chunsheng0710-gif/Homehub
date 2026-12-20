@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { chromium, webkit } from "playwright";
 
 const origin = "http://127.0.0.1:5173";
@@ -103,6 +104,42 @@ for (const [name, engine] of [
       assert(result.size > 0 && result.size <= 3 * 1024 * 1024);
       if (filename === "mobile-alpha.png") assert(result.corner.every((v) => v >= 245));
       console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
+    }
+    // Actual bounded Python decoder, reached only by this offline browser harness.
+    await page.exposeFunction("decodeFixtureHeif", (input) => {
+      const result = spawnSync(
+        "/tmp/homehub-photo-venv/bin/python",
+        ["-I", "scripts/photo-heic-decode.py", "2560", "JPEG", "82"],
+        { input: Buffer.from(input), timeout: 20000, maxBuffer: 4 * 1024 * 1024 },
+      );
+      if (result.status !== 0) throw new Error("HEIF decoder rejected input");
+      return Array.from(result.stdout);
+    });
+    const heifBytes = readFileSync("tests/generated-photos/gps.heic").toString("base64");
+    for (const mime of ["image/heic", "image/heif"]) {
+      const result = await page.evaluate(
+        async ({ heifBytes, mime }) => {
+          const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
+          const source = Uint8Array.from(atob(heifBytes), (c) => c.charCodeAt(0));
+          const converted = await preparePhoto(
+            new File([source], "fixture.heic", { type: mime }),
+            async (blob) => {
+              const output = await window.decodeFixtureHeif(
+                Array.from(new Uint8Array(await blob.arrayBuffer())),
+              );
+              return new Blob([new Uint8Array(output)], { type: "image/jpeg" });
+            },
+          );
+          const bytes = new Uint8Array(await converted.arrayBuffer());
+          const bitmap = await createImageBitmap(converted);
+          const dimensions = [bitmap.width, bitmap.height];
+          bitmap.close();
+          return { clean: isCleanJpeg(bytes), dimensions, header: sourceDimensions(bytes) };
+        },
+        { heifBytes, mime },
+      );
+      assert.deepEqual(result, { clean: true, dimensions: [2560, 1920], header: [2560, 1920] });
+      console.log("PASS " + name + " 390px real HEIF decoder bridge " + mime);
     }
     const boundary = await page.evaluate(async () => {
       const { preparePhoto, safeSourceDimensions, ORIGINAL_PHOTO_BYTES } =

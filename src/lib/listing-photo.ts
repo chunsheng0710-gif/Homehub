@@ -147,11 +147,25 @@ export function safeSourceDimensions(dimensions: [number, number] | null): boole
   );
 }
 
-export async function preparePhoto(file: File): Promise<Blob> {
-  // HEIC/HEIF is not yet accepted: native iPhone decoding and metadata removal
-  // need independent device verification before expanding the format allowlist.
-  if (/^image\/(heic|heif)(-sequence)?$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name))
-    throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
+// Candidate decoder injection is explicit; production callers supply no decoder.
+export async function preparePhoto(
+  file: File,
+  decodeHeif?: (source: Blob) => Promise<Blob>,
+): Promise<Blob> {
+  // No production HEIF decoder is enabled until device and runtime acceptance.
+  if (/^image\/(heic|heif)(-sequence)?$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)) {
+    if (!decodeHeif) throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
+    if (file.size < 12 || file.size > 16 * 1024 * 1024) throw new Error("HEIC 尺寸超限");
+    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    if (String.fromCharCode(...header.slice(4, 8)) !== "ftyp")
+      throw new Error("HEIC 格式不符");
+    const converted = await decodeHeif(file);
+    if (converted.type !== "image/jpeg" || converted.size > MAX_PHOTO_BYTES)
+      throw new Error("HEIC 轉換結果不符");
+    const bytes = new Uint8Array(await converted.arrayBuffer());
+    if (!isCleanJpeg(bytes)) throw new Error("HEIC 轉換結果不安全");
+    return converted;
+  }
   const declared = file.type.toLowerCase();
   const generic = declared === "" || declared === "application/octet-stream";
   const mime = declared === "image/jpg" ? "image/jpeg" : declared;
