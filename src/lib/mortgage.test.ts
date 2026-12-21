@@ -16,7 +16,7 @@ describe("mortgage calculation", () => {
     expect(result.loan).toBe(8000000);
     expect(result.firstPayment).toBeCloseTo(31609.67, 1);
     expect(result.lastPayment).toBeCloseTo(result.firstPayment, 4);
-    expect(result.schedule[359].balance).toBe(0);
+    expect(result.schedule[359]!.balance).toBe(0);
     expect(result.schedule.reduce((sum, row) => sum + row.principal, 0)).toBeCloseTo(
       result.loan,
       4,
@@ -29,9 +29,9 @@ describe("mortgage calculation", () => {
   it("supports interest-only grace and declining principal payments", () => {
     const result = calculateMortgage({ ...base, graceMonths: 24, method: "principal" });
     expect(result.gracePayment).toBeCloseTo(16666.67, 2);
-    expect(result.schedule[23].balance).toBe(result.loan);
+    expect(result.schedule[23]!.balance).toBe(result.loan);
     expect(result.firstPayment).toBeGreaterThan(result.lastPayment);
-    expect(result.schedule[359].balance).toBe(0);
+    expect(result.schedule[359]!.balance).toBe(0);
   });
   it("rejects invalid values", () => {
     for (const patch of [

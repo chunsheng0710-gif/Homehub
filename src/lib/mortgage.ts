@@ -31,8 +31,7 @@ export function calculateMortgage(input: MortgageInput) {
   const loan = price - downPayment;
   const rate = annualRate / 1200;
   const term = months - graceMonths;
-  const regular =
-    rate === 0 ? loan / term : (loan * rate) / -Math.expm1(-term * Math.log1p(rate));
+  const regular = rate === 0 ? loan / term : (loan * rate) / -Math.expm1(-term * Math.log1p(rate));
   let balance = loan;
   let totalInterest = 0;
   const schedule = Array.from({ length: months }, (_, index) => {
@@ -42,7 +41,10 @@ export function calculateMortgage(input: MortgageInput) {
         ? 0
         : index === months - 1
           ? balance
-          : Math.min(balance, Math.max(0, method === "principal" ? loan / term : regular - interest));
+          : Math.min(
+              balance,
+              Math.max(0, method === "principal" ? loan / term : regular - interest),
+            );
     balance = Math.max(0, balance - principal);
     totalInterest += interest;
     return { month: index + 1, payment: principal + interest, principal, interest, balance };
@@ -50,8 +52,8 @@ export function calculateMortgage(input: MortgageInput) {
   return {
     loan,
     gracePayment: graceMonths ? loan * rate : 0,
-    firstPayment: schedule[graceMonths].payment,
-    lastPayment: schedule[months - 1].payment,
+    firstPayment: schedule[graceMonths]!.payment,
+    lastPayment: schedule[months - 1]!.payment,
     totalInterest,
     totalRepayment: loan + totalInterest,
     schedule,
