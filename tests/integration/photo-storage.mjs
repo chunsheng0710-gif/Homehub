@@ -82,8 +82,7 @@ const thumb = encode(640);
 for (const c of [owner.c, other.c, anon, admin]) {
   assert((await c.rpc("reserve_listing_photo", { _listing: listing })).error);
   assert(
-    (await c.rpc("reserve_listing_photo_format", { _listing: listing, _mime: "image/webp" }))
-      .error,
+    (await c.rpc("reserve_listing_photo_format", { _listing: listing, _mime: "image/webp" })).error,
   );
 }
 log("both reservation RPCs remain locked for every API role");
