@@ -1,7 +1,7 @@
 name: HOMEHUB isolated Storage acceptance
 on:
   push:
-    branches: ['ci/photo-storage-acceptance', 'ci/arelvoni-photo-runtime-5-7']
+    branches: ['ci/photo-storage-acceptance', 'ci/arelvoni-photo-runtime-5-7', 'ci/arelvoni-consolidated-mvp']
 permissions:
   contents: read
 jobs:
