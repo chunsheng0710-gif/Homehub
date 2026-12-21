@@ -53,7 +53,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           bun build tests/integration/photo-capacity.ts --target=node --format=esm --outfile=/tmp/homehub-photo-capacity.mjs
-          docker build -f tests/integration/photo-capacity.Dockerfile -t homehub-photo-capacity .
+          mkdir -p /tmp/homehub-capacity-context/scripts
+          cp scripts/photo-heic-decode.py scripts/photo-decode.py /tmp/homehub-capacity-context/scripts/
+          cp tests/integration/photo-capacity.Dockerfile /tmp/homehub-capacity-context/Dockerfile
+          docker build -t homehub-photo-capacity /tmp/homehub-capacity-context
           docker run --rm --network=none --memory=512m --memory-swap=512m --cpus=0.15 --pids-limit=64 -v "$PWD/tests/generated-photos:/fixtures:ro" -v /tmp/homehub-photo-capacity.mjs:/app/test.mjs:ro homehub-photo-capacity node /app/test.mjs
       - name: Public key guard regression
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

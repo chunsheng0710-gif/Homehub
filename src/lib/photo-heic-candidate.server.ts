@@ -1,7 +1,7 @@
 // Integration candidate only. Do not import into the production upload endpoint.
 import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
-import { withPhotoAdmission } from "@/lib/photo-admission.server";
+import { requireDecoderHeadroom, withPhotoAdmission } from "@/lib/photo-admission.server";
 import { cleanWebp } from "@/lib/photo-decoder.server";
 import { isCleanJpeg, MAX_PHOTO_BYTES, sourceDimensions } from "@/lib/listing-photo";
 
@@ -23,6 +23,7 @@ export async function decodeHeicVariants(
     throw new Error("Invalid HEIC input");
   return withPhotoAdmission(async () => {
     const render = async (edge: number, format: Format, quality: number) => {
+      requireDecoderHeadroom();
       const bytes = await new Promise<Buffer>((resolve, reject) => {
         const child = execFile(
           python,
@@ -35,7 +36,10 @@ export async function decodeHeicVariants(
             env: { LANG: "C.UTF-8" },
           },
           (error, stdout) => {
-            if (error) reject(new Error(error.killed ? "HEIC decode terminated" : "HEIC decode failed"));
+            if (error)
+              reject(
+                new Error(error.killed || error.signal ? "HEIC decode terminated" : "HEIC decode failed"),
+              );
             else resolve(stdout);
           },
         );
@@ -70,7 +74,11 @@ export async function decodeHeicVariants(
           throw new Error("HEIC variant dimensions mismatch");
         return { main: main.output, thumbnail: thumb.output, format };
       } catch (error) {
-        if (error instanceof Error && error.message === "HEIC decode terminated") throw error;
+        if (
+          error instanceof Error &&
+          (error.message === "HEIC decode terminated" || error.message.startsWith("Decoder memory"))
+        )
+          throw error;
         // Retry the whole pair in JPEG; never return partially validated variants.
       }
     }

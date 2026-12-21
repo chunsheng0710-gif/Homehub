@@ -30,6 +30,11 @@ for (const result of await Promise.all([first, second])) {
   assert.equal(result.format, "image/jpeg");
   assert.ok(result.main.length && result.thumbnail.length);
 }
+// Force actual cgroup pressure after the real decoding tests, without approaching the hard limit.
+const pressure = Buffer.alloc(128 * 1024 * 1024, 1);
+assert.throws(requireDecoderHeadroom, /headroom insufficient/);
+assert.equal(pressure[0], 1);
+console.log("PASS: actual cgroup memory pressure rejects admission");
 const after = events();
 assert.equal(after["oom"], before["oom"]);
 assert.equal(after["oom_kill"], before["oom_kill"]);

@@ -84,7 +84,22 @@ describe("isolated HEIC candidate integration", () => {
     expect(() => requirePhotoUploadVerified()).toThrow("照片完整解碼服務尚未驗收");
   }, 90000);
 
-  it("queues one concurrent decode and rejects excess or malformed inputs without opening the release gate", async () => {
+  it("releases only after a real subprocess timeout and serves the queued decode", async () => {
+    const data = fixture();
+    const timed = decodeHeicVariants(
+      process.env["HOMEHUB_TEST_PHOTO_PYTHON"] ?? resolve(".homehub-photo-runtime/bin/python"),
+      resolve("tests/integration/photo-slow-fixture.py"),
+      data,
+      true,
+    );
+    const rejection = expect(timed).rejects.toThrow("HEIC decode terminated");
+    const queued = decode(data, true);
+    await expect(decode(data)).rejects.toThrow("HEIC decoder busy");
+    await rejection;
+    expect((await queued).format).toBe("image/jpeg");
+  }, 90000);
+
+  it("queues one decode and rejects excess or malformed input without opening the release gate", async () => {
     const data = fixture();
     const first = decode(data);
     const second = decode(data);
