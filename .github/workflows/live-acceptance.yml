@@ -7,13 +7,24 @@ permissions:
 jobs:
   public-http:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Verify live public HTTP response
+      - name: Verify live security headers and HTTPS redirect
         run: |
           python3 - <<'PY'
           import urllib.request
-          for path in ("/", "/login", "/buy", "/rent"):
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect)
+          try:
+              opener.open("http://arelvoni.onrender.com/", timeout=90)
+              raise AssertionError("HTTP did not redirect")
+          except urllib.error.HTTPError as e:
+              assert e.code in (301, 302, 307, 308), e.code
+              assert e.headers.get("Location", "").startswith("https://arelvoni.onrender.com/"), "wrong redirect"
+              print("PASS HTTP to HTTPS", e.code, flush=True)
+          for path in ("/", "/login", "/buy", "/rent", "/account", "/agent"):
               req = urllib.request.Request("https://arelvoni.onrender.com" + path, headers={"User-Agent": "ARELVONI acceptance CI"})
               with urllib.request.urlopen(req, timeout=90) as response:
                   assert response.status == 200, (path, response.status)
@@ -23,9 +34,12 @@ jobs:
                       "Referrer-Policy": "no-referrer",
                       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
                   }.items():
-                      actual = response.headers.get(name)
-                      assert actual == expected, (path, name, actual)
-                  cache = response.headers.get("Cache-Control", "").lower()
-                  assert "no-store" in cache, (path, cache)
-                  print("PASS live HTTP", path, response.status, "security headers and no-store", flush=True)
+                      assert response.headers.get(name) == expected, (path, name)
+                  assert "no-store" in response.headers.get("Cache-Control", "").lower(), (path, "cache")
+                  csp = response.headers.get("Content-Security-Policy", "")
+                  assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp, (path, "CSP")
+                  assert "script-src" in csp and "'unsafe-eval'" not in csp, (path, "script CSP")
+                  hsts = response.headers.get("Strict-Transport-Security", "")
+                  assert any(s.strip().startswith("max-age=") and int(s.strip().split("=")[1]) >= 31536000 for s in hsts.split(";")), (path, "HSTS")
+                  print("PASS live HTTP", path, response.status, "CSP HSTS security headers no-store", flush=True)
           PY
