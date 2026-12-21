@@ -1,0 +1,42 @@
+name: ARELVONI live security audit
+on:
+  push:
+    branches: ['ci/arelvoni-live-security-20261221']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify production headers
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          host = "arelvoni.onrender.com"
+          opener = urllib.request.build_opener(NoRedirect)
+          try:
+              opener.open("http://" + host + "/", timeout=90)
+              raise AssertionError("HTTP did not redirect")
+          except urllib.error.HTTPError as e:
+              assert e.code in (301, 302, 307, 308), e.code
+              assert e.headers.get("Location", "").startswith("https://" + host + "/")
+              print("PASS HTTP to HTTPS", e.code, flush=True)
+          for path in ("/", "/login", "/buy", "/rent", "/agent", "/account"):
+              try:
+                  response = opener.open("https://" + host + path, timeout=90)
+              except urllib.error.HTTPError as e:
+                  response = e
+              with response as r:
+                  assert r.status in (200, 301, 302, 303, 307, 308), (path, r.status)
+                  for key, value in {"X-Content-Type-Options":"nosniff", "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer", "Permissions-Policy":"camera=(), microphone=(), geolocation=()"}.items():
+                      assert r.headers.get(key) == value, (path, key)
+                  assert "max-age=31536000" in r.headers.get("Strict-Transport-Security", ""), (path, "HSTS")
+                  csp = r.headers.get("Content-Security-Policy", "")
+                  assert "frame-ancestors 'none'" in csp and "object-src 'none'" in csp, (path, "CSP")
+                  assert "no-store" in r.headers.get("Cache-Control", "").lower(), (path, "cache")
+                  print("PASS", path, r.status, "CSP HSTS security headers no-store", flush=True)
+          PY
