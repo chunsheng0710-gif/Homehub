@@ -7,62 +7,43 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
-      - name: Inspect live response
-        shell: bash
+      - name: Read-only live GET and redirect audit
         run: |
-          set -euo pipefail
-          curl --silent --show-error --fail --retry 2 --max-time 120 -D /tmp/headers -o /dev/null https://arelvoni.onrender.com/
           python3 - <<'PY'
-          from pathlib import Path
-          headers = {}
-          for line in Path('/tmp/headers').read_text().splitlines():
-              if line.startswith('HTTP/'):
+          import subprocess, urllib.parse
+          failures = []
+          for host in ('arelvoni.com', 'arelvoni.onrender.com'):
+              for route in ('/', '/login', '/account', '/reset-password', '/agent'):
+                  url = 'https://' + host + route
+                  p = subprocess.run(['curl','-sS','--retry','2','--max-time','90','-D','-','-o','/dev/null',url], capture_output=True,text=True)
                   headers = {}
-                  print(line)
-              elif ':' in line:
-                  k,v = line.split(':',1)
-                  headers[k.lower()] = v.strip()
-          required = ['content-security-policy','strict-transport-security','x-content-type-options','referrer-policy','permissions-policy']
-          missing = []
-          for k in required + ['x-frame-options','cache-control']:
-              print(k + ': ' + headers.get(k,'MISSING'))
-              if k in required and not headers.get(k):
-                  missing.append(k)
-          if not headers.get('x-frame-options') and 'frame-ancestors' not in headers.get('content-security-policy',''):
-              missing.append('frame protection')
-          if headers.get('x-content-type-options','').lower() != 'nosniff':
-              missing.append('nosniff')
-          if missing:
-              raise SystemExit('Missing or invalid: '+', '.join(missing))
+                  status = ''
+                  for line in p.stdout.splitlines():
+                      if line.startswith('HTTP/'):
+                          status = line.split()[1]
+                          headers = {}
+                      elif ':' in line:
+                          k,v = line.split(':',1)
+                          headers[k.lower()] = v.strip()
+                  print(url, status, 'curl exit', p.returncode, flush=True)
+                  for k in ('content-security-policy','strict-transport-security','x-content-type-options','x-frame-options','referrer-policy','permissions-policy','cache-control'):
+                      print(k + ': ' + headers.get(k,'MISSING'), flush=True)
+                  if p.returncode or status not in ('200','301','302','303','307','308','401','403'):
+                      failures.append(url + ' status')
+                  if any(not headers.get(k) for k in ('content-security-policy','strict-transport-security','referrer-policy','permissions-policy')) or headers.get('x-content-type-options','').lower() != 'nosniff':
+                      failures.append(url + ' headers')
+                  if not headers.get('x-frame-options') and 'frame-ancestors' not in headers.get('content-security-policy',''):
+                      failures.append(url + ' frame protection')
+                  if route != '/' and 'no-store' not in headers.get('cache-control','').lower():
+                      failures.append(url + ' cache')
+              p = subprocess.run(['curl','-sS','--max-time','60','-o','/dev/null','-w','%{http_code} %{redirect_url}','http://' + host + '/'],capture_output=True,text=True)
+              parts = p.stdout.split()
+              target = urllib.parse.urlsplit(parts[1]) if len(parts)>1 else None
+              print('HTTP redirect',host,parts[0] if parts else 'missing',target.scheme if target else '',target.hostname if target else '',flush=True)
+              if p.returncode or not parts or parts[0] not in ('301','302','307','308') or not target or target.scheme != 'https' or target.hostname not in ('arelvoni.com','arelvoni.onrender.com'):
+                  failures.append(host + ' redirect')
+          if failures:
+              raise SystemExit('; '.join(failures))
           PY
-      - name: Inspect HTTP redirect
-        run: |
-          curl --silent --show-error --max-time 60 -o /dev/null -w '%{http_code} %{redirect_url}\n' http://arelvoni.onrender.com/
-      - name: Inspect anonymous sensitive pages
-        shell: bash
-        run: |
-          set -euo pipefail
-          for route in /login /auth /account /reset-password /agent; do
-            curl --silent --show-error --max-time 90 -D /tmp/sensitive-headers -o /dev/null "https://arelvoni.onrender.com${route}"
-            ROUTE="$route" python3 - <<'PY'
-          import os
-          from pathlib import Path
-          headers = {}
-          status = ''
-          for line in Path('/tmp/sensitive-headers').read_text().splitlines():
-              if line.startswith('HTTP/'):
-                  status = line.split()[1]
-                  headers = {}
-              elif ':' in line:
-                  k, v = line.split(':', 1)
-                  headers[k.lower()] = v.strip()
-          cache = headers.get('cache-control', '')
-          print(os.environ['ROUTE'], status, 'cache-control:', cache)
-          if status not in ('200', '301', '302', '303', '307', '308', '401', '403'):
-              raise SystemExit('Unexpected response status')
-          if 'no-store' not in [v.strip().lower() for v in cache.split(',')]:
-              raise SystemExit('Missing no-store')
-          PY
-          done
