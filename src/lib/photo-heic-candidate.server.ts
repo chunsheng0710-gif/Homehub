@@ -38,7 +38,9 @@ export async function decodeHeicVariants(
           (error, stdout) => {
             if (error)
               reject(
-                new Error(error.killed || error.signal ? "HEIC decode terminated" : "HEIC decode failed"),
+                new Error(
+                  error.killed || error.signal ? "HEIC decode terminated" : "HEIC decode failed",
+                ),
               );
             else resolve(stdout);
           },
