@@ -12,7 +12,7 @@ jobs:
       - name: Verify production headers
         run: |
           python3 - <<'PY'
-          import urllib.request, urllib.error
+          import urllib.request, urllib.error, time
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self, *args, **kwargs):
                   return None
@@ -26,10 +26,16 @@ jobs:
               assert e.headers.get("Location", "").startswith("https://" + host + "/")
               print("PASS HTTP to HTTPS", e.code, flush=True)
           for path in ("/", "/login", "/buy", "/rent", "/agent", "/account"):
-              try:
-                  response = opener.open("https://" + host + path, timeout=90)
-              except urllib.error.HTTPError as e:
-                  response = e
+              for attempt in range(5):
+                  try:
+                      response = opener.open("https://" + host + path, timeout=60)
+                  except urllib.error.HTTPError as e:
+                      response = e
+                  if response.status not in (502, 503, 504) or attempt == 4:
+                      break
+                  print("RETRY", path, response.status, flush=True)
+                  response.close()
+                  time.sleep(10)
               with response as r:
                   assert r.status in (200, 301, 302, 303, 307, 308), (path, r.status)
                   for key, value in {"X-Content-Type-Options":"nosniff", "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer", "Permissions-Policy":"camera=(), microphone=(), geolocation=()"}.items():
