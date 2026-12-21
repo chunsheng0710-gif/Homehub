@@ -49,6 +49,12 @@ jobs:
         env:
           HOMEHUB_TEST_PHOTO_PYTHON: /tmp/homehub-photo-venv/bin/python
         run: bun run test
+      - name: Constrained photo capacity (512 MiB / 0.15 vCPU, offline)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          bun build tests/integration/photo-capacity.ts --target=node --format=esm --outfile=/tmp/homehub-photo-capacity.mjs
+          docker build -f tests/integration/photo-capacity.Dockerfile -t homehub-photo-capacity .
+          docker run --rm --network=none --memory=512m --memory-swap=512m --cpus=0.15 --pids-limit=64 -v "$PWD/tests/generated-photos:/fixtures:ro" -v /tmp/homehub-photo-capacity.mjs:/app/test.mjs:ro homehub-photo-capacity node /app/test.mjs
       - name: Public key guard regression
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python3 tests/test-public-key-guard.py

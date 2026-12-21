@@ -84,11 +84,12 @@ describe("isolated HEIC candidate integration", () => {
     expect(() => requirePhotoUploadVerified()).toThrow("照片完整解碼服務尚未驗收");
   }, 90000);
 
-  it("rejects concurrent decoding and malformed inputs without opening the release gate", async () => {
+  it("queues one concurrent decode and rejects excess or malformed inputs without opening the release gate", async () => {
     const data = fixture();
     const first = decode(data);
+    const second = decode(data);
     await expect(decode(data)).rejects.toThrow("HEIC decoder busy");
-    await first;
+    await Promise.all([first, second]);
     await expect(decode(data.slice(0, 24))).rejects.toThrow("HEIC image processing failed");
     await expect(decode(new Uint8Array(16 * 1024 * 1024 + 1))).rejects.toThrow(
       "Invalid HEIC input",

@@ -1,9 +1,8 @@
 import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
+import { withPhotoAdmission } from "@/lib/photo-admission.server";
 import type { ImagesBinding } from "@/lib/photo-decoder.server";
 import { isCleanJpeg, MAX_PHOTO_BYTES } from "@/lib/listing-photo";
-
-let decoding = false;
 
 async function readInput(stream: ReadableStream<Uint8Array>) {
   const reader = stream.getReader();
@@ -48,9 +47,7 @@ export function createNodePhotoBinding(python: string, script: string): ImagesBi
             quality > 100
           )
             throw new Error("Invalid decoder options");
-          if (decoding) throw new Error("Image decoder busy");
-          decoding = true;
-          try {
+          return withPhotoAdmission(async () => {
             const bytes = await readInput(stream);
             const result = await new Promise<Buffer>((resolve, reject) => {
               const child = execFile(
@@ -80,9 +77,7 @@ export function createNodePhotoBinding(python: string, script: string): ImagesBi
               child.stdin?.end(bytes);
             });
             return { response: () => new Response(new Uint8Array(result)) };
-          } finally {
-            decoding = false;
-          }
+          }, false);
         },
       }),
     }),
