@@ -74,6 +74,10 @@ try {
   assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
   console.log("PASS: truthful Beta preparation and locked photo notice at 390px");
   console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
+  await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
+  await page.getByLabel("年利率（%）").fill("0");
+  await page.getByLabel("還款方式").selectOption("principal");
+  await noOverflow();
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.equal(await tabBar.getByRole("link").count(), 5);
@@ -162,6 +166,7 @@ try {
   await visible(page.getByRole("heading", { name: "CI 合成出售物件 01" }));
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
+  await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
   await noOverflow();
   await control("/__test/hide?id=" + id);
