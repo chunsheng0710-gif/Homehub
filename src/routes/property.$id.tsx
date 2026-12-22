@@ -10,6 +10,7 @@ import { ListingMemberActions } from "@/components/member/ListingMemberActions";
 import { ListingInquiry } from "@/components/member/ListingInquiry";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
 import { MortgageCalculator } from "@/components/property/MortgageCalculator";
+import { ListingShare } from "@/components/property/ListingShare";
 
 export const Route = createFileRoute("/property/$id")({
   staleTime: 0,
@@ -82,6 +83,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       {!rent && l.price_twd !== null && (
         <MortgageCalculator key={l.id} initialPrice={l.price_twd} />
       )}
+      <ListingShare key={l.id} listingId={l.id} />
       <ListingInquiry listingId={l.id} />
       <p className="text-sm text-muted-foreground">完整地址與聯絡資訊暫不公開。</p>
     </main>

@@ -168,6 +168,10 @@ try {
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
+  await page.getByRole("button", { name: "產生分享文案" }).click();
+  await visible(page.getByLabel("分享文案"));
+  assert.match(await page.getByLabel("分享文案").inputValue(), /https:\/\/arelvoni\.onrender\.com\/property\//);
+  await noOverflow();
   await noOverflow();
   await control("/__test/hide?id=" + id);
   await visible(page.getByRole("heading", { name: "找不到公開物件" }));
