@@ -75,6 +75,15 @@ try {
   const quickNav = page.getByRole("navigation", { name: "創辦人快速導覽" });
   await quickNav.waitFor();
   assert.equal(await quickNav.getByRole("link").count(), 6);
+  const navButtons = await quickNav.getByRole("link").evaluateAll((links) =>
+    links.map((link) => ({
+      width: link.getBoundingClientRect().width,
+      height: link.getBoundingClientRect().height,
+    })),
+  );
+  assert.ok(
+    navButtons.every((b) => b.height >= 44 && Math.abs(b.width - navButtons[0].width) < 1),
+  );
   for (const href of await quickNav
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {

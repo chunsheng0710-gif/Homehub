@@ -55,8 +55,8 @@ export function PublicListingPhotos({
   return (
     <div
       className={
-        "flex items-center justify-center gap-2 rounded-2xl bg-muted text-muted-foreground " +
-        (cover ? "aspect-[16/11] flex-col" : "aspect-video")
+        "av-photo-empty flex items-center justify-center gap-2 rounded-xl text-muted-foreground " +
+        (cover ? "aspect-[3/1]" : "aspect-[5/2]")
       }
     >
       <Home className="size-8" /> 尚無公開照片

@@ -190,8 +190,9 @@
 .av-empty { border: 1px solid var(--border); border-radius: 1.25rem; background: linear-gradient(155deg, var(--card), var(--secondary)); }
 .av-empty-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-inline: auto; border-radius: 1rem; background: var(--sky-soft); color: var(--sky-deep); }
 .av-anchor { scroll-margin-top: calc(5rem + env(safe-area-inset-top)); min-width: 0; }
-.av-quick-nav { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
-.av-quick-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem .8rem; border-radius: .75rem; background: var(--secondary); color: var(--foreground); font-size: .8125rem; font-weight: 600; }
+.av-quick-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .625rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.av-quick-nav[aria-label="創辦人快速導覽"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.av-quick-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; padding: .5rem .25rem; text-align: center; border-radius: .75rem; background: var(--secondary); color: var(--foreground); font-size: .8125rem; font-weight: 600; }
 .av-quick-nav a:hover { background: var(--accent); }
 .av-metric { min-width: 0; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); box-shadow: 0 4px 15px -12px oklch(0.23 0.045 255 / .35); }
 .av-metric:nth-child(3n+1) { border-top: 3px solid var(--sky-deep); }
@@ -203,3 +204,9 @@
 .av-auth-card { border-top: 4px solid var(--sky-deep); }
 @media (min-width: 768px) { .av-page-heading { padding: 1.75rem; } }
 @media (prefers-reduced-motion: reduce) { .av-listing-card, .av-quick-nav a { transition: none; } }
+
+.av-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.av-action-row > button { min-height: 44px; }
+.av-photo-empty { min-height: 7rem; padding: 1rem; background: linear-gradient(135deg, var(--secondary), var(--muted)); }
+.av-review-embedded { border-top: 1px solid var(--border); padding-top: 1rem; }
+@media (min-width: 768px) { .av-quick-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } .av-quick-nav[aria-label="創辦人快速導覽"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

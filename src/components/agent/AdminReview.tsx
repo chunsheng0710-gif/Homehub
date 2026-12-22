@@ -56,7 +56,9 @@ export function AdminReview({
   }
 
   return (
-    <section className="av-surface mt-4 space-y-4 p-4">
+    <section
+      className={founderMode ? "av-review-embedded mt-4 space-y-4" : "av-surface mt-4 space-y-4 p-4"}
+    >
       <h2 className="text-xl font-bold">
         {founderMode ? "創辦人｜房仲審核後台" : "管理員｜房仲審核後台"}
       </h2>

@@ -92,6 +92,15 @@ function AccountContent({ userId }: { userId: string }) {
         </Button>
       </div>
 
+      {data.profile.status === "active" && (
+        <nav aria-label="會員中心快速導覽" className="av-quick-nav mt-4">
+          <a href="#account-security">帳號安全</a>
+          <a href="#account-search">找房中心</a>
+          <a href="#account-inquiries">物件詢問</a>
+          <a href="#account-qualification">房仲申請</a>
+        </nav>
+      )}
+
       <div className="av-surface mt-6 p-5 md:p-8">
         <div className="flex items-center gap-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
@@ -137,14 +146,6 @@ function AccountContent({ userId }: { userId: string }) {
         </dl>
       </div>
 
-      {data.profile.status === "active" && (
-        <nav aria-label="會員中心快速導覽" className="av-quick-nav mt-4">
-          <a href="#account-security">帳號安全</a>
-          <a href="#account-search">找房中心</a>
-          <a href="#account-inquiries">物件詢問</a>
-          <a href="#account-qualification">房仲申請</a>
-        </nav>
-      )}
       {data.profile.status === "active" && (
         <div id="account-security" className="av-anchor">
           <MfaSettings key={userId} userId={userId} />

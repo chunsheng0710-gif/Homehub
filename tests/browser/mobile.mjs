@@ -138,6 +138,11 @@ try {
   await page.goto(base + "/buy");
   await visible(page.getByText("CI 合成出售物件 01", { exact: true }));
   assert.equal(await page.locator("article").count(), 20);
+  const emptyPhoto = page.locator("article .av-photo-empty").first();
+  await visible(emptyPhoto);
+  const emptyBounds = await emptyPhoto.boundingBox();
+  assert.ok(emptyBounds && emptyBounds.height <= 160);
+  console.log("PASS: compact honest photo placeholder leaves room for listing facts");
   await noOverflow();
   console.log("PASS: 390px purchase results, 20 rows, no horizontal overflow");
   await page.getByLabel("排序").selectOption("price_asc");

@@ -34,19 +34,20 @@ function PreviewDashboard({ userId }: { userId: string }) {
         預覽模式・所有示例僅存在畫面中；禁止正式儲存、上架、照片上傳及名片公開。
       </p>
       <h3 className="text-2xl font-semibold text-primary">房仲物件管理</h3>
-      <Button variant="outline" onClick={() => setShowPro(!showPro)}>
-        {showPro ? "關閉 Agent Pro 預覽" : "開啟 Agent Pro 預覽"}
-      </Button>
+      <div className="av-action-row">
+        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
+          {showPro ? "關閉 Agent Pro 預覽" : "開啟 Agent Pro 預覽"}
+        </Button>
+        {!editor && <Button onClick={() => setEditor("new")}>新增物件（預覽）</Button>}
+      </div>
       {showPro && <AgentProWorkspacePreview userId={userId} />}
-      {editor ? (
+      {editor && (
         <ListingEditorPreview
           key={editor}
           userId={userId}
           editing={editor === "edit"}
           onClose={() => setEditor(null)}
         />
-      ) : (
-        <Button onClick={() => setEditor("new")}>新增物件（預覽）</Button>
       )}
       {photos && (
         <section className="space-y-3 rounded-xl border p-4">

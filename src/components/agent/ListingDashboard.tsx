@@ -74,12 +74,18 @@ export function ListingDashboard({ userId }: { userId: string }) {
         <a href="#agent-allowance">刊登額度</a>
         <a href="#agent-properties">物件清單</a>
       </nav>
-      <div id="agent-tools" className="av-anchor" />
-      <Button variant="outline" onClick={() => setShowPro(!showPro)}>
-        {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
-      </Button>
+      <div id="agent-tools" className="av-anchor av-action-row">
+        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
+          {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
+        </Button>
+        {editor === undefined && (
+          <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>
+            新增物件
+          </Button>
+        )}
+      </div>
       {showPro && <AgentProWorkspace key={userId} userId={userId} />}
-      {editor !== undefined ? (
+      {editor !== undefined && (
         <ListingEditor
           key={editor ?? "new"}
           userId={userId}
@@ -90,10 +96,6 @@ export function ListingDashboard({ userId }: { userId: string }) {
             await client.invalidateQueries({ queryKey: key });
           }}
         />
-      ) : (
-        <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>
-          新增物件
-        </Button>
       )}
       {photoListing && (
         <div>
