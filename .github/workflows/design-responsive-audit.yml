@@ -29,6 +29,15 @@ jobs:
           npm install --prefix /tmp/av3-browser --no-audit --no-fund playwright@1.51.1
           /tmp/av3-browser/node_modules/.bin/playwright install chromium
           node -e 'const {chromium}=require("/tmp/av3-browser/node_modules/playwright"); (async()=>{const b=await chromium.launch(); await b.close(); console.log("PASS: Chromium runtime preflight")})().catch(e=>{console.error(e);process.exit(1)})'
+      - name: Install and verify Traditional Chinese test font
+        timeout-minutes: 2
+        run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          curl --fail --location --retry 1 --connect-timeout 10 --max-time 75 -o "$HOME/.local/share/fonts/NotoSansCJKtc-Regular.otf" https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Regular.otf
+          fc-cache -f "$HOME/.local/share/fonts"
+          fc-match -f '%{family}\n' 'Noto Sans CJK TC:lang=zh-tw' | grep -F 'Noto Sans CJK TC'
+          fc-list ':lang=zh-tw' family | grep -F 'Noto Sans CJK TC'
+          echo 'PASS: Traditional Chinese font available for visual audit'
       - name: Run loopback-only visual audit
         timeout-minutes: 4
         run: |
