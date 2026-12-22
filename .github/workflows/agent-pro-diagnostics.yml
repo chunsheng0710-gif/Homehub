@@ -1,0 +1,29 @@
+name: ARELVONI targeted Agent Pro diagnostics
+on:
+  push:
+    branches: ['diagnostics/arelvoni-agent-pro-20261222']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - name: Type diagnostics and exact formatting patch
+        shell: bash
+        run: |
+          set +e
+          bun run tsc --noEmit --pretty false
+          ts_status=$?
+          set -e
+          bunx --no-install prettier --write src/lib/agent-pro.ts src/lib/agent-pro.functions.ts src/components/agent/PublicAgentCard.tsx src/components/agent/AgentProWorkspace.tsx src/components/founder/FounderAgentQualification.tsx src/components/founder/FounderHQ.tsx src/routes/agent.tsx src/test/agent-pro.test.ts src/integrations/supabase/types.ts tests/integration/agent-pro.mjs
+          git diff -- src/lib/agent-pro.ts src/lib/agent-pro.functions.ts src/components/agent/PublicAgentCard.tsx src/components/agent/AgentProWorkspace.tsx src/components/founder/FounderAgentQualification.tsx src/components/founder/FounderHQ.tsx src/routes/agent.tsx src/test/agent-pro.test.ts src/integrations/supabase/types.ts tests/integration/agent-pro.mjs
+          echo "TypeScript exit: $ts_status"
+          # No credentials, repository writes, production calls or changes to regular CI.
