@@ -6,9 +6,9 @@ import { z } from "zod";
 
 export const Route = createFileRoute("/agent")({
   ssr: false,
-  validateSearch: (raw: Record<string, unknown>) => {
+  validateSearch: (raw: Record<string, unknown>): { card?: string } => {
     const card = z.string().uuid().safeParse(raw["card"]);
-    return { card: card.success ? card.data : undefined };
+    return card.success ? { card: card.data } : {};
   },
   head: () => ({
     meta: [{ title: "房仲物件後台｜ARELVONI 寓序里" }, { name: "robots", content: "noindex" }],

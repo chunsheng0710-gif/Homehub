@@ -19,10 +19,13 @@ export const cardFields = z
   })
   .strict();
 export const cardInput = ownerInput.extend({ fields: cardFields });
-const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
-  const date = new Date(value + "T00:00:00Z");
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-});
+const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const date = new Date(value + "T00:00:00Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  });
 export const clientFields = z
   .object({
     client_label: z.string().trim().min(1).max(80),

@@ -9,7 +9,11 @@ import {
   crmStageLabels,
   taipeiToday,
 } from "@/lib/agent-pro";
-import { changeAgentProClient, getAgentProWorkspace, saveAgentProCard } from "@/lib/agent-pro.functions";
+import {
+  changeAgentProClient,
+  getAgentProWorkspace,
+  saveAgentProCard,
+} from "@/lib/agent-pro.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
 const fieldClass = "min-h-11 w-full rounded-lg border bg-background px-3 text-base";
@@ -53,7 +57,9 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
           <button className={buttonClass} disabled={page === 0} onClick={() => setPage(page - 1)}>
             上一頁
           </button>
-          <span>共 {total} 位｜第 {page + 1} 頁</span>
+          <span>
+            共 {total} 位｜第 {page + 1} 頁
+          </span>
           <button
             className={buttonClass}
             disabled={(page + 1) * 20 >= total}
@@ -116,24 +122,46 @@ function CardEditor({
       <fieldset disabled={busy} className="space-y-3">
         <label className="block">
           公開姓名
-          <input name="public_name" className={fieldClass} required maxLength={50} defaultValue={card?.public_name ?? ""} />
+          <input
+            name="public_name"
+            className={fieldClass}
+            required
+            maxLength={50}
+            defaultValue={card?.public_name ?? ""}
+          />
         </label>
         <label className="block">
           公開介紹
-          <textarea name="bio" className={fieldClass} maxLength={500} defaultValue={card?.bio ?? ""} />
+          <textarea
+            name="bio"
+            className={fieldClass}
+            maxLength={500}
+            defaultValue={card?.bio ?? ""}
+          />
         </label>
         <label className="flex items-start gap-2">
           <input type="checkbox" name="opted_in" defaultChecked={card?.opted_in ?? false} />
           同意公開名片及經紀業名稱，取消勾選可撤下
         </label>
         <label className="flex items-start gap-2">
-          <input type="checkbox" name="show_listings" defaultChecked={card?.show_listings ?? false} />
+          <input
+            type="checkbox"
+            name="show_listings"
+            defaultChecked={card?.show_listings ?? false}
+          />
           同意顯示已公開授權物件
         </label>
-        <button className={buttonClass} type="submit">儲存名片設定</button>
+        <button className={buttonClass} type="submit">
+          儲存名片設定
+        </button>
       </fieldset>
       {card && (
-        <a className="block break-all underline" href={agentCardUrl(card.card_id)} target="_blank" rel="noreferrer">
+        <a
+          className="block break-all underline"
+          href={agentCardUrl(card.card_id)}
+          target="_blank"
+          rel="noreferrer"
+        >
           查看名片連結（仍須確認公開資格）
         </a>
       )}
@@ -212,27 +240,50 @@ function ClientEditor({
       <fieldset disabled={busy} className="space-y-3">
         <label className="block">
           客戶稱呼
-          <input name="client_label" required maxLength={80} defaultValue={row?.client_label ?? ""} className={fieldClass} />
+          <input
+            name="client_label"
+            required
+            maxLength={80}
+            defaultValue={row?.client_label ?? ""}
+            className={fieldClass}
+          />
         </label>
         <label className="block">
           需求
-          <textarea name="needs" maxLength={2000} defaultValue={row?.needs ?? ""} className={fieldClass} />
+          <textarea
+            name="needs"
+            maxLength={2000}
+            defaultValue={row?.needs ?? ""}
+            className={fieldClass}
+          />
         </label>
         <label className="block">
           進度
           <select name="stage" defaultValue={row?.stage ?? "new"} className={fieldClass}>
             {crmStages.map((stage) => (
-              <option key={stage} value={stage}>{crmStageLabels[stage]}</option>
+              <option key={stage} value={stage}>
+                {crmStageLabels[stage]}
+              </option>
             ))}
           </select>
         </label>
         <label className="block">
           回訪日期
-          <input name="follow_up_on" type="date" defaultValue={row?.follow_up_on ?? ""} className={fieldClass} />
+          <input
+            name="follow_up_on"
+            type="date"
+            defaultValue={row?.follow_up_on ?? ""}
+            className={fieldClass}
+          />
         </label>
         <label className="block">
           私人備註
-          <textarea name="notes" maxLength={2000} defaultValue={row?.notes ?? ""} className={fieldClass} />
+          <textarea
+            name="notes"
+            maxLength={2000}
+            defaultValue={row?.notes ?? ""}
+            className={fieldClass}
+          />
         </label>
         {!row && (
           <label className="flex items-start gap-2">
@@ -241,7 +292,9 @@ function ClientEditor({
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={buttonClass}>{row ? "儲存修改" : "新增客戶"}</button>
+          <button type="submit" className={buttonClass}>
+            {row ? "儲存修改" : "新增客戶"}
+          </button>
           {row && (
             <button type="button" className={buttonClass} onClick={() => setDeleting(!deleting)}>
               刪除客戶
