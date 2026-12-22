@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { agentProMock, resetAgentPro } from "./agent-pro-mock.mjs";
 import { billingRead, billingWrite, resetBilling } from "./billing-mock.mjs";
 
 import {
@@ -118,6 +119,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     privateListings.length = 0;
     heifChecks.length = 0;
     privateAddresses.clear();
+    resetAgentPro();
     resetBilling();
     resetSubscriptions();
     admins.clear();
@@ -164,6 +166,17 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     send(200, {});
     return true;
   }
+  if (
+    await agentProMock(req, url, send, res, {
+      id,
+      founder,
+      authorizedFounder,
+      agentIds,
+      suspended,
+      listingFixture,
+    })
+  )
+    return true;
   const tables = [
     "agent_subscriptions",
     "subscription_draft_audit",

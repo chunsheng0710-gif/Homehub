@@ -73,7 +73,7 @@ jobs:
           mkdir -p /tmp/homehub-browser
           npm install --prefix /tmp/homehub-browser --no-audit --no-fund playwright@1.51.1
           /tmp/homehub-browser/node_modules/.bin/playwright install --with-deps chromium
-          cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs tests/browser/photo-selection-mobile.mjs /tmp/homehub-browser/
+          cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs tests/browser/photo-selection-mobile.mjs tests/browser/agent-pro-mobile.mjs /tmp/homehub-browser/
           node tests/browser/mock-supabase.mjs >/tmp/homehub-mock.log 2>&1 &
           mock_pid=$!
           bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
@@ -88,6 +88,7 @@ jobs:
           node /tmp/homehub-browser/founder-mobile.mjs
           node /tmp/homehub-browser/subscription-mobile.mjs
           node /tmp/homehub-browser/photo-selection-mobile.mjs
+          node /tmp/homehub-browser/agent-pro-mobile.mjs
       - name: Original WebKit and Chromium photo regression (390px, offline)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
