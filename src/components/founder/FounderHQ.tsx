@@ -271,7 +271,9 @@ function FounderReviewEntry({ userId }: { userId: string }) {
   return (
     <section className="mt-6 space-y-3 rounded-xl border bg-card p-4">
       <h2 className="text-xl font-semibold text-primary">創辦人房仲審核</h2>
-      <p className="text-sm text-muted-foreground">核准、拒絕或退回補件，所有操作均保留審核紀錄。</p>
+      <p className="text-sm text-muted-foreground">
+        核准、拒絕或退回補件，所有操作均保留審核紀錄。
+      </p>
       <Button variant="outline" onClick={() => setOpen(!open)}>
         {open ? "關閉房仲審核" : "開啟房仲審核"}
       </Button>

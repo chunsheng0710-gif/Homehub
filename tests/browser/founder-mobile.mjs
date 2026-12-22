@@ -325,7 +325,10 @@ try {
   const applicant = await sessionFor("a");
   const application = await fetch(api + "/rest/v1/agent_applications", {
     method: "POST",
-    headers: { Authorization: "Bearer " + applicant.access_token, "Content-Type": "application/json" },
+    headers: {
+      Authorization: "Bearer " + applicant.access_token,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({
       user_id: applicant.user.id,
       brokerage_name: "CI Review Brokerage",

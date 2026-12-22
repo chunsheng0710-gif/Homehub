@@ -7,7 +7,13 @@ import { getAdminReviewQueue, reviewQualification } from "@/lib/agent.functions"
 import { reviewSchema } from "@/lib/agent-validation";
 import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
 
-export function AdminReview({ userId, founderMode = false }: { userId: string; founderMode?: boolean }) {
+export function AdminReview({
+  userId,
+  founderMode = false,
+}: {
+  userId: string;
+  founderMode?: boolean;
+}) {
   const client = useQueryClient();
   const key = privateQueryKey("admin-review", userId);
   const query = useQuery({

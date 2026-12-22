@@ -258,7 +258,8 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     ["agent_applications", "agent_application_reviews", "founding_agent_benefits"].includes(name)
   ) {
     if (qualificationFixture) {
-      const own = application && (application.user_id === id || admins.has(id) || id === authorizedFounder);
+      const own =
+        application && (application.user_id === id || admins.has(id) || id === authorizedFounder);
       const userFilter = url.searchParams.get("user_id");
       const matchesUser = !userFilter || userFilter === "eq." + application?.user_id;
       if (name === "agent_applications" && req.method === "POST") {
