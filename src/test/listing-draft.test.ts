@@ -37,7 +37,8 @@ describe("listing draft validation", () => {
   });
   it("rejects a district from a different city", () => {
     expect(
-      saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, district: "左營區" } }).success,
+      saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, district: "左營區" } })
+        .success,
     ).toBe(false);
   });
   it("rejects invalid prices and area", () => {

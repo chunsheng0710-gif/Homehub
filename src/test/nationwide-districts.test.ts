@@ -33,7 +33,9 @@ describe("candidate administrative area registry", () => {
 
   it("rejects mismatched cities and supports legacy spelling and islands", () => {
     expect(isRegisteredArea("高雄市", "西屯區")).toBe(false);
-    expect(publicSearchPlan({ city: "高雄市", district: "xitun" }, "sale").invalidLocation).toBe(true);
+    expect(publicSearchPlan({ city: "高雄市", district: "xitun" }, "sale").invalidLocation).toBe(
+      true,
+    );
     expect(isRegisteredArea("臺中市", "西屯區")).toBe(true);
     expect(isRegisteredArea("台東縣", "台東市")).toBe(true);
     expect(isRegisteredArea("金門縣", "烏坵鄉")).toBe(true);

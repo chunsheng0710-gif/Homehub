@@ -1,4 +1,8 @@
-import { ADMINISTRATIVE_CITIES, districtsForCity, isRegisteredArea } from "@/data/administrative-areas";
+import {
+  ADMINISTRATIVE_CITIES,
+  districtsForCity,
+  isRegisteredArea,
+} from "@/data/administrative-areas";
 import { DISTRICTS } from "@/data/districts";
 
 export function normalizeCity(city: string): string {
