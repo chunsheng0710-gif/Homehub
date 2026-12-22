@@ -74,3 +74,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
           # Candidate location guards are applied only inside a rollback-only local test.
           psql -v ON_ERROR_STOP=1 < tests/database/nationwide-area-candidate.sql
+          # Agent Pro candidate schema must pass on a disposable database and roll back.
+          psql -v ON_ERROR_STOP=1 < tests/database/agent-pro-candidate.sql
