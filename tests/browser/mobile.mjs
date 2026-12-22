@@ -170,7 +170,15 @@ try {
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
   await page.getByRole("button", { name: "產生分享文案" }).click();
   await visible(page.getByLabel("分享文案"));
-  assert.match(await page.getByLabel("分享文案").inputValue(), /https:\/\/arelvoni\.onrender\.com\/property\//);
+  assert.match(
+    await page.getByLabel("分享文案").inputValue(),
+    /https:\/\/arelvoni\.onrender\.com\/property\//,
+  );
+  await visible(page.getByRole("img", { name: "物件分享卡與 QR Code" }));
+  assert.match(
+    await page.getByRole("link", { name: "儲存圖片分享卡" }).getAttribute("href"),
+    /^data:image\/png;base64,/,
+  );
   await noOverflow();
   await noOverflow();
   await control("/__test/hide?id=" + id);

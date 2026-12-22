@@ -1,19 +1,23 @@
 import { useState } from "react";
 import { getPublicListing } from "@/lib/public-listings";
 import { createListingShare } from "@/lib/listing-share";
+import { createListingShareImage } from "@/lib/listing-share-image";
 
 export function ListingShare({ listingId }: { listingId: string }) {
   const [share, setShare] = useState<ReturnType<typeof createListingShare> | null>(null);
+  const [image, setImage] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function prepare() {
     setBusy(true);
     setShare(null);
+    setImage("");
     setMessage("");
     try {
       const listing = await getPublicListing(listingId);
       if (!listing || listing.id !== listingId) throw new Error("Unavailable");
       setShare(createListingShare(listing));
+      setImage(createListingShareImage(listing));
     } catch {
       setMessage("目前無法確認物件公開狀態，未產生分享文案。");
     } finally {
@@ -31,7 +35,9 @@ export function ListingShare({ listingId }: { listingId: string }) {
   return (
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <h2 className="text-lg font-semibold">物件分享</h2>
-      <p className="text-sm text-muted-foreground">只使用已公開的地區、價格及坪數，不含私人聯絡資訊。</p>
+      <p className="text-sm text-muted-foreground">
+        只使用已公開的地區、價格及坪數，不含私人聯絡資訊。
+      </p>
       <button
         type="button"
         disabled={busy}
@@ -51,6 +57,15 @@ export function ListingShare({ listingId }: { listingId: string }) {
               className="mt-1 w-full rounded-lg border bg-background p-3 text-base"
             />
           </label>
+          {image && (
+            <>
+              <img src={image} alt="物件分享卡與 QR Code" className="w-full max-w-sm rounded-lg" />
+              <a href={image} download="arelvoni-listing.png" className="inline-block underline">
+                儲存圖片分享卡
+              </a>
+              <p className="text-xs text-muted-foreground">iPhone 也可長按圖片儲存。</p>
+            </>
+          )}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
