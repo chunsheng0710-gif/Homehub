@@ -501,6 +501,10 @@ export type Database = {
     };
     Functions: {
       get_agent_pro_card: { Args: { _card: string }; Returns: Json };
+      set_agent_pro_qualification: {
+        Args: { _expected: string; _target: string; _valid_until: string | null; _reason: string };
+        Returns: boolean;
+      };
       current_member_active: { Args: Record<string, never>; Returns: boolean };
       create_listing_inquiry: {
         Args: { _expected: string; _listing: string; _message: string; _consent: string };

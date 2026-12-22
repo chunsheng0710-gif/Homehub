@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertSessionOwner } from "@/lib/private-cache";
 import { requireApprovedAgent } from "@/lib/listing-management";
@@ -85,4 +86,28 @@ export const changeAgentProClient = createServerFn({ method: "POST" })
               .single();
     if (result.error || !result.data) throw new Error("客戶資料操作失敗");
     return { ownerId: userId, id: result.data.id };
+  });
+
+const qualificationInput = z
+  .object({
+    expectedOwner: z.string().uuid(),
+    targetId: z.string().uuid(),
+    validUntil: z.iso.datetime().nullable(),
+    reason: z.string().trim().min(1).max(500),
+  })
+  .strict();
+
+export const setAgentProQualification = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => qualificationInput.parse(input))
+  .handler(async ({ context, data }) => {
+    assertSessionOwner(data.expectedOwner, context.userId);
+    const result = await context.supabase.rpc("set_agent_pro_qualification", {
+      _expected: context.userId,
+      _target: data.targetId,
+      _valid_until: data.validUntil,
+      _reason: data.reason,
+    });
+    if (result.error || result.data !== true) throw new Error("資格核驗未儲存");
+    return { ownerId: context.userId };
   });

@@ -96,3 +96,66 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path='' AS $fn$
 $fn$;
 REVOKE ALL ON FUNCTION public.get_agent_pro_card(uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.get_agent_pro_card(uuid) TO anon,authenticated;
+
+-- Only the existing MFA-protected founder can record independently checked qualification expiry.
+-- This does not assign roles, approve applications, or grant listing allowance.
+CREATE TABLE agent_pro_private.qualification_audit (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ actor_id uuid NOT NULL,
+ target_id uuid NOT NULL,
+ valid_until timestamptz,
+ reason text NOT NULL CHECK(char_length(btrim(reason)) BETWEEN 1 AND 500),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE agent_pro_private.qualification_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON agent_pro_private.qualification_audit FROM PUBLIC,anon,authenticated,service_role;
+CREATE FUNCTION agent_pro_private.set_qualification(
+ _expected uuid,_target uuid,_valid_until timestamptz,_reason text
+) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $fn$
+BEGIN
+ IF auth.uid() IS DISTINCT FROM _expected OR NOT public.current_platform_founder() THEN
+  RAISE EXCEPTION 'MFA founder authorization required' USING ERRCODE='42501';
+ END IF;
+ PERFORM public.lock_billing_founder(_expected);
+ IF _target IS NULL OR _target=_expected OR _reason IS NULL
+ OR char_length(btrim(_reason)) NOT BETWEEN 1 AND 500
+ OR (_valid_until IS NOT NULL AND (_valid_until<=now() OR _valid_until>now()+interval '10 years')) THEN
+  RAISE EXCEPTION 'Invalid qualification verification' USING ERRCODE='22023';
+ END IF;
+ PERFORM 1 FROM public.profiles WHERE id=_target FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Target not found' USING ERRCODE='42501'; END IF;
+ IF _valid_until IS NULL THEN
+  DELETE FROM agent_pro_private.verified_qualifications WHERE owner_id=_target;
+ ELSE
+  IF NOT public.is_active_member(_target) OR NOT EXISTS(
+   SELECT 1 FROM public.user_roles WHERE user_id=_target AND role='agent'
+  ) OR NOT EXISTS(
+   SELECT 1 FROM public.agent_applications WHERE user_id=_target AND status='approved'
+  ) THEN RAISE EXCEPTION 'Approved active agent required' USING ERRCODE='42501'; END IF;
+  INSERT INTO agent_pro_private.verified_qualifications(owner_id,valid_until)
+  VALUES(_target,_valid_until) ON CONFLICT(owner_id) DO UPDATE SET valid_until=excluded.valid_until;
+ END IF;
+ INSERT INTO agent_pro_private.qualification_audit(actor_id,target_id,valid_until,reason)
+ VALUES(auth.uid(),_target,_valid_until,btrim(_reason));
+ RETURN true;
+END $fn$;
+REVOKE ALL ON FUNCTION agent_pro_private.set_qualification(uuid,uuid,timestamptz,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION agent_pro_private.set_qualification(uuid,uuid,timestamptz,text) TO authenticated;
+CREATE FUNCTION public.set_agent_pro_qualification(
+ _expected uuid,_target uuid,_valid_until timestamptz,_reason text
+) RETURNS boolean LANGUAGE sql SECURITY INVOKER SET search_path='' AS $fn$
+ SELECT agent_pro_private.set_qualification(_expected,_target,_valid_until,_reason)
+$fn$;
+REVOKE ALL ON FUNCTION public.set_agent_pro_qualification(uuid,uuid,timestamptz,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.set_agent_pro_qualification(uuid,uuid,timestamptz,text) TO authenticated;
+
+-- Invalidate previous independent checks if the underlying application is changed or deleted.
+CREATE FUNCTION agent_pro_private.invalidate_qualification() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $fn$
+BEGIN
+ DELETE FROM agent_pro_private.verified_qualifications WHERE owner_id=OLD.user_id;
+ RETURN OLD;
+END $fn$;
+REVOKE ALL ON FUNCTION agent_pro_private.invalidate_qualification() FROM PUBLIC,anon,authenticated,service_role;
+CREATE TRIGGER agent_pro_application_changed AFTER UPDATE OR DELETE ON public.agent_applications
+ FOR EACH ROW EXECUTE FUNCTION agent_pro_private.invalidate_qualification();

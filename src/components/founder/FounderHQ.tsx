@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FounderMemberDirectory } from "./FounderMemberDirectory";
 import { FounderOperations } from "./FounderOperations";
 import { FounderPhotoCheck } from "./FounderPhotoCheck";
+import { FounderAgentQualification } from "./FounderAgentQualification";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -49,6 +50,7 @@ export function FounderHQ({ userId }: { userId: string }) {
         <FounderPhotoCheck key={userId} />
       </div>
       <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
+      <FounderAgentQualification key={userId + "-qualification"} userId={userId} />
       <div className="mt-6">
         <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
       </div>

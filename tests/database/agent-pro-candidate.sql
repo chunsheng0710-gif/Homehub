@@ -4,7 +4,9 @@ BEGIN;
 INSERT INTO auth.users(id,email) VALUES
 ('48000000-0000-4000-8000-000000000001','pro-owner@example.test'),
 ('48000000-0000-4000-8000-000000000002','pro-other@example.test'),
-('48000000-0000-4000-8000-000000000003','pro-admin@example.test');
+('48000000-0000-4000-8000-000000000003','pro-admin@example.test'),
+('48000000-0000-4000-8000-000000000004','pro-founder@example.test');
+INSERT INTO public.platform_founder(user_id) VALUES('48000000-0000-4000-8000-000000000004');
 INSERT INTO public.user_roles(user_id,role) VALUES
 ('48000000-0000-4000-8000-000000000001','agent'),
 ('48000000-0000-4000-8000-000000000002','agent'),
@@ -52,8 +54,29 @@ BEGIN
  PERFORM public.save_listing_draft(NULL,f||'{"title":"Unpublished synthetic"}','Synthetic private address');
 END $test$;
 RESET ROLE;
-INSERT INTO agent_pro_private.verified_qualifications(owner_id,valid_until)
- VALUES('48000000-0000-4000-8000-000000000001',now()+interval '1 day');
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','48000000-0000-4000-8000-000000000003',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+DO $test$ BEGIN
+ BEGIN
+  PERFORM public.set_agent_pro_qualification(auth.uid(),'48000000-0000-4000-8000-000000000001',now()+interval '1 day','Synthetic proof');
+  RAISE EXCEPTION 'ordinary admin verified a card';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $test$;
+SELECT set_config('request.jwt.claim.sub','48000000-0000-4000-8000-000000000004',true);
+SELECT set_config('request.jwt.claims','{"aal":"aal1"}',true);
+DO $test$ BEGIN
+ BEGIN
+  PERFORM public.set_agent_pro_qualification(auth.uid(),'48000000-0000-4000-8000-000000000001',now()+interval '1 day','Synthetic proof');
+  RAISE EXCEPTION 'password-only founder verified a card';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $test$;
+SELECT set_config('request.jwt.claims','{"aal":"aal2"}',true);
+SELECT public.set_agent_pro_qualification(auth.uid(),'48000000-0000-4000-8000-000000000001',now()+interval '1 day','Synthetic proof');
+RESET ROLE;
+DO $test$ BEGIN
+ IF (SELECT count(*) FROM agent_pro_private.qualification_audit)<>1 THEN RAISE EXCEPTION 'verification audit missing'; END IF;
+END $test$;
 SET LOCAL ROLE anon;
 DO $test$
 DECLARE card jsonb:=public.get_agent_pro_card(current_setting('test.card_id')::uuid);
@@ -99,6 +122,12 @@ DO $test$ BEGIN
 END $test$;
 RESET ROLE;
 UPDATE agent_pro_private.verified_qualifications SET valid_until=now()+interval '1 day';
+UPDATE public.agent_applications SET updated_at=now() WHERE user_id='48000000-0000-4000-8000-000000000001';
+SET LOCAL ROLE anon;
+DO $test$ BEGIN
+ IF public.get_agent_pro_card(current_setting('test.card_id')::uuid) IS NOT NULL THEN RAISE EXCEPTION 'changed application retained verification'; END IF;
+END $test$;
+RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','48000000-0000-4000-8000-000000000001',true);
 UPDATE public.agent_pro_cards SET opted_in=false;
