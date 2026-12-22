@@ -90,7 +90,12 @@ export function AdminReview({
             <form className="grid gap-2" onSubmit={(event) => void review(event, a.id)}>
               <label>
                 審核結果
-                <select name="status" required defaultValue="" className="mt-1 block w-full rounded-lg border bg-background px-3">
+                <select
+                  name="status"
+                  required
+                  defaultValue=""
+                  className="mt-1 block w-full rounded-lg border bg-background px-3"
+                >
                   <option value="" disabled>
                     請選擇
                   </option>
@@ -101,7 +106,11 @@ export function AdminReview({
               </label>
               <label className="grid">
                 原因（拒絕及補件必填）
-                <textarea name="note" maxLength={1000} className="mt-1 rounded-lg border bg-background p-3" />
+                <textarea
+                  name="note"
+                  maxLength={1000}
+                  className="mt-1 rounded-lg border bg-background p-3"
+                />
               </label>
               <Button disabled={busy} type="submit">
                 確認審核

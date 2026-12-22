@@ -75,7 +75,9 @@ try {
   const quickNav = page.getByRole("navigation", { name: "創辦人快速導覽" });
   await quickNav.waitFor();
   assert.equal(await quickNav.getByRole("link").count(), 6);
-  for (const href of await quickNav.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
+  for (const href of await quickNav
+    .getByRole("link")
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
     assert.equal(await page.locator(href).count(), 1);
   }
   console.log("PASS: founder 3.0 scoped module navigation at 390px");
