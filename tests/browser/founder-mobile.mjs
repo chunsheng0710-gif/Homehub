@@ -81,9 +81,7 @@ try {
       height: link.getBoundingClientRect().height,
     })),
   );
-  assert.ok(
-    navButtons.every((b) => b.height >= 44 && Math.abs(b.width - navButtons[0].width) < 1),
-  );
+  assert.ok(navButtons.every((b) => b.height >= 44 && Math.abs(b.width - navButtons[0].width) < 1));
   for (const href of await quickNav
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
