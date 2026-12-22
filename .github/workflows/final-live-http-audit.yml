@@ -199,6 +199,11 @@ jobs:
             await visible(page.getByText('名片未公開、資格已失效或網址有誤。',{exact:true}));
             await noOverflow();
             console.log('PASS: live anonymous agent workspace denied and unknown public card hidden');
+            await visit('/account');
+            await visible(page.getByRole('heading',{name:'歡迎回來',exact:true}));
+            assert.equal(new URL(page.url()).pathname,'/login');
+            assert.equal(await page.getByRole('button',{name:'開啟房仲預覽',exact:true}).count(),0);
+            console.log('PASS: live anonymous account redirected to login; founder preview unavailable');
             console.log('DIAG final page errors and relevant HTTP failures',JSON.stringify(faults),JSON.stringify(await csp()));
             assert.equal(faults.filter(x=>x.type==='pageerror'||x.type==='requestfailed').length,0);
             assert.equal((await csp()).filter(x=>x.directive.startsWith('script-src')).length,0);
