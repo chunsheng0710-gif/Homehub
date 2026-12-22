@@ -111,7 +111,9 @@ try {
   await visible(page.getByText("已儲存。公開狀態仍取決於有效資格與同意。"));
   await page.goto(card);
   await visible(page.getByText("名片未公開、資格已失效或網址有誤。"));
-  console.log("PASS: 390px CRM consent, edit, follow-up, cross-account, delete and card revocation");
+  console.log(
+    "PASS: 390px CRM consent, edit, follow-up, cross-account, delete and card revocation",
+  );
 } finally {
   await fetch(api + "/__test/member-reset", { method: "POST" });
   await browser.close();
