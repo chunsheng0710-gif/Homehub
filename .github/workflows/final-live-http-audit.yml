@@ -1,4 +1,4 @@
-name: ARELVONI final live HTTP read-only audit
+name: ARELVONI post-release live HTTP and anonymous mobile audit
 on:
   push:
     branches: ['audit/arelvoni-final-http-20261222']
@@ -7,7 +7,7 @@ permissions: {}
 jobs:
   audit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - name: Anonymous GET HEAD and HTTP redirect on active Render hostname
         run: |
@@ -68,3 +68,75 @@ jobs:
           if not redirect or any(f for _,f in results): raise SystemExit('LIVE AUDIT FAILED')
           print('PASS: all anonymous live GET HEAD and HTTPS redirect checks')
           PY
+      - name: Install pinned mobile browser for anonymous live smoke test
+        run: |
+          mkdir -p /tmp/arelvoni-live-browser
+          npm install --prefix /tmp/arelvoni-live-browser --no-audit --no-fund playwright@1.51.1
+          /tmp/arelvoni-live-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify actual live anonymous 390px functionality without writes
+        run: |
+          cat > /tmp/arelvoni-live-browser/audit.mjs <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const base = 'https://arelvoni.onrender.com';
+          const api = 'https://xcfzrorpmdckccjasxyo.supabase.co';
+          const browser = await chromium.launch();
+          try {
+            const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Asia/Taipei',serviceWorkers:'block'});
+            await context.route('**/*', route => {
+              const request = route.request();
+              const url = new URL(request.url());
+              const safe = ['GET','HEAD','OPTIONS'].includes(request.method());
+              const cardRead = url.origin === api && url.pathname === '/rest/v1/rpc/get_agent_pro_card' && request.method() === 'POST';
+              return (([base,api].includes(url.origin) && safe) || cardRead) ? route.continue() : route.abort();
+            });
+            const page = await context.newPage();
+            const visible = locator => locator.waitFor({state:'visible',timeout:45000});
+            const noOverflow = async () => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
+            const visit = async path => {
+              const response=await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:90000});
+              assert.equal(response?.status(),200,'unexpected document response '+path);
+            };
+            await visit('/');
+            await visible(page.getByRole('heading',{name:'房貸試算',exact:true}));
+            const city=page.locator('#city');
+            const district=page.locator('#district');
+            const cities=await city.locator('option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));
+            assert.equal(cities.length,22);
+            let total=0;
+            for (const name of cities) {
+              await city.selectOption(name);
+              total+=await district.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).length);
+            }
+            assert.equal(total,368);
+            await page.getByLabel('房屋總價（萬元）').fill('1000');
+            await page.getByLabel('貸款成數（%）').fill('80');
+            await page.getByLabel('年利率（%）').fill('0');
+            await page.getByLabel('貸款年期（年）').fill('20');
+            await visible(page.getByText('33,333 元',{exact:true}).first());
+            await noOverflow();
+            console.log('PASS: live 390px all 22 cities and 368 districts, mortgage calculation and layout');
+            await city.selectOption('連江縣');
+            await district.selectOption('南竿鄉');
+            await page.getByRole('tab',{name:'買屋',exact:true}).click();
+            await page.getByRole('button',{name:'搜尋',exact:true}).click();
+            await page.waitForURL(u=>u.pathname==='/buy'&&u.searchParams.get('district')==='南竿鄉',{timeout:45000});
+            await visible(page.getByRole('heading',{name:'買屋',exact:true}));
+            await visible(page.getByRole('heading',{name:'找不到符合條件的物件'}));
+            await noOverflow();
+            await visit('/rent?'+new URLSearchParams({city:'金門縣',district:'金城鎮'}));
+            await visible(page.getByRole('heading',{name:'租屋',exact:true}));
+            await visible(page.getByRole('heading',{name:'找不到符合條件的物件'}));
+            await noOverflow();
+            console.log('PASS: live island buy and rent search, truthful empty results');
+            await visit('/agent');
+            await visible(page.getByRole('link',{name:'請先登入房仲帳號'}));
+            await visit('/agent?card=00000000-0000-4000-8000-000000000001');
+            await visible(page.getByText('名片未公開、資格已失效或網址有誤。',{exact:true}));
+            await noOverflow();
+            console.log('PASS: live anonymous agent workspace denied and unknown public card hidden');
+          } finally {
+            await browser.close();
+          }
+          JS
+          node /tmp/arelvoni-live-browser/audit.mjs
