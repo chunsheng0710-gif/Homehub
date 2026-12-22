@@ -1,0 +1,70 @@
+name: ARELVONI final live HTTP read-only audit
+on:
+  push:
+    branches: ['audit/arelvoni-final-http-20261222']
+    paths: ['.github/workflows/final-live-http-audit.yml']
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Anonymous GET HEAD and HTTP redirect on active Render hostname
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, datetime, re, subprocess, urllib.parse
+          host = 'arelvoni.onrender.com'
+          origin = 'https://' + host
+          routes = ('/', '/login', '/account', '/reset-password', '/agent', '/buy', '/rent')
+          sensitive = {'/login', '/account', '/reset-password', '/agent'}
+          keys = ('content-security-policy','strict-transport-security','x-frame-options','x-content-type-options','referrer-policy','permissions-policy','cache-control')
+          print('UTC audit start', datetime.datetime.now(datetime.timezone.utc).isoformat(), flush=True)
+          def request(url, method):
+              args = ['curl','--disable','-sS','--connect-timeout','15','--max-time','100','--retry','1','--retry-delay','2','--proto','=http,https','-D','-','-o','/dev/null']
+              if method == 'HEAD': args += ['-I']
+              p = subprocess.run(args+[url], capture_output=True,text=True)
+              headers, status = {}, ''
+              for line in p.stdout.splitlines():
+                  if line.startswith('HTTP/'):
+                      status = line.split()[1]
+                      headers = {}
+                  elif ':' in line:
+                      key,val = line.split(':',1)
+                      headers[key.lower()] = val.strip()
+              return p.returncode, status, headers
+          def check(route, method):
+              rc,status,h=request(origin+route,method)
+              csp=h.get('content-security-policy','')
+              hsts=h.get('strict-transport-security','')
+              failed=[]
+              if rc or status not in ('200','301','302','303','307','308','401','403'): failed.append('status')
+              if status in ('301','302','303','307','308'):
+                  target=urllib.parse.urlsplit(urllib.parse.urljoin(origin+route,h.get('location','')))
+                  if not h.get('location') or target.scheme!='https' or target.hostname!=host: failed.append('redirect destination')
+              if not csp or not re.search(r"(?:^|;)\s*frame-ancestors\s+'none'\s*(?:;|$)",csp): failed.append('CSP frame-ancestors')
+              if not re.search(r'(?:^|;)\s*max-age\s*=\s*[1-9][0-9]*',hsts,re.I): failed.append('HSTS')
+              if h.get('x-frame-options','').upper()!='DENY': failed.append('XFO')
+              if h.get('x-content-type-options','').lower()!='nosniff': failed.append('nosniff')
+              if h.get('referrer-policy','').lower()!='no-referrer': failed.append('referrer')
+              if not all(re.search(r'\b'+p+r'\s*=\s*\(\s*\)',h.get('permissions-policy','')) for p in ('camera','microphone','geolocation')): failed.append('permissions')
+              if route in sensitive and 'no-store' not in h.get('cache-control','').lower(): failed.append('no-store')
+              out=[f'{method} {route} HTTP {status or "NONE"} curl={rc}']
+              for k in keys:
+                  v=h.get(k,'MISSING')
+                  if k=='content-security-policy': v=re.sub(r"'nonce-[^']+'","'nonce-[redacted]'",v)
+                  out.append(k+': '+v)
+              out.append('RESULT: '+(', '.join(failed) if failed else 'PASS'))
+              return out,failed
+          # Wake only once, then check sequentially in small batches to respect free hosting.
+          results=[check('/','GET')]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+              results+=list(ex.map(lambda r:check(*r),[(p,'GET') for p in routes[1:]]+[('/','HEAD'),('/login','HEAD')]))
+          for out,failed in results: print('\n'.join(out),flush=True)
+          rc,status,h=request('http://'+host+'/','GET')
+          dest=urllib.parse.urlsplit(h.get('location',''))
+          redirect=rc==0 and status in ('301','302','307','308') and dest.scheme=='https' and dest.hostname==host
+          print(f'HTTP REDIRECT HTTP {status or "NONE"} curl={rc} scheme={dest.scheme} host={dest.hostname} RESULT: {"PASS" if redirect else "FAIL"}',flush=True)
+          print('UTC audit end',datetime.datetime.now(datetime.timezone.utc).isoformat(),flush=True)
+          if not redirect or any(f for _,f in results): raise SystemExit('LIVE AUDIT FAILED')
+          print('PASS: all anonymous live GET HEAD and HTTPS redirect checks')
+          PY
