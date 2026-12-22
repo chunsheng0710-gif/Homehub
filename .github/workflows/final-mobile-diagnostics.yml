@@ -1,0 +1,29 @@
+name: ARELVONI targeted final mobile lint
+on:
+  push:
+    branches: ['diagnostics/arelvoni-final-mobile-20261222']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - name: Report exact lint errors and formatter patch
+        shell: bash
+        run: |
+          set +e
+          ./node_modules/.bin/eslint tests/browser/agent-pro-mobile.mjs tests/browser/agent-pro-mock.mjs tests/browser/member-mock.mjs tests/browser/mock-supabase.mjs
+          lint_status=$?
+          set -e
+          ./node_modules/.bin/prettier --write tests/browser/agent-pro-mobile.mjs tests/browser/agent-pro-mock.mjs tests/browser/member-mock.mjs tests/browser/mock-supabase.mjs
+          git diff -- tests/browser/agent-pro-mobile.mjs tests/browser/agent-pro-mock.mjs tests/browser/member-mock.mjs tests/browser/mock-supabase.mjs
+          echo "ESLint exit: $lint_status"
+          # No credentials or repository writes.
