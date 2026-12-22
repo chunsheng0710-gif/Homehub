@@ -11,7 +11,7 @@ INSERT INTO public.agent_applications(user_id,status) VALUES
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES
 ('70000000-0000-0000-0000-000000000001',1);
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,status)
-VALUES('71000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001','Synthetic workspace','sale','apartment','Test city','Test district','Test road',1000000,20,'draft');
+VALUES('71000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001','Synthetic workspace','sale','apartment','台中市','西區','Test road',1000000,20,'draft');
 INSERT INTO public.property_listing_addresses(listing_id,exact_address) VALUES('71000000-0000-0000-0000-000000000001','Synthetic private address');
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','70000000-0000-0000-0000-000000000001',true);
@@ -23,7 +23,7 @@ BEGIN
  PERFORM public.set_member_favorite(u,l,true);
  PERFORM public.record_member_view(u,l);
  PERFORM public.record_member_view(u,l);
- PERFORM public.save_member_search(u,'Synthetic search','sale','{"city":"Test city","minPrice":100,"maxPrice":200}');
+ PERFORM public.save_member_search(u,'Synthetic search','sale','{"city":"台中市","minPrice":100,"maxPrice":200}');
  IF (SELECT count(*) FROM public.member_favorites)<>1 OR (SELECT count(*) FROM public.member_recent_views)<>1 OR (SELECT count(*) FROM public.member_saved_searches)<>1 THEN RAISE EXCEPTION 'workspace deduplication failed'; END IF;
  BEGIN PERFORM public.save_member_search(u,'Invalid','sale','{"owner_id":"other"}'); RAISE EXCEPTION 'unknown filter accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  BEGIN PERFORM public.save_member_search(u,'Invalid','sale','{"minPrice":200,"maxPrice":100}'); RAISE EXCEPTION 'reversed range accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;

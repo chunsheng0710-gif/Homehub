@@ -176,6 +176,20 @@
       "when": 1797362000000,
       "tag": "0024_photo_rpc_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797363000000,
+      "tag": "0025_nationwide_area_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797364000000,
+      "tag": "0026_agent_pro",
+      "breakpoints": true
     }
   ]
 }

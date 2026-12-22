@@ -1,6 +1,5 @@
 -- Execute only on the existing disposable PostgreSQL cluster; roll back all candidate DDL and fixtures.
 BEGIN;
-\i drizzle/candidates/nationwide_area_guard.sql
 DO $test$
 DECLARE pair record; n integer:=0;
 BEGIN

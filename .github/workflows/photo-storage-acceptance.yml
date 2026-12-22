@@ -42,12 +42,6 @@ jobs:
           done
       - name: Test actual Storage and Auth with synthetic photos
         run: bun tests/integration/photo-storage.mjs
-      - name: Apply combined candidate schema only to disposable database
-        run: |
-          docker exec -i supabase_db_homehub-photo-storage psql -X -U postgres -v ON_ERROR_STOP=1 < drizzle/candidates/nationwide_area_guard.sql
-          docker exec -i supabase_db_homehub-photo-storage psql -X -U postgres -v ON_ERROR_STOP=1 < drizzle/candidates/agent_pro.sql
-          docker exec supabase_db_homehub-photo-storage psql -X -U postgres -c "NOTIFY pgrst, 'reload schema';"
-          docker exec supabase_db_homehub-photo-storage psql -X -U postgres -Atc "SELECT version();"
       - name: Verify actual Agent Pro Auth and Data API
         run: bun tests/integration/agent-pro.mjs
       - name: Destroy disposable local stack

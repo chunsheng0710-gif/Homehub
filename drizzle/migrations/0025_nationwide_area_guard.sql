@@ -1,5 +1,4 @@
--- RELEASE CANDIDATE ONLY: not part of numbered production migration history.
--- Requires successful official NLSC pair comparison and hosted migration-history preflight.
+-- Reviewed release candidate; deployment requires separate authorization and exact-commit CI.
 -- Does not modify existing rows or grant new database privileges.
 CREATE FUNCTION public.is_registered_listing_area(_city text, _district text)
 RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=''

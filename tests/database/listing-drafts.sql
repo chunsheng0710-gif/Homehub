@@ -15,7 +15,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','40000000-0000-0000-0000-000000000001',true);
 DO $test$
 DECLARE
- f jsonb := '{"title":"Synthetic","transaction_type":"sale","property_type":"apartment","city":"Taichung","district":"West","street_label":"Example road","price_twd":1000000,"area_ping":20,"bedrooms":2,"living_rooms":1,"bathrooms":1,"has_parking":false,"description":""}';
+ f jsonb := '{"title":"Synthetic","transaction_type":"sale","property_type":"apartment","city":"台中市","district":"西區","street_label":"Example road","price_twd":1000000,"area_ping":20,"bedrooms":2,"living_rooms":1,"bathrooms":1,"has_parking":false,"description":""}';
  id_saved uuid;
  field_name text;
 BEGIN

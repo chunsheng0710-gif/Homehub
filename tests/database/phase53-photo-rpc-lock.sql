@@ -7,7 +7,7 @@ INSERT INTO public.user_roles(user_id,role) VALUES
 INSERT INTO public.agent_applications(user_id,status) VALUES
  ('63000000-0000-0000-0000-000000000001','approved');
 INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping)
- VALUES ('63000000-0000-0000-0000-000000000002','63000000-0000-0000-0000-000000000001','Photo lock','sale','apartment','Taichung','West','Example road',1000000,20);
+ VALUES ('63000000-0000-0000-0000-000000000002','63000000-0000-0000-0000-000000000001','Photo lock','sale','apartment','台中市','西區','Example road',1000000,20);
 DO $test$ DECLARE r text; BEGIN
  FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role'] LOOP
   IF has_function_privilege(r,'public.reserve_listing_photo(uuid)','EXECUTE')

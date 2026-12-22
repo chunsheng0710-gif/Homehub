@@ -2,7 +2,7 @@ BEGIN;
 INSERT INTO auth.users(id,email) VALUES ('50000000-0000-0000-0000-000000000001','photo-owner@example.test'),('50000000-0000-0000-0000-000000000002','photo-other@example.test');
 INSERT INTO public.user_roles(user_id,role) VALUES ('50000000-0000-0000-0000-000000000001','agent'),('50000000-0000-0000-0000-000000000002','agent');
 INSERT INTO public.agent_applications(user_id,status) VALUES ('50000000-0000-0000-0000-000000000001','approved'),('50000000-0000-0000-0000-000000000002','approved');
-INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping) VALUES ('51000000-0000-0000-0000-000000000001','50000000-0000-0000-0000-000000000001','Photo test','sale','apartment','Taichung','West','Example road',1000000,20);
+INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping) VALUES ('51000000-0000-0000-0000-000000000001','50000000-0000-0000-0000-000000000001','Photo test','sale','apartment','台中市','西區','Example road',1000000,20);
 -- After the release lock, only the disposable test administrator seeds inventory.
 -- No grant is restored, and both owner-facing RPCs must fail closed.
 INSERT INTO public.listing_photos(id,listing_id,object_path,thumbnail_path,position,mime_type)

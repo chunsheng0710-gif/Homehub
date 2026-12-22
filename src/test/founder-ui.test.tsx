@@ -68,11 +68,11 @@ describe("founder HQ interface", () => {
     const target = await screen.findByLabelText("目標會員 UUID");
     fireEvent.change(target, { target: { value: b } });
     fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test failure" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /確認目標會員及權限異動/ }));
     fireEvent.click(screen.getByRole("button", { name: "確認權限異動" }));
     await waitFor(() => expect(m.change).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("button", { name: "確認權限異動" })).toBeDisabled();
-    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /確認目標會員及權限異動/ })).not.toBeChecked();
   });
 
   it("requires confirmation and sends the founder identity for grant and revoke", async () => {
@@ -82,7 +82,7 @@ describe("founder HQ interface", () => {
     fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test grant" } });
     const submit = screen.getByRole("button", { name: "確認權限異動" });
     expect(submit).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /確認目標會員及權限異動/ }));
     fireEvent.click(submit);
     await waitFor(() =>
       expect(m.change).toHaveBeenCalledWith({
@@ -93,7 +93,7 @@ describe("founder HQ interface", () => {
     fireEvent.change(nextTarget, { target: { value: b } });
     fireEvent.change(screen.getByLabelText("操作"), { target: { value: "revoke" } });
     fireEvent.change(screen.getByLabelText("操作原因"), { target: { value: "test revoke" } });
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("checkbox", { name: /確認目標會員及權限異動/ }));
     fireEvent.click(screen.getByRole("button", { name: "確認權限異動" }));
     await waitFor(() =>
       expect(m.change).toHaveBeenLastCalledWith({

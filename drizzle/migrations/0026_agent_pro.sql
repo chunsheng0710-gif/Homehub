@@ -1,4 +1,4 @@
--- Candidate only; tested inside a rolled-back disposable database transaction.
+-- Reviewed release candidate; deployment requires separate authorization and exact-commit CI.
 -- Never expose private profile ownership, application contact fields or CRM information.
 CREATE SCHEMA agent_pro_private;
 REVOKE ALL ON SCHEMA agent_pro_private FROM PUBLIC,anon,authenticated,service_role;

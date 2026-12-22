@@ -2,7 +2,7 @@ BEGIN;
 INSERT INTO auth.users(id,email) VALUES ('60000000-0000-0000-0000-000000000001','recovery@example.test');
 INSERT INTO public.user_roles(user_id,role) VALUES ('60000000-0000-0000-0000-000000000001','agent');
 INSERT INTO public.agent_applications(user_id,status) VALUES ('60000000-0000-0000-0000-000000000001','approved');
-INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping) VALUES ('61000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000001','Recovery','sale','apartment','Taichung','West','Example road',1000000,20);
+INSERT INTO public.property_listings(id,agent_id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping) VALUES ('61000000-0000-0000-0000-000000000001','60000000-0000-0000-0000-000000000001','Recovery','sale','apartment','台中市','西區','Example road',1000000,20);
 INSERT INTO public.listing_photos(id,listing_id,object_path,position,ready,created_at) SELECT x,'61000000-0000-0000-0000-000000000001','61000000-0000-0000-0000-000000000001/'||x||'.jpg',n,n=1,CASE WHEN n=2 THEN now() ELSE now()-interval '48 hours' END FROM (VALUES ('62000000-0000-0000-0000-000000000001'::uuid,0),('62000000-0000-0000-0000-000000000002'::uuid,1),('62000000-0000-0000-0000-000000000003'::uuid,2)) v(x,n);
 SET LOCAL ROLE authenticated;
 DO $test$ BEGIN
