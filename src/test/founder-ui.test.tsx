@@ -90,7 +90,7 @@ describe("founder HQ interface", () => {
     const card = preview.getByRole("button", { name: "儲存名片設定（預覽停用）" });
     expect(card).toBeDisabled();
     fireEvent.submit(card.closest("form")!);
-    const customer = preview.getByRole("button", { name: "新增客戶", exact: true });
+    const customer = preview.getByRole("button", { name: /^新增客戶$/ });
     expect(customer).toBeDisabled();
     fireEvent.submit(customer.closest("form")!);
     expect(preview.getByRole("button", { name: "刪除客戶" })).toBeDisabled();
