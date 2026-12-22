@@ -10,7 +10,7 @@ const filters = ["全部", "草稿", "已上架", "已下架"] as const;
 export function FounderAgentPreview({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="mt-6 space-y-3 rounded-xl border bg-card p-4">
+    <section className="av-surface space-y-3 p-5">
       <h2 className="text-xl font-semibold text-primary">創辦人專屬房仲預覽</h2>
       <p className="text-sm text-muted-foreground">
         僅供查看介面，不是房仲資格，不占用創始房仲名額，也不會建立正式資料。
@@ -63,13 +63,13 @@ function PreviewDashboard({ userId }: { userId: string }) {
       )}
       <div className="grid grid-cols-2 gap-3">
         {filters.map((label, index) => (
-          <div key={label} className="min-w-0 rounded-xl border bg-card p-4">
+          <div key={label} className="av-metric p-4">
             <p className="text-sm text-muted-foreground">{label}（示意）</p>
             <p className="text-3xl font-semibold text-primary">{index < 2 ? 1 : 0}</p>
           </div>
         ))}
       </div>
-      <section className="space-y-2 rounded-xl border bg-card p-4">
+      <section className="av-surface space-y-2 p-5">
         <h3 className="text-lg font-semibold">刊登額度</h3>
         <p>已上架 0 件｜可用額度 0 件｜剩餘 0 件</p>
         <p className="text-sm text-muted-foreground">預覽不取得刊登額度，也不消耗優惠名額。</p>
@@ -87,7 +87,7 @@ function PreviewDashboard({ userId }: { userId: string }) {
         ))}
       </div>
       {filter === "全部" || filter === "草稿" ? (
-        <article className="space-y-2 rounded-xl border bg-card p-4">
+        <article className="av-surface space-y-2 p-5">
           <h3 className="break-words font-semibold text-primary">【預覽示意】住宅草稿</h3>
           <p>買賣｜草稿｜NT$ 10,000,000｜30 坪</p>
           <Button variant="outline" onClick={() => setPhotos(true)}>

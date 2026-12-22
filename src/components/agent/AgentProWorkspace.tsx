@@ -43,7 +43,7 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
   return (
     <section className="min-w-0 space-y-6">
       <CardEditor key={card?.card_id ?? "new"} userId={userId} card={card} refresh={refresh} />
-      <section className="space-y-4 rounded-xl border bg-card p-4">
+      <section className="av-surface space-y-4 p-5">
         <h2 className="text-xl font-semibold">CRM 2.0 客戶管理</h2>
         <p className="text-sm text-muted-foreground">
           只記錄已取得同意的客戶。回訪日期是後台提醒，不會自動發送訊息。
@@ -116,7 +116,7 @@ function CardEditor({
     }
   }
   return (
-    <form className="space-y-3 rounded-xl border bg-card p-4" onSubmit={(e) => void save(e)}>
+    <form className="av-surface space-y-3 p-5" onSubmit={(e) => void save(e)}>
       <h2 className="text-xl font-semibold">個人網站與數位名片</h2>
       <p className="text-sm text-muted-foreground">
         公開姓名、介紹及經紀業名稱；不自動公開申請表中的電話或電子郵件。請勿填入第三方個資。
@@ -238,7 +238,7 @@ function ClientEditor({
   }
   const due = row?.follow_up_on && row.follow_up_on <= taipeiToday() && row.stage !== "closed";
   return (
-    <form onSubmit={(e) => void save(e)} className="space-y-3 rounded-xl border p-3">
+    <form onSubmit={(e) => void save(e)} className="av-review-row space-y-3 p-4">
       <h3 className="break-words font-semibold">{row?.client_label ?? "新增客戶"}</h3>
       {due && <p role="status">回訪日期已到，請確認客戶需求。</p>}
       <fieldset disabled={busy} className="space-y-3">
@@ -340,7 +340,7 @@ export function AgentProWorkspacePreview({ userId }: { userId: string }) {
     <section className="min-w-0 space-y-6">
       <p className="text-sm text-muted-foreground">以下欄位可試填，但不會保存、公開或傳送。</p>
       <CardEditor preview userId={userId} card={null} refresh={refresh} />
-      <section className="space-y-4 rounded-xl border bg-card p-4">
+      <section className="av-surface space-y-4 p-5">
         <h2 className="text-xl font-semibold">CRM 2.0 客戶管理</h2>
         <p className="text-sm text-muted-foreground">新增、編輯及回訪提醒介面，僅供預覽。</p>
         <ClientEditor preview userId={userId} row={null} refresh={refresh} />

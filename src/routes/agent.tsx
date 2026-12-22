@@ -26,10 +26,11 @@ function AgentPage() {
       </main>
     );
   return (
-    <section className="mx-auto max-w-5xl space-y-6 px-5 py-8 md:py-12">
-      <div>
-        <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">AGENT WORKSPACE</p>
+    <section className="mx-auto max-w-5xl space-y-6 px-5 py-6 md:py-10">
+      <div className="av-page-heading">
+        <p className="av-kicker text-sky-deep">AGENT WORKSPACE</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-primary">房仲物件管理</h1>
+        <p className="mt-2 text-sm text-muted-foreground">管理授權物件、刊登額度與專業服務。</p>
       </div>
       {isLoading ? (
         <p>確認登入身分中…</p>

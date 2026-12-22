@@ -13,7 +13,7 @@ export function MemberWorkspace({ userId }: { userId: string }) {
   const { query, data } = useMemberWorkspace(userId);
   const { busy, run } = useWorkspaceAction(userId);
   return (
-    <section className="mt-6 min-w-0 space-y-5 rounded-2xl border bg-card p-4 sm:p-6">
+    <section className="av-surface mt-6 min-w-0 space-y-5 p-4 sm:p-6">
       <h2 className="text-xl font-bold">個人找房中心</h2>
       {query.isError ? (
         <div role="alert">

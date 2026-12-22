@@ -72,6 +72,13 @@ try {
   await button("關閉房仲預覽").click();
   assert.equal(await preview.count(), 0);
   console.log("PASS: founder MFA-only preview forms at 390px, production actions disabled");
+  const quickNav = page.getByRole("navigation", { name: "創辦人快速導覽" });
+  await quickNav.waitFor();
+  assert.equal(await quickNav.getByRole("link").count(), 6);
+  for (const href of await quickNav.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")))) {
+    assert.equal(await page.locator(href).count(), 1);
+  }
+  console.log("PASS: founder 3.0 scoped module navigation at 390px");
   const directory = page.getByRole("region", { name: "會員查詢" });
   await directory.getByLabel("會員名稱或 UUID").fill(target);
   await directory.getByRole("button", { name: "搜尋會員" }).click();
@@ -244,6 +251,7 @@ try {
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.equal(await button("開啟房仲預覽").count(), 0);
+  assert.equal(await page.getByRole("navigation", { name: "創辦人快速導覽" }).count(), 0);
   console.log("PASS: password-only founder denied HQ and privileged RPCs at 390px");
   await login("founder");
   await heading.waitFor({ timeout: 45000 });

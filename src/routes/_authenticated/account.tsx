@@ -73,8 +73,8 @@ function AccountContent({ userId }: { userId: string }) {
   }
 
   return (
-    <section className="mx-auto max-w-3xl px-5 py-8 md:py-14">
-      <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">MEMBER CENTER</p>
+    <section className="mx-auto max-w-5xl px-5 py-6 md:py-10">
+      <p className="av-kicker text-sky-deep">MEMBER CENTER</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-primary">會員中心</h1>
@@ -92,7 +92,7 @@ function AccountContent({ userId }: { userId: string }) {
         </Button>
       </div>
 
-      <div className="mt-8 rounded-xl border border-border bg-card p-5 md:p-8">
+      <div className="av-surface mt-6 p-5 md:p-8">
         <div className="flex items-center gap-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
             <UserRound className="size-6" />
@@ -106,7 +106,7 @@ function AccountContent({ userId }: { userId: string }) {
             </p>
           </div>
         </div>
-        <dl className="mt-6 space-y-4 border-t border-border pt-6 text-sm">
+        <dl className="mt-5 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2">
           <div className="flex items-start gap-3">
             <Mail className="mt-0.5 size-4 shrink-0 text-sky-deep" />
             <div>
@@ -137,10 +137,30 @@ function AccountContent({ userId }: { userId: string }) {
         </dl>
       </div>
 
-      {data.profile.status === "active" && <MfaSettings key={userId} userId={userId} />}
+      {data.profile.status === "active" && (
+        <nav aria-label="會員中心快速導覽" className="av-quick-nav mt-4">
+          <a href="#account-security">帳號安全</a>
+          <a href="#account-search">找房中心</a>
+          <a href="#account-inquiries">物件詢問</a>
+          <a href="#account-qualification">房仲申請</a>
+        </nav>
+      )}
+      {data.profile.status === "active" && (
+        <div id="account-security" className="av-anchor">
+          <MfaSettings key={userId} userId={userId} />
+        </div>
+      )}
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
-      {data.profile.status === "active" && <MemberWorkspace key={userId} userId={userId} />}
-      {data.profile.status === "active" && <InquiryWorkspace userId={userId} scope="consumer" />}
+      {data.profile.status === "active" && (
+        <div id="account-search" className="av-anchor">
+          <MemberWorkspace key={userId} userId={userId} />
+        </div>
+      )}
+      {data.profile.status === "active" && (
+        <div id="account-inquiries" className="av-anchor">
+          <InquiryWorkspace userId={userId} scope="consumer" />
+        </div>
+      )}
       {data.profile.status === "active" && data.roles.includes("agent") && (
         <InquiryWorkspace userId={userId} scope="agent" />
       )}
@@ -148,7 +168,7 @@ function AccountContent({ userId }: { userId: string }) {
         <OwnSubscriptions key={userId} userId={userId} />
       )}
 
-      <div className="mt-6 rounded-xl border border-border bg-card p-5 md:p-8">
+      <div id="account-qualification" className="av-anchor av-surface mt-6 p-5 md:p-8">
         <div className="flex items-start gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-soft text-primary">
             <Briefcase className="size-5" />

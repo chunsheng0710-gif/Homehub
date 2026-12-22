@@ -2,7 +2,7 @@ import { Logo } from "./Logo";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-border bg-secondary/50 pb-24 md:pb-0">
+    <footer className="border-t border-border bg-secondary/70 pb-24 md:pb-0">
       <div className="mx-auto max-w-6xl space-y-4 px-5 py-10">
         <Logo />
         <p className="max-w-xl text-sm text-muted-foreground">

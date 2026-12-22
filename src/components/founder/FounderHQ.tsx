@@ -47,18 +47,39 @@ export function FounderHQ({ userId }: { userId: string }) {
   }
   if (!canDisplayPublicData(access) || access.data !== true) return null;
   return (
-    <>
-      <FounderReviewEntry key={userId + "-review"} userId={userId} />
-      <FounderAgentPreview key={userId} userId={userId} />
-      <div className="mt-6">
-        <FounderPhotoCheck key={userId} />
+    <section className="mt-6 min-w-0 space-y-4" aria-label="創辦人營運工作台">
+      <div className="av-page-heading">
+        <p className="av-kicker text-sky-deep">FOUNDER · OPERATIONS</p>
+        <h2 className="mt-1 text-2xl font-semibold text-primary">創辦人營運工作台</h2>
+        <p className="mt-2 text-sm text-muted-foreground">MFA 已驗證 · 管理平台營運及資格審核。</p>
       </div>
-      <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
-      <FounderAgentQualification key={userId + "-qualification"} userId={userId} />
-      <div className="mt-6">
+      <nav aria-label="創辦人快速導覽" className="av-quick-nav">
+        <a href="#founder-overview">營運總覽</a>
+        <a href="#founder-review">審核中心</a>
+        <a href="#founder-preview">房仲預覽</a>
+        <a href="#founder-qualification">名片資格</a>
+        <a href="#founder-operations">物件管理</a>
+        <a href="#founder-photo-check">照片安全</a>
+      </nav>
+      <div id="founder-overview" className="av-anchor">
+        <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
+      </div>
+      <div id="founder-review" className="av-anchor">
+        <FounderReviewEntry key={userId + "-review"} userId={userId} />
+      </div>
+      <div id="founder-preview" className="av-anchor">
+        <FounderAgentPreview key={userId} userId={userId} />
+      </div>
+      <div id="founder-qualification" className="av-anchor">
+        <FounderAgentQualification key={userId + "-qualification"} userId={userId} />
+      </div>
+      <div id="founder-operations" className="av-anchor">
         <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
       </div>
-    </>
+      <div id="founder-photo-check" className="av-anchor">
+        <FounderPhotoCheck key={userId} />
+      </div>
+    </section>
   );
 }
 
@@ -112,13 +133,13 @@ function FounderPanel({
   }
 
   return (
-    <section className="mt-6 min-w-0 space-y-6 rounded-xl border bg-card p-4 sm:p-6">
+    <section className="av-surface min-w-0 space-y-6 p-4 sm:p-6">
       <h2 className="text-xl font-semibold tracking-tight text-primary">
         ARELVONI HQ 創辦人管理中心
       </h2>
       <p className="text-sm text-muted-foreground">營運統計及管理員授權。正式收費尚未開放。</p>
       <p className="text-sm text-muted-foreground">
-        創辦人身分與一般會員角色分開管理。房仲資格審核由獲授權的管理員處理。
+        創辦人身分與一般會員角色分開管理。房仲資格審核須具備正式授權。
       </p>
       {query.isError ? (
         <div role="alert">
@@ -154,7 +175,7 @@ function FounderPanel({
                 ["待審核申請", data.pendingApplications],
                 ["公開物件", data.publishedListings],
               ].map(([label, value]) => (
-                <div key={label} className="min-w-0 rounded-xl border bg-secondary/40 p-4">
+                <div key={label} className="av-metric p-4">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
                   <dd className="mt-1 break-all text-2xl font-semibold tabular-nums text-primary">
                     {value}
@@ -269,7 +290,7 @@ function FounderPanel({
 function FounderReviewEntry({ userId }: { userId: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <section className="mt-6 space-y-3 rounded-xl border bg-card p-4">
+    <section className="av-surface space-y-3 p-5">
       <h2 className="text-xl font-semibold text-primary">創辦人房仲審核</h2>
       <p className="text-sm text-muted-foreground">
         核准、拒絕或退回補件，所有操作均保留審核紀錄。

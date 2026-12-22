@@ -74,6 +74,14 @@ try {
   assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
   console.log("PASS: truthful Beta preparation and locked photo notice at 390px");
   console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
+  assert.equal(await page.locator(".av-hero-form").count(), 1);
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noOverflow();
+  console.log("PASS: ARELVONI 3.0 home responsive layout at 320/390/768/1440px");
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await page.getByLabel("年利率（%）").fill("0");
   await page.getByLabel("還款方式").selectOption("principal");

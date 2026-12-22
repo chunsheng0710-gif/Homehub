@@ -68,6 +68,13 @@ export function ListingDashboard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
+      <nav aria-label="房仲工作台快速導覽" className="av-quick-nav">
+        <a href="#agent-tools">專業工具</a>
+        <a href="#agent-inventory">物件總覽</a>
+        <a href="#agent-allowance">刊登額度</a>
+        <a href="#agent-properties">物件清單</a>
+      </nav>
+      <div id="agent-tools" className="av-anchor" />
       <Button variant="outline" onClick={() => setShowPro(!showPro)}>
         {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
       </Button>
@@ -94,14 +101,14 @@ export function ListingDashboard({ userId }: { userId: string }) {
           <ListingPhotos key={photoListing} userId={userId} listingId={photoListing} />
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div id="agent-inventory" className="av-anchor grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["全部", total],
           ["草稿", counts.draft],
           ["已上架", counts.published],
           ["已下架", counts.unlisted],
         ].map(([label, value]) => (
-          <div key={label} className="min-w-0 rounded-xl border bg-card p-4">
+          <div key={label} className="av-metric p-4">
             <p className="text-sm text-muted-foreground">{label}</p>
             <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary">
               {value}
@@ -109,7 +116,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
           </div>
         ))}
       </div>
-      <section className="space-y-2 rounded-xl border bg-card p-4">
+      <section id="agent-allowance" className="av-anchor av-surface space-y-2 p-5">
         <h2 className="text-lg font-semibold text-primary">刊登額度</h2>
         <p>
           已上架 {counts.published} 件｜可用額度 {allowance.limit} 件｜剩餘 {allowance.remaining} 件
@@ -130,7 +137,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
         )}
         <p className="text-sm text-muted-foreground">實際上架資格與額度以資料庫判定為準。</p>
       </section>
-      <div className="flex flex-wrap gap-2" aria-label="物件狀態">
+      <div id="agent-properties" className="av-anchor flex flex-wrap gap-2" aria-label="物件狀態">
         {(Object.keys(labels) as Filter[]).map((filter) => (
           <Button
             key={filter}
@@ -146,9 +153,11 @@ export function ListingDashboard({ userId }: { userId: string }) {
           </Button>
         ))}
       </div>
-      {rows.length === 0 && <p>目前沒有符合條件的物件。</p>}
+      {rows.length === 0 && (
+        <p className="av-empty p-6 text-center text-muted-foreground">目前沒有符合條件的物件。</p>
+      )}
       {rows.map((row) => (
-        <article key={row.id} className="space-y-2 rounded-xl border bg-card p-4">
+        <article key={row.id} className="av-surface space-y-3 p-5">
           <h3 className="break-words font-semibold text-primary">{row.title}</h3>
           <p>
             {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜ NT${" "}
