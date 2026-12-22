@@ -12,7 +12,7 @@ export function HeroSearch() {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   return (
-    <section className="relative isolate overflow-hidden bg-primary">
+    <section className="av-hero relative isolate overflow-hidden">
       <img
         src={HERO_IMAGE}
         alt="台中城市天際線（示意圖）"
@@ -22,14 +22,14 @@ export function HeroSearch() {
         className="absolute inset-0 -z-10 size-full object-cover object-[65%_center] md:object-center"
       />
       <div className="absolute inset-0 -z-10 bg-hero-overlay" />
-      <div className="mx-auto max-w-6xl px-5 pb-12 pt-12 md:pb-24 md:pt-24">
-        <p className="text-sm font-medium tracking-[0.2em] text-sky">台灣・TAIWAN</p>
-        <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-primary-foreground md:text-6xl">
+      <div className="mx-auto max-w-6xl px-5 pb-8 pt-9 md:pb-20 md:pt-20">
+        <p className="av-kicker text-sky">ARELVONI · 台灣找房</p>
+        <h1 className="mt-3 max-w-2xl text-[2.25rem] font-semibold leading-[1.2] tracking-tight text-primary-foreground md:text-6xl">
           找到你在台灣的
           <br />
           下一個家
         </h1>
-        <p className="mt-4 max-w-lg text-base leading-relaxed text-primary-foreground/90">
+        <p className="mt-3 max-w-lg text-sm leading-relaxed text-primary-foreground/90 md:text-base">
           讓理想生活，有跡可循。探索全台 22 縣市的公開買屋與租屋資訊。
         </p>
         <form
@@ -42,7 +42,7 @@ export function HeroSearch() {
             };
             navigate({ to: mode === "sale" ? "/buy" : "/rent", search });
           }}
-          className="mt-8 max-w-2xl rounded-2xl border border-border bg-background p-3 shadow-elevated"
+          className="av-hero-form mt-6 max-w-2xl border border-border p-3 sm:p-4"
         >
           <div
             className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1"
@@ -62,7 +62,7 @@ export function HeroSearch() {
               </button>
             ))}
           </div>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-2 gap-2.5">
             <label className="sr-only" htmlFor="city">
               縣市
             </label>
@@ -103,18 +103,21 @@ export function HeroSearch() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="輸入路名、社區或關鍵字"
-              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base placeholder:text-muted-foreground"
+              className="col-span-2 h-12 min-w-0 rounded-xl border border-input bg-background px-4 text-base placeholder:text-muted-foreground sm:col-span-1"
             />
             <button
               type="submit"
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90"
+              className="col-span-2 flex h-12 items-center justify-center gap-2 rounded-xl px-6 font-semibold sm:col-span-1"
             >
               <Search className="size-4" />
               搜尋
             </button>
           </div>
         </form>
-        <p className="mt-4 text-xs text-primary-foreground/85">城市意象示意圖・非實際刊登物件</p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-primary-foreground/85">
+          <span>22 縣市・368 鄉鎮市區</span>
+          <span>城市意象示意圖・非實際刊登物件</span>
+        </div>
       </div>
     </section>
   );

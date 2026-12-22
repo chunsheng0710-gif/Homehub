@@ -10,10 +10,10 @@ export function PropertyInfoSection({
   children?: ReactNode;
 }) {
   return (
-    <section className="mt-8 min-w-0" aria-label={title}>
+    <section className="av-surface min-w-0 p-5 sm:p-6" aria-label={title}>
       <h2 className="text-xl font-semibold tracking-tight text-primary">{title}</h2>
       {facts && (
-        <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border">
+        <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3">
           {facts.map(([label, value]) => (
             <div
               key={label}

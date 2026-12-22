@@ -45,14 +45,14 @@ function Index() {
     <>
       <HeroSearch />
       <section className="mx-auto max-w-6xl px-5 pt-10">
-        <p className="mb-3 text-sm font-semibold text-primary">探索台中行政區</p>
+        <SectionHeading eyebrow="EXPLORE" title="探索台中行政區" />
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
           {DISTRICTS.map((d) => (
             <Link
               key={d.id}
               to="/buy"
               search={{ district: d.id }}
-              className="shrink-0 rounded-xl border border-border bg-background px-4 py-3 text-sm font-medium text-primary hover:border-sky-deep hover:bg-sky-soft"
+              className="av-region-link shrink-0 border border-border px-4 py-3 text-sm font-semibold text-primary hover:border-sky-deep hover:bg-sky-soft"
             >
               {d.name}
             </Link>
@@ -109,7 +109,7 @@ function Index() {
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">
           {VALUES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="rounded-xl border bg-background p-6">
+            <div key={title} className="av-surface p-5 md:p-6">
               <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary">
                 <Icon className="size-5" />
               </span>
@@ -120,7 +120,7 @@ function Index() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 py-14">
-        <div className="rounded-2xl bg-primary px-6 py-10 text-primary-foreground md:px-12">
+        <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-elevated md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">
             你是經紀人或屋主嗎？

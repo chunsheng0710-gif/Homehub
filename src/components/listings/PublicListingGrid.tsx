@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { SearchX } from "lucide-react";
 import { PublicListingPhotos } from "@/components/property/PublicListingPhotos";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
@@ -6,16 +7,24 @@ import type { PublicListing } from "@/lib/public-listings";
 
 export function PublicListingGrid({ listings }: { listings: PublicListing[] }) {
   if (!listings.length)
-    return <p className="py-6 text-muted-foreground">目前沒有符合條件的公開物件。</p>;
+    return (
+      <div className="av-empty px-5 py-8 text-center">
+        <span className="av-empty-icon">
+          <SearchX className="size-7" aria-hidden="true" />
+        </span>
+        <p className="mt-3 text-sm font-semibold text-primary">目前沒有符合條件的公開物件。</p>
+        <p className="mt-1 text-xs text-muted-foreground">以房仲實際上架的資訊為準。</p>
+      </div>
+    );
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((l) => (
         <article
           key={l.id}
-          className="min-w-0 overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-card"
+          className="av-listing-card min-w-0 overflow-hidden border transition-shadow"
         >
           <PublicListingPhotos listingId={l.id} title={l.title} cover />
-          <div className="space-y-2.5 p-4">
+          <div className="space-y-2 p-4 sm:p-5">
             <p className="text-2xl font-semibold tracking-tight tabular-nums text-primary">
               {formatPrice(l.price_twd, l.transaction_type)}
             </p>
@@ -32,7 +41,7 @@ export function PublicListingGrid({ listings }: { listings: PublicListing[] }) {
               {l.city}
               {l.district}・{l.street_label}
             </p>
-            <p className="text-sm">
+            <p className="av-listing-facts text-sm">
               {formatArea(l.area_ping)}・{formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)}
             </p>
             <p className="text-sm text-muted-foreground">{PROPERTY_TYPE_NAMES[l.property_type]}</p>

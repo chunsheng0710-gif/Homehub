@@ -40,7 +40,7 @@ export function PublicListingPhotos({
           src={base + "/" + ids[0] + "/thumb"}
           alt={title}
           loading="lazy"
-          className="aspect-[4/3] w-full object-cover"
+          className="aspect-[16/11] w-full object-cover"
         />
       );
     return (
@@ -56,7 +56,7 @@ export function PublicListingPhotos({
     <div
       className={
         "flex items-center justify-center gap-2 rounded-2xl bg-muted text-muted-foreground " +
-        (cover ? "aspect-[4/3] flex-col" : "aspect-video")
+        (cover ? "aspect-[16/11] flex-col" : "aspect-video")
       }
     >
       <Home className="size-8" /> 尚無公開照片

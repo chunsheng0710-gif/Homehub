@@ -51,13 +51,15 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       >
         <ArrowLeft className="size-4" /> 返回搜尋
       </Link>
-      <PublicListingPhotos listingId={l.id} title={l.title} />
-      <div className="space-y-3 border-b border-border pb-6">
-        <p className="text-sm font-medium text-muted-foreground">
+      <div className="overflow-hidden rounded-2xl">
+        <PublicListingPhotos listingId={l.id} title={l.title} />
+      </div>
+      <div className="av-surface space-y-3 p-5 sm:p-7">
+        <p className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-xs font-semibold text-primary">
           {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
         </p>
         <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{l.title}</h1>
-        <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-4xl">
+        <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-5xl">
           {formatPrice(l.price_twd, l.transaction_type)}
         </p>
         <p className="break-words text-sm text-muted-foreground">

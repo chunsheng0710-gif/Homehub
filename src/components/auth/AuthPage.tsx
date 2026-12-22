@@ -148,7 +148,7 @@ export function AuthPage() {
   if (!authLoading && user) {
     return (
       <section className="mx-auto max-w-md px-5 py-12 md:py-20">
-        <div className="rounded-xl border border-border bg-card p-6 text-center md:p-8">
+        <div className="av-surface av-auth-card p-6 text-center md:p-8">
           <CheckCircle2 className="mx-auto size-10 text-sky-deep" />
           <h1 className="mt-4 text-2xl font-bold text-primary">你已登入 ARELVONI</h1>
           <p className="mt-2 text-sm text-muted-foreground">前往會員中心查看資料與房仲申請狀態。</p>
@@ -169,7 +169,7 @@ export function AuthPage() {
 
   return (
     <section className="mx-auto max-w-md px-5 py-10 md:py-16">
-      <div className="rounded-xl border border-border bg-card p-6 md:p-8">
+      <div className="av-surface av-auth-card p-6 md:p-8">
         <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">ARELVONI 會員</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-primary">
           {mode === "login" ? "歡迎回來" : mode === "register" ? "建立會員帳號" : "重設密碼"}

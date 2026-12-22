@@ -53,17 +53,18 @@ export function SearchPage({
   const sorts = SORT_LABELS(mode);
   return (
     <div className="mx-auto max-w-6xl px-5 pb-12 pt-6 md:pt-10">
-      <p className="text-xs font-semibold tracking-[0.2em] text-sky-deep">
-        {mode === "sale" ? "FOR SALE" : "FOR RENT"}
-      </p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">
-        {title}
-      </h1>
-      <SaveSearch search={search} mode={mode} />
+      <div className="av-page-heading">
+        <p className="av-kicker text-sky-deep">{mode === "sale" ? "FOR SALE" : "FOR RENT"}</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">
+          {title}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">依照你的需求，探索真實公開物件。</p>
+        <SaveSearch search={search} mode={mode} />
+      </div>
 
       <div className="mt-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
         <aside className="hidden lg:block" aria-label="篩選條件">
-          <div className="sticky top-24 rounded-xl border border-border bg-card p-5">
+          <div className="av-surface sticky top-24 p-5">
             <FilterPanel search={search} mode={mode} onChange={onChange} />
             {count > 0 && (
               <button
@@ -139,8 +140,10 @@ export function SearchPage({
               <PublicListingGrid listings={listings} />
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-              <SearchX className="mx-auto size-10 text-sky-deep" />
+            <div className="av-empty px-6 py-12 text-center">
+              <span className="av-empty-icon">
+                <SearchX className="size-7" aria-hidden="true" />
+              </span>
               <h2 className="mt-3 text-lg font-bold text-primary">找不到符合條件的物件</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 試著放寬價格、坪數或行政區條件看看。

@@ -76,7 +76,7 @@ function ResetPasswordPage() {
 
   return (
     <section className="mx-auto max-w-md px-5 py-12 md:py-20">
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
+      <div className="av-surface av-auth-card p-6 md:p-8">
         <LockKeyhole className="size-9 text-sky-deep" />
         <h1 className="mt-4 text-3xl font-bold text-primary">設定新密碼</h1>
         {!ready && <p className="mt-4 text-sm text-muted-foreground">正在確認重設連結…</p>}

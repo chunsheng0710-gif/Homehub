@@ -79,7 +79,7 @@
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.22 0.03 255);
   --card: oklch(1 0 0);
@@ -88,9 +88,9 @@
   --popover-foreground: oklch(0.22 0.03 255);
   --primary: oklch(0.224 0.035 253);
   --primary-foreground: oklch(0.985 0.005 240);
-  --secondary: oklch(0.97 0.008 90);
+  --secondary: oklch(0.965 0.012 248);
   --secondary-foreground: oklch(0.224 0.035 253);
-  --muted: oklch(0.965 0.005 90);
+  --muted: oklch(0.963 0.009 248);
   --muted-foreground: oklch(0.52 0.03 255);
   --accent: oklch(0.95 0.025 230);
   --accent-foreground: oklch(0.224 0.035 253);
@@ -101,7 +101,7 @@
   --ring: oklch(0.65 0.1 235);
   --sky: oklch(0.83 0.08 230);
   --sky-soft: oklch(0.955 0.025 230);
-  --sky-deep: oklch(0.55 0.13 240);
+  --sky-deep: oklch(0.49 0.15 249);
   --hero-overlay: linear-gradient(105deg, oklch(0.18 0.035 253 / 0.94) 0%, oklch(0.20 0.035 253 / 0.78) 50%, oklch(0.20 0.035 253 / 0.48) 100%);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -174,3 +174,32 @@
   body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   :focus-visible { outline-offset: 3px; }
 }
+
+/* ARELVONI 3.0 — editorial search and professional workspaces. */
+.av-kicker { font-size: .6875rem; font-weight: 700; letter-spacing: .19em; }
+.av-surface { border: 1px solid var(--border); border-radius: 1.125rem; background: var(--card); box-shadow: 0 4px 20px -12px oklch(0.23 0.045 255 / .32); }
+.av-page-heading { padding: 1.25rem; border: 1px solid var(--border); border-radius: 1.25rem; background: linear-gradient(135deg, var(--card), var(--secondary)); }
+.av-hero { background: oklch(0.20 0.042 253); }
+.av-hero-form { background: var(--card); border-radius: 1.25rem; box-shadow: 0 20px 55px -20px oklch(0.10 0.02 255 / .85); }
+.av-hero-form button[type="submit"] { background: oklch(0.46 0.16 252); color: oklch(0.99 0.003 250); }
+.av-hero-form button[type="submit"]:hover { background: oklch(0.40 0.15 252); }
+.av-region-link { background: var(--card); border-radius: .875rem; box-shadow: 0 2px 10px -6px oklch(0.23 0.045 255 / .25); }
+.av-listing-card { border-radius: 1.125rem; background: var(--card); box-shadow: 0 5px 18px -12px oklch(0.23 0.045 255 / .35); }
+.av-listing-card:hover { box-shadow: 0 10px 30px -15px oklch(0.23 0.045 255 / .45); }
+.av-listing-facts { border-top: 1px solid var(--border); padding-top: .75rem; font-weight: 600; }
+.av-empty { border: 1px solid var(--border); border-radius: 1.25rem; background: linear-gradient(155deg, var(--card), var(--secondary)); }
+.av-empty-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin-inline: auto; border-radius: 1rem; background: var(--sky-soft); color: var(--sky-deep); }
+.av-anchor { scroll-margin-top: calc(5rem + env(safe-area-inset-top)); min-width: 0; }
+.av-quick-nav { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.av-quick-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .5rem .8rem; border-radius: .75rem; background: var(--secondary); color: var(--foreground); font-size: .8125rem; font-weight: 600; }
+.av-quick-nav a:hover { background: var(--accent); }
+.av-metric { min-width: 0; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); box-shadow: 0 4px 15px -12px oklch(0.23 0.045 255 / .35); }
+.av-metric:nth-child(3n+1) { border-top: 3px solid var(--sky-deep); }
+.av-review-row { background: var(--card); border-radius: 1rem; border: 1px solid var(--border); }
+.av-review-row select, .av-review-row textarea { max-width: 100%; min-height: 44px; }
+.av-status-note { border-radius: .75rem; background: var(--secondary); padding: .75rem; color: var(--muted-foreground); font-size: .8125rem; line-height: 1.6; }
+.av-tabbar { box-shadow: 0 -8px 24px -20px oklch(0.20 0.05 255 / .5); }
+.av-tabbar a[aria-current="page"] span { background: var(--sky-soft); color: var(--sky-deep); }
+.av-auth-card { border-top: 4px solid var(--sky-deep); }
+@media (min-width: 768px) { .av-page-heading { padding: 1.75rem; } }
+@media (prefers-reduced-motion: reduce) { .av-listing-card, .av-quick-nav a { transition: none; } }
