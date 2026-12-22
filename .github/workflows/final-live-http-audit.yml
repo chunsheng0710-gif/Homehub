@@ -107,6 +107,16 @@ jobs:
             });
             const csp=()=>page.evaluate(()=>window.__auditCsp??[]);
             const visible = locator => locator.waitFor({state:'visible',timeout:45000});
+            // Poll from Node; Playwright waitForFunction evaluates strings inside the page,
+            // which correctly fails under production CSP without unsafe-eval.
+            async function poll(predicate, arg, timeout=45000) {
+              const deadline=Date.now()+timeout;
+              do {
+                if (await page.evaluate(predicate,arg)) return;
+                await new Promise(resolve=>setTimeout(resolve,100));
+              } while(Date.now()<deadline);
+              throw Error('DOM readiness timed out');
+            }
             const noOverflow = async () => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
             const visit = async path => {
               const response=await page.goto(base+path,{waitUntil:'domcontentloaded',timeout:90000});
@@ -129,11 +139,11 @@ jobs:
             await city.selectOption('台北市');
             console.log('DIAG immediately after first selection',JSON.stringify(await snapshot()));
             try {
-              await page.waitForFunction(()=>{
+              await poll(()=>{
                 const c=document.querySelector('#city');
                 const props=c&&Object.keys(c).find(k=>k.startsWith('__reactProps$'));
                 return !!(props&&typeof c[props]?.onChange==='function');
-              },null,{timeout:45000});
+              },null,45000);
             } catch(e) {
               console.log('DIAG hydration failed',JSON.stringify(await snapshot()),JSON.stringify(faults),JSON.stringify(await csp()));
               throw e;
@@ -141,12 +151,12 @@ jobs:
             console.log('DIAG after React handler attached',JSON.stringify(await snapshot()));
             async function selectCity(name) {
               await city.selectOption('');
-              await page.waitForFunction(()=>document.querySelector('#district')?.disabled===true);
+              await poll(()=>document.querySelector('#district')?.disabled===true);
               await city.selectOption(name);
-              await page.waitForFunction(({name,list})=>{
+              await poll(({name,list})=>{
                 const c=document.querySelector('#city'),d=document.querySelector('#district');
                 return c?.value===name && d && !d.disabled && JSON.stringify(Array.from(d.options).map(x=>x.value).filter(Boolean))===JSON.stringify(list);
-              },{name,list:expected[name]},{timeout:10000});
+              },{name,list:expected[name]},10000);
             }
             let total=0;
             try {
