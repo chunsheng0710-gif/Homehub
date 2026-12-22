@@ -76,3 +76,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/nationwide-area-candidate.sql
           # Test the actual applied numbered Agent Pro migration with rollback-only fixtures.
           psql -v ON_ERROR_STOP=1 < tests/database/agent-pro-candidate.sql
+          psql -v ON_ERROR_STOP=1 < tests/database/founder-agent-review.sql

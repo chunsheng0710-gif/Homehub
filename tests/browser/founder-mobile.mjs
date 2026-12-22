@@ -319,6 +319,44 @@ try {
   await page.getByText("原因：CI founder revoke", { exact: true }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder audit restored only after authorized account switch");
+  // Isolated mock fixture only: no production application or role changes.
+  await fetch(api + "/__test/member-reset", { method: "POST" });
+  await fetch(api + "/__test/qualification-fixture", { method: "POST" });
+  const applicant = await sessionFor("a");
+  const application = await fetch(api + "/rest/v1/agent_applications", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + applicant.access_token, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      user_id: applicant.user.id,
+      brokerage_name: "CI Review Brokerage",
+      branch_name: "CI Branch",
+      brokerage_license_number: "CI-L",
+      credential_type: "agent",
+      credential_number: "CI-C",
+      contact_email: "review@example.test",
+      contact_phone: "000",
+    }),
+  });
+  assert.equal(application.status, 201);
+  await login("founder", "aal1");
+  await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
+  assert.equal(await button("開啟房仲審核").count(), 0);
+  await login("founder");
+  await button("開啟房仲審核").click();
+  const reviewHeading = page.getByRole("heading", { name: "創辦人｜房仲審核後台" });
+  await reviewHeading.waitFor();
+  await page.getByText("CI Review Brokerage｜pending").waitFor();
+  await page.getByLabel("審核結果").selectOption("needs_revision");
+  await page.getByLabel("原因（拒絕及補件必填）").fill("CI founder review note");
+  await button("確認審核").click();
+  await page.getByText("CI Review Brokerage｜needs_revision").waitFor();
+  await page.getByText(/CI founder review note.*審核者/).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await login("a");
+  await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
+  assert.equal(await button("開啟房仲審核").count(), 0);
+  assert.equal(await reviewHeading.count(), 0);
+  console.log("PASS: 390px MFA founder review and audit, AAL1 and consumer denied");
 } finally {
   await fetch(api + "/__test/reset", { method: "POST" });
   await browser.close();

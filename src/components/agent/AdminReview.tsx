@@ -5,11 +5,14 @@ import { Button } from "@/components/ui/button";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { getAdminReviewQueue, reviewQualification } from "@/lib/agent.functions";
 import { reviewSchema } from "@/lib/agent-validation";
+import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
 
-export function AdminReview({ userId }: { userId: string }) {
+export function AdminReview({ userId, founderMode = false }: { userId: string; founderMode?: boolean }) {
   const client = useQueryClient();
+  const key = privateQueryKey("admin-review", userId);
   const query = useQuery({
-    queryKey: privateQueryKey("admin-review", userId),
+    ...(founderMode ? publicFreshness : {}),
+    queryKey: [...key, founderMode ? "founder" : "admin"],
     queryFn: async () => {
       const data = await getAdminReviewQueue();
       assertSessionOwner(userId, data.ownerId);
@@ -19,6 +22,7 @@ export function AdminReview({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入審核後台…</p>;
   if (query.isError) return <p role="alert">無法讀取後台或權限不足。</p>;
+  if (founderMode && !canDisplayPublicData(query)) return <p>重新確認審核權限中…</p>;
   const { applications, benefits, reviews } = query.data;
 
   async function review(event: FormEvent<HTMLFormElement>, applicationId: string) {
@@ -47,7 +51,9 @@ export function AdminReview({ userId }: { userId: string }) {
 
   return (
     <section className="mt-8 space-y-4 rounded-xl border bg-card p-4">
-      <h2 className="text-xl font-bold">管理員｜房仲審核後台</h2>
+      <h2 className="text-xl font-bold">
+        {founderMode ? "創辦人｜房仲審核後台" : "管理員｜房仲審核後台"}
+      </h2>
       <p>創始房仲名額：{benefits.length} / 30（90 天、15 件）</p>
       {benefits.map((b) => (
         <p key={b.user_id} className="break-all text-sm">
@@ -56,6 +62,7 @@ export function AdminReview({ userId }: { userId: string }) {
         </p>
       ))}
       <p className="text-sm">顯示最近 100 筆申請與審核紀錄。</p>
+      {applications.length === 0 && <p>目前沒有房仲申請。</p>}
       {applications.map((a) => (
         <article key={a.id} className="space-y-2 rounded-lg border p-3 text-sm">
           <h3 className="font-semibold">

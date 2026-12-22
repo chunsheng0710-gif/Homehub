@@ -13,3 +13,7 @@
 - Apply the exact two migrations in sequence to disposable PostgreSQL and the disposable Supabase stack. The complete security suite must pass after migration, including real Auth/REST/Storage and both photo reservation locks. Do not replay the historical migrations on hosted Supabase.
 - 0025 preserves existing records and rejects new invalid area combinations. 0026 grants no founder role, approves no applications, consumes no founding slots, and starts with no verified qualifications or public cards. Do not enable billing or uploads.
 - The repository journal is inventory only. No Drizzle push or migration replay against the hosted database. If the release gate fails, retain the existing site and migration history.
+
+## Founder review authorization
+
+- 0027 adds MFA-founder SELECT policies only to the three existing review tables and extends the existing review RPC authorization; all validation, locking, audit and quota logic remains unchanged. No role, review or benefit is seeded. Apply only after exact-commit functional and disposable-database CI succeed and production authorization is confirmed; verify migration history and privileges before deploying the frontend.

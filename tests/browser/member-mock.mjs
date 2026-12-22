@@ -258,7 +258,9 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     ["agent_applications", "agent_application_reviews", "founding_agent_benefits"].includes(name)
   ) {
     if (qualificationFixture) {
-      const own = application && (application.user_id === id || admins.has(id));
+      const own = application && (application.user_id === id || admins.has(id) || id === authorizedFounder);
+      const userFilter = url.searchParams.get("user_id");
+      const matchesUser = !userFilter || userFilter === "eq." + application?.user_id;
       if (name === "agent_applications" && req.method === "POST") {
         let raw = "";
         for await (const chunk of req) raw += chunk;
@@ -276,9 +278,9 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         send(201, {});
         return true;
       }
-      if (name === "agent_applications") result(own ? [application] : []);
+      if (name === "agent_applications") result(own && matchesUser ? [application] : []);
       else if (name === "agent_application_reviews") result(own ? qualificationReviews : []);
-      else if (own && application.status === "approved") {
+      else if (own && matchesUser && application.status === "approved") {
         result([
           {
             user_id: application.user_id,
@@ -333,7 +335,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     }
     if (qualificationFixture && name === "review_agent_application") {
       if (
-        !admins.has(id) ||
+        (!admins.has(id) && id !== authorizedFounder) ||
         !application ||
         application.user_id === id ||
         application.id !== input._application_id ||

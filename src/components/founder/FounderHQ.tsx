@@ -7,6 +7,7 @@ import { FounderOperations } from "./FounderOperations";
 import { FounderPhotoCheck } from "./FounderPhotoCheck";
 import { FounderAgentQualification } from "./FounderAgentQualification";
 import { FounderAgentPreview } from "./FounderAgentPreview";
+import { AdminReview } from "@/components/agent/AdminReview";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -47,6 +48,7 @@ export function FounderHQ({ userId }: { userId: string }) {
   if (!canDisplayPublicData(access) || access.data !== true) return null;
   return (
     <>
+      <FounderReviewEntry key={userId + "-review"} userId={userId} />
       <FounderAgentPreview key={userId} userId={userId} />
       <div className="mt-6">
         <FounderPhotoCheck key={userId} />
@@ -260,6 +262,20 @@ function FounderPanel({
           </section>
         </>
       )}
+    </section>
+  );
+}
+
+function FounderReviewEntry({ userId }: { userId: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="mt-6 space-y-3 rounded-xl border bg-card p-4">
+      <h2 className="text-xl font-semibold text-primary">創辦人房仲審核</h2>
+      <p className="text-sm text-muted-foreground">核准、拒絕或退回補件，所有操作均保留審核紀錄。</p>
+      <Button variant="outline" onClick={() => setOpen(!open)}>
+        {open ? "關閉房仲審核" : "開啟房仲審核"}
+      </Button>
+      {open && <AdminReview key={userId} userId={userId} founderMode />}
     </section>
   );
 }

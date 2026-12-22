@@ -65,7 +65,11 @@ export const getAdminReviewQueue = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const admin = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (admin.error || !admin.data) throw new Error("需要管理員權限");
+    if (admin.error) throw new Error("無法確認審核權限");
+    if (!admin.data) {
+      const founder = await supabase.rpc("current_platform_founder");
+      if (founder.error || founder.data !== true) throw new Error("需要管理員或創辦人 MFA 權限");
+    }
     const [applications, benefits, reviews] = await Promise.all([
       supabase
         .from("agent_applications")
@@ -94,7 +98,11 @@ export const reviewQualification = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const admin = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-    if (admin.error || !admin.data) throw new Error("需要管理員權限");
+    if (admin.error) throw new Error("無法確認審核權限");
+    if (!admin.data) {
+      const founder = await supabase.rpc("current_platform_founder");
+      if (founder.error || founder.data !== true) throw new Error("需要管理員或創辦人 MFA 權限");
+    }
     const result = await supabase.rpc("review_agent_application", {
       _application_id: data.applicationId,
       _new_status: data.status,
