@@ -91,6 +91,21 @@ jobs:
               return (([base,api].includes(url.origin) && safe) || cardRead) ? route.continue() : route.abort();
             });
             const page = await context.newPage();
+            const faults=[];
+            page.on('pageerror', error => faults.push({type:'pageerror',name:error.name,message:String(error.message).slice(0,240)}));
+            page.on('requestfailed', request => {
+              const url=new URL(request.url());
+              if (url.origin===base && ['script','document'].includes(request.resourceType())) faults.push({type:'requestfailed',resource:request.resourceType(),path:url.pathname,reason:request.failure()?.errorText});
+            });
+            page.on('response', response => {
+              const url=new URL(response.url());
+              if ([base,api].includes(url.origin) && response.status()>=400) faults.push({type:'http',path:url.pathname,status:response.status()});
+            });
+            await page.addInitScript(() => {
+              window.__auditCsp=[];
+              document.addEventListener('securitypolicyviolation',e=>window.__auditCsp.push({directive:e.effectiveDirective,blocked:e.blockedURI==='inline'?'inline':String(e.blockedURI).split('?')[0].slice(0,160)}));
+            });
+            const csp=()=>page.evaluate(()=>window.__auditCsp??[]);
             const visible = locator => locator.waitFor({state:'visible',timeout:45000});
             const noOverflow = async () => assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
             const visit = async path => {
@@ -103,11 +118,50 @@ jobs:
             const district=page.locator('#district');
             const cities=await city.locator('option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));
             assert.equal(cities.length,22);
-            let total=0;
-            for (const name of cities) {
-              await city.selectOption(name);
-              total+=await district.locator('option').evaluateAll(xs=>xs.filter(x=>x.value).length);
+            const expected={"台北市":["中正區","大同區","中山區","松山區","大安區","萬華區","信義區","士林區","北投區","內湖區","南港區","文山區"],"新北市":["萬里區","金山區","板橋區","汐止區","深坑區","石碇區","瑞芳區","平溪區","雙溪區","貢寮區","新店區","坪林區","烏來區","永和區","中和區","土城區","三峽區","樹林區","鶯歌區","三重區","新莊區","泰山區","林口區","蘆洲區","五股區","八里區","淡水區","三芝區","石門區"],"基隆市":["仁愛區","信義區","中正區","中山區","安樂區","暖暖區","七堵區"],"桃園市":["中壢區","平鎮區","龍潭區","楊梅區","新屋區","觀音區","桃園區","龜山區","八德區","大溪區","復興區","大園區","蘆竹區"],"新竹市":["北區","東區","香山區"],"新竹縣":["竹北市","湖口鄉","新豐鄉","新埔鎮","關西鎮","芎林鄉","寶山鄉","竹東鎮","五峰鄉","橫山鄉","尖石鄉","北埔鄉","峨眉鄉"],"苗栗縣":["竹南鎮","頭份市","三灣鄉","南庄鄉","獅潭鄉","後龍鎮","通霄鎮","苑裡鎮","苗栗市","造橋鄉","頭屋鄉","公館鄉","大湖鄉","泰安鄉","銅鑼鄉","三義鄉","西湖鄉","卓蘭鎮"],"台中市":["中區","東區","南區","西區","北區","北屯區","西屯區","南屯區","太平區","大里區","霧峰區","烏日區","豐原區","后里區","石岡區","東勢區","和平區","新社區","潭子區","大雅區","神岡區","大肚區","沙鹿區","龍井區","梧棲區","清水區","大甲區","外埔區","大安區"],"彰化縣":["彰化市","芬園鄉","花壇鄉","秀水鄉","鹿港鎮","福興鄉","線西鄉","和美鎮","伸港鄉","員林市","社頭鄉","永靖鄉","埔心鄉","溪湖鎮","大村鄉","埔鹽鄉","田中鎮","北斗鎮","田尾鄉","埤頭鄉","溪州鄉","竹塘鄉","二林鎮","大城鄉","芳苑鄉","二水鄉"],"南投縣":["南投市","中寮鄉","草屯鎮","國姓鄉","埔里鎮","仁愛鄉","名間鄉","集集鎮","水里鄉","魚池鄉","信義鄉","竹山鎮","鹿谷鄉"],"雲林縣":["斗南鎮","大埤鄉","虎尾鎮","土庫鎮","褒忠鄉","東勢鄉","臺西鄉","崙背鄉","麥寮鄉","斗六市","林內鄉","古坑鄉","莿桐鄉","西螺鎮","二崙鄉","北港鎮","水林鄉","口湖鄉","四湖鄉","元長鄉"],"嘉義市":["西區","東區"],"嘉義縣":["番路鄉","梅山鄉","竹崎鄉","阿里山鄉","中埔鄉","大埔鄉","水上鄉","鹿草鄉","太保市","朴子市","東石鄉","六腳鄉","新港鄉","民雄鄉","大林鎮","溪口鄉","義竹鄉","布袋鎮"],"台南市":["中西區","東區","南區","北區","安平區","安南區","永康區","歸仁區","新化區","左鎮區","玉井區","楠西區","南化區","仁德區","關廟區","龍崎區","官田區","麻豆區","佳里區","西港區","七股區","將軍區","學甲區","北門區","新營區","後壁區","白河區","東山區","六甲區","下營區","柳營區","鹽水區","善化區","大內區","山上區","新市區","安定區"],"高雄市":["新興區","前金區","苓雅區","鹽埕區","鼓山區","旗津區","前鎮區","三民區","楠梓區","小港區","左營區","仁武區","大社區","岡山區","路竹區","阿蓮區","田寮區","燕巢區","橋頭區","梓官區","彌陀區","永安區","湖內區","鳳山區","大寮區","林園區","鳥松區","大樹區","旗山區","美濃區","六龜區","內門區","杉林區","甲仙區","桃源區","那瑪夏區","茂林區","茄萣區"],"屏東縣":["屏東市","三地門鄉","霧臺鄉","瑪家鄉","九如鄉","里港鄉","高樹鄉","鹽埔鄉","長治鄉","麟洛鄉","竹田鄉","內埔鄉","萬丹鄉","潮州鎮","泰武鄉","來義鄉","萬巒鄉","崁頂鄉","新埤鄉","南州鄉","林邊鄉","東港鎮","琉球鄉","佳冬鄉","新園鄉","枋寮鄉","枋山鄉","春日鄉","獅子鄉","車城鄉","牡丹鄉","恆春鎮","滿州鄉"],"宜蘭縣":["宜蘭市","頭城鎮","礁溪鄉","壯圍鄉","員山鄉","羅東鎮","三星鄉","大同鄉","五結鄉","冬山鄉","蘇澳鎮","南澳鄉"],"花蓮縣":["花蓮市","新城鄉","秀林鄉","吉安鄉","壽豐鄉","鳳林鎮","光復鄉","豐濱鄉","瑞穗鄉","萬榮鄉","玉里鎮","卓溪鄉","富里鄉"],"台東縣":["臺東市","綠島鄉","蘭嶼鄉","延平鄉","卑南鄉","鹿野鄉","關山鎮","海端鄉","池上鄉","東河鄉","成功鎮","長濱鄉","太麻里鄉","金峰鄉","大武鄉","達仁鄉"],"澎湖縣":["馬公市","西嶼鄉","望安鄉","七美鄉","白沙鄉","湖西鄉"],"金門縣":["金沙鎮","金湖鎮","金寧鄉","金城鎮","烈嶼鄉","烏坵鄉"],"連江縣":["南竿鄉","北竿鄉","莒光鄉","東引鄉"]};
+            assert.deepEqual([...cities].sort(),Object.keys(expected).sort());
+            const snapshot=()=>page.evaluate(()=>{
+              const c=document.querySelector('#city'),d=document.querySelector('#district');
+              const props=c&&Object.keys(c).find(k=>k.startsWith('__reactProps$'));
+              return {ready:document.readyState,reactHandler:!!(props&&typeof c[props]?.onChange==='function'),city:c?.value,districtDisabled:d?.disabled,options:d?Array.from(d.options).filter(x=>x.value).length:null};
+            });
+            console.log('DIAG before first selection',JSON.stringify(await snapshot()));
+            await city.selectOption('台北市');
+            console.log('DIAG immediately after first selection',JSON.stringify(await snapshot()));
+            try {
+              await page.waitForFunction(()=>{
+                const c=document.querySelector('#city');
+                const props=c&&Object.keys(c).find(k=>k.startsWith('__reactProps$'));
+                return !!(props&&typeof c[props]?.onChange==='function');
+              },null,{timeout:45000});
+            } catch(e) {
+              console.log('DIAG hydration failed',JSON.stringify(await snapshot()),JSON.stringify(faults),JSON.stringify(await csp()));
+              throw e;
             }
+            console.log('DIAG after React handler attached',JSON.stringify(await snapshot()));
+            async function selectCity(name) {
+              await city.selectOption('');
+              await page.waitForFunction(()=>document.querySelector('#district')?.disabled===true);
+              await city.selectOption(name);
+              await page.waitForFunction(({name,list})=>{
+                const c=document.querySelector('#city'),d=document.querySelector('#district');
+                return c?.value===name && d && !d.disabled && JSON.stringify(Array.from(d.options).map(x=>x.value).filter(Boolean))===JSON.stringify(list);
+              },{name,list:expected[name]},{timeout:10000});
+            }
+            let total=0;
+            try {
+              for (const name of cities) {
+                await selectCity(name);
+                const names=await district.locator('option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));
+                assert.deepEqual(names,expected[name]);
+                total+=names.length;
+                console.log('DIAG city',name,names.length);
+              }
+            } catch(e) {
+              console.log('DIAG district failed',JSON.stringify(await snapshot()),JSON.stringify(faults),JSON.stringify(await csp()));
+              throw e;
+            }
+            console.log('DIAG exact district name match',total,JSON.stringify(await snapshot()));
             assert.equal(total,368);
             await page.getByLabel('房屋總價（萬元）').fill('1000');
             await page.getByLabel('貸款成數（%）').fill('80');
@@ -116,7 +170,7 @@ jobs:
             await visible(page.getByText('33,333 元',{exact:true}).first());
             await noOverflow();
             console.log('PASS: live 390px all 22 cities and 368 districts, mortgage calculation and layout');
-            await city.selectOption('連江縣');
+            await selectCity('連江縣');
             await district.selectOption('南竿鄉');
             await page.getByRole('tab',{name:'買屋',exact:true}).click();
             await page.getByRole('button',{name:'搜尋',exact:true}).click();
@@ -135,6 +189,9 @@ jobs:
             await visible(page.getByText('名片未公開、資格已失效或網址有誤。',{exact:true}));
             await noOverflow();
             console.log('PASS: live anonymous agent workspace denied and unknown public card hidden');
+            console.log('DIAG final page errors and relevant HTTP failures',JSON.stringify(faults),JSON.stringify(await csp()));
+            assert.equal(faults.filter(x=>x.type==='pageerror'||x.type==='requestfailed').length,0);
+            assert.equal((await csp()).filter(x=>x.directive.startsWith('script-src')).length,0);
           } finally {
             await browser.close();
           }
