@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { DISTRICTS } from "@/data/districts";
+import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { HERO_IMAGE } from "@/data/images";
 import type { TransactionType } from "@/types/listing";
 
 export function HeroSearch() {
   const [mode, setMode] = useState<TransactionType>("sale");
+  const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [q, setQ] = useState("");
   const navigate = useNavigate();
@@ -22,19 +23,20 @@ export function HeroSearch() {
       />
       <div className="absolute inset-0 -z-10 bg-hero-overlay" />
       <div className="mx-auto max-w-6xl px-5 pb-12 pt-12 md:pb-24 md:pt-24">
-        <p className="text-sm font-medium tracking-[0.2em] text-sky">台中・TAICHUNG</p>
+        <p className="text-sm font-medium tracking-[0.2em] text-sky">台灣・TAIWAN</p>
         <h1 className="mt-3 max-w-2xl text-4xl font-semibold leading-tight tracking-tight text-primary-foreground md:text-6xl">
-          找到你在台中的
+          找到你在台灣的
           <br />
           下一個家
         </h1>
         <p className="mt-4 max-w-lg text-base leading-relaxed text-primary-foreground/90">
-          讓理想生活，有跡可循。探索台中 29 個行政區的買屋與租屋資訊。
+          讓理想生活，有跡可循。探索全台 22 縣市的公開買屋與租屋資訊。
         </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             const search = {
+              ...(city ? { city } : {}),
               ...(district ? { district } : {}),
               ...(q.trim() ? { q: q.trim() } : {}),
             };
@@ -60,7 +62,24 @@ export function HeroSearch() {
               </button>
             ))}
           </div>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <label className="sr-only" htmlFor="city">
+              縣市
+            </label>
+            <select
+              id="city"
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setDistrict("");
+              }}
+              className="h-12 min-w-0 rounded-xl border border-input bg-background px-4 text-base text-foreground"
+            >
+              <option value="">全部縣市</option>
+              {ADMINISTRATIVE_CITIES.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
             <label className="sr-only" htmlFor="district">
               行政區
             </label>
@@ -68,13 +87,12 @@ export function HeroSearch() {
               id="district"
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
-              className="h-12 rounded-xl border border-input bg-background px-4 text-base text-foreground sm:w-40"
+              disabled={!city}
+              className="h-12 min-w-0 rounded-xl border border-input bg-background px-4 text-base text-foreground"
             >
               <option value="">全部行政區</option>
-              {DISTRICTS.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
+              {districtsForCity(city).map((name) => (
+                <option key={name}>{name}</option>
               ))}
             </select>
             <label className="sr-only" htmlFor="q">

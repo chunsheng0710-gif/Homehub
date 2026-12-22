@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isRegisteredArea } from "@/data/administrative-areas";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const normalizeAddress = (value: string) =>
@@ -28,7 +29,8 @@ export const draftFields = z
     description: z.string().trim().max(10000),
   })
   .strict()
-  .refine((v) => v.floor === null || v.total_floors === null || v.floor <= v.total_floors);
+  .refine((v) => v.floor === null || v.total_floors === null || v.floor <= v.total_floors)
+  .refine((v) => isRegisteredArea(v.city, v.district), "縣市與行政區不符");
 
 export const saveDraftInput = z
   .object({

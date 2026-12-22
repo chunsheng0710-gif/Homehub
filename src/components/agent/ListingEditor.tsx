@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { DISTRICTS } from "@/data/districts";
+import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
+import { normalizeCity, normalizeDistrict } from "@/lib/location";
 import { Button } from "@/components/ui/button";
 import { readDraft, saveDraft } from "@/lib/listing-draft.functions";
 import { saveDraftInput } from "@/lib/listing-draft";
@@ -67,7 +68,8 @@ function DraftForm({
   onSaved: () => Promise<void>;
 }) {
   const [transaction, setTransaction] = useState(initial?.transaction_type ?? "sale");
-  const [city, setCity] = useState(initial?.city ?? "台中市");
+  const [city, setCity] = useState(normalizeCity(initial?.city ?? "台中市"));
+  const [district, setDistrict] = useState(normalizeDistrict(initial?.district ?? ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -165,43 +167,36 @@ function DraftForm({
         ))}
         <label className="grid gap-1">
           縣市
-          <input
+          <select
             name="city"
             value={city}
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value);
+              setDistrict("");
+            }}
             required
-            maxLength={50}
             className={inputClass}
-          />
+          >
+            <option value="">請選擇縣市</option>
+            {ADMINISTRATIVE_CITIES.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
         </label>
         <label className="grid gap-1">
           行政區
-          {city === "台中市" || city === "臺中市" ? (
-            <select
-              name="district"
-              defaultValue={initial?.district ?? ""}
-              required
-              className={inputClass}
-            >
-              <option value="">請選擇行政區</option>
-              {initial?.district && !DISTRICTS.some((d) => d.name === initial.district) && (
-                <option value={initial.district}>{initial.district}（既有資料）</option>
-              )}
-              {DISTRICTS.map((district) => (
-                <option key={district.id} value={district.name}>
-                  {district.name}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              name="district"
-              defaultValue={initial?.district ?? ""}
-              required
-              maxLength={50}
-              className={inputClass}
-            />
-          )}
+          <select
+            name="district"
+            value={district}
+            onChange={(event) => setDistrict(event.target.value)}
+            required
+            className={inputClass}
+          >
+            <option value="">請選擇行政區</option>
+            {districtsForCity(city).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
         </label>
         <label className="grid gap-1 sm:col-span-2">
           完整地址（非公開）

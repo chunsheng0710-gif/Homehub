@@ -9,8 +9,8 @@ const valid = {
     title: "Synthetic",
     transaction_type: "sale",
     property_type: "apartment",
-    city: "Taichung",
-    district: "West",
+    city: "台中市",
+    district: "西區",
     street_label: "Example road",
     price_twd: 1000000,
     area_ping: 20,
@@ -34,6 +34,11 @@ describe("listing draft validation", () => {
         fields: { ...valid.fields, transaction_type: "rent", price_twd: 20000 },
       }).success,
     ).toBe(true);
+  });
+  it("rejects a district from a different city", () => {
+    expect(
+      saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, district: "左營區" } }).success,
+    ).toBe(false);
   });
   it("rejects invalid prices and area", () => {
     for (const fields of [{ price_twd: -1 }, { price_twd: 1.5 }, { area_ping: 0 }]) {

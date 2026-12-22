@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidSearchLocation } from "@/lib/location";
 
 const owner = z.string().uuid();
 const listing = z.string().uuid();
@@ -27,7 +28,8 @@ export const savedFilters = z
       (s.minPrice === undefined || s.maxPrice === undefined || s.minPrice <= s.maxPrice) &&
       (s.minArea === undefined || s.maxArea === undefined || s.minArea <= s.maxArea),
     "搜尋範圍不正確",
-  );
+  )
+  .refine((s) => isValidSearchLocation(s.city, s.district), "縣市與行政區不符");
 
 export const saveSearchInput = workspaceOwner.extend({
   label: z.string().trim().min(1).max(80),
