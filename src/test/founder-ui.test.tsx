@@ -1,9 +1,28 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 
-const m = vi.hoisted(() => ({ access: vi.fn(), overview: vi.fn(), change: vi.fn() }));
+const m = vi.hoisted(() => ({
+  access: vi.fn(),
+  overview: vi.fn(),
+  change: vi.fn(),
+  draftRead: vi.fn(),
+  draftSave: vi.fn(),
+  proRead: vi.fn(),
+  cardSave: vi.fn(),
+  clientChange: vi.fn(),
+}));
+vi.mock("@/lib/listing-draft.functions", () => ({
+  readDraft: m.draftRead,
+  saveDraft: m.draftSave,
+}));
+vi.mock("@/lib/agent-pro.functions", () => ({
+  getAgentProWorkspace: m.proRead,
+  saveAgentProCard: m.cardSave,
+  changeAgentProClient: m.clientChange,
+  setAgentProQualification: vi.fn(),
+}));
 vi.mock("@/lib/founder.functions", () => ({
   getFounderAccess: m.access,
   getFounderOverview: m.overview,
@@ -49,7 +68,39 @@ describe("founder HQ interface", () => {
     expect(m.access).toHaveBeenCalled();
     expect(m.overview).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("選擇測試照片")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "開啟房仲預覽" })).not.toBeInTheDocument();
     expect(screen.queryByText("ARELVONI HQ 創辦人管理中心")).not.toBeInTheDocument();
+  });
+
+  it("shows the real form fields in founder preview without calling agent APIs", async () => {
+    render(view(a));
+    fireEvent.click(await screen.findByRole("button", { name: "開啟房仲預覽" }));
+    const region = screen.getByRole("region", { name: "房仲預覽介面" });
+    const preview = within(region);
+    expect(preview.getByRole("button", { name: "上架（預覽停用）" })).toBeDisabled();
+    fireEvent.click(preview.getByRole("button", { name: "新增物件（預覽）" }));
+    expect(preview.getByLabelText("物件標題")).toBeInTheDocument();
+    const draft = preview.getByRole("button", { name: "儲存物件（預覽停用）" });
+    expect(draft).toBeDisabled();
+    fireEvent.submit(draft.closest("form")!);
+    fireEvent.click(preview.getByRole("button", { name: "取消" }));
+    fireEvent.click(preview.getByRole("button", { name: "管理照片（預覽）" }));
+    expect(preview.getByLabelText("照片上傳（預覽停用）")).toBeDisabled();
+    fireEvent.click(preview.getByRole("button", { name: "開啟 Agent Pro 預覽" }));
+    const card = preview.getByRole("button", { name: "儲存名片設定（預覽停用）" });
+    expect(card).toBeDisabled();
+    fireEvent.submit(card.closest("form")!);
+    const customer = preview.getByRole("button", { name: "新增客戶", exact: true });
+    expect(customer).toBeDisabled();
+    fireEvent.submit(customer.closest("form")!);
+    expect(preview.getByRole("button", { name: "刪除客戶" })).toBeDisabled();
+    expect(m.draftRead).not.toHaveBeenCalled();
+    expect(m.draftSave).not.toHaveBeenCalled();
+    expect(m.proRead).not.toHaveBeenCalled();
+    expect(m.cardSave).not.toHaveBeenCalled();
+    expect(m.clientChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "關閉房仲預覽" }));
+    expect(screen.queryByRole("region", { name: "房仲預覽介面" })).not.toBeInTheDocument();
   });
 
   it("offers a retry without exposing privileged data when access fails", async () => {

@@ -53,6 +53,7 @@ export function ListingEditor({
 }
 
 function DraftForm({
+  preview = false,
   userId,
   listingId,
   initial,
@@ -62,6 +63,7 @@ function DraftForm({
 }: {
   userId: string;
   listingId: string | null;
+  preview?: boolean;
   initial: Tables<"property_listings"> | undefined;
   address: string;
   onClose: () => void;
@@ -74,7 +76,7 @@ function DraftForm({
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (preview || busy) return;
     const data = new FormData(event.currentTarget);
     const str = (key: string) => String(data.get(key) ?? "");
     const num = (key: string) => (str(key).trim() === "" ? NaN : Number(str(key)));
@@ -256,13 +258,60 @@ function DraftForm({
       </fieldset>
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>
-          {busy ? "儲存中…" : "儲存物件"}
+        <Button type="submit" disabled={preview || busy}>
+          {preview ? "儲存物件（預覽停用）" : busy ? "儲存中…" : "儲存物件"}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
           取消
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Reuse the real form without its loader or any database write. */
+export function ListingEditorPreview({
+  userId,
+  editing,
+  onClose,
+}: {
+  userId: string;
+  editing: boolean;
+  onClose: () => void;
+}) {
+  const example: Tables<"property_listings"> = {
+    id: "00000000-0000-4000-8000-000000000001",
+    agent_id: userId,
+    title: "【預覽示意】住宅草稿",
+    transaction_type: "sale",
+    property_type: "elevator_building",
+    city: "台中市",
+    district: "西屯區",
+    street_label: "示意路段",
+    price_twd: 10000000,
+    area_ping: 30,
+    bedrooms: 3,
+    living_rooms: 2,
+    bathrooms: 2,
+    floor: 5,
+    total_floors: 12,
+    building_age_years: 10,
+    has_parking: true,
+    description: "僅供創辦人預覽，不是真實物件。",
+    status: "draft",
+    created_at: "2000-01-01T00:00:00Z",
+    updated_at: "2000-01-01T00:00:00Z",
+    published_at: null,
+  };
+  return (
+    <DraftForm
+      preview
+      userId={userId}
+      listingId={editing ? example.id : null}
+      initial={editing ? example : undefined}
+      address={editing ? "非真實地址（預覽）" : ""}
+      onClose={onClose}
+      onSaved={() => Promise.resolve()}
+    />
   );
 }

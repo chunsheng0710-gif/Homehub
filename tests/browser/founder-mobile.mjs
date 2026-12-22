@@ -54,6 +54,24 @@ try {
   }, firstUpdate);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log("PASS: founder operating metrics and manual refresh at 390px");
+  const preview = page.getByRole("region", { name: "房仲預覽介面" });
+  await button("開啟房仲預覽").click();
+  await preview.waitFor();
+  assert.ok(await preview.getByRole("button", { name: "上架（預覽停用）" }).isDisabled());
+  await preview.getByRole("button", { name: "新增物件（預覽）" }).click();
+  await preview.getByLabel("物件標題").fill("CI local preview");
+  assert.ok(await preview.getByRole("button", { name: "儲存物件（預覽停用）" }).isDisabled());
+  await preview.getByRole("button", { name: "取消" }).click();
+  await preview.getByRole("button", { name: "管理照片（預覽）" }).click();
+  assert.ok(await preview.getByLabel("照片上傳（預覽停用）").isDisabled());
+  await preview.getByRole("button", { name: "開啟 Agent Pro 預覽" }).click();
+  await preview.getByLabel("公開姓名").fill("CI local card");
+  assert.ok(await preview.getByRole("button", { name: "儲存名片設定（預覽停用）" }).isDisabled());
+  assert.ok(await preview.getByRole("button", { name: "新增客戶", exact: true }).isDisabled());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button("關閉房仲預覽").click();
+  assert.equal(await preview.count(), 0);
+  console.log("PASS: founder MFA-only preview forms at 390px, production actions disabled");
   const directory = page.getByRole("region", { name: "會員查詢" });
   await directory.getByLabel("會員名稱或 UUID").fill(target);
   await directory.getByRole("button", { name: "搜尋會員" }).click();
@@ -167,6 +185,7 @@ try {
   assert.equal(await operations.count(), 0);
   assert.equal(await page.getByText("CI billing draft").count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
+  assert.equal(await button("開啟房仲預覽").count(), 0);
   console.log("PASS: ordinary admin cannot see founder HQ or audit after account switch");
   // Exercise the isolated RPC boundary independently of whether the UI hides controls.
   async function sessionFor(member) {
@@ -224,6 +243,7 @@ try {
   assert.equal(await metrics.count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.equal(await button("開啟房仲預覽").count(), 0);
   console.log("PASS: password-only founder denied HQ and privileged RPCs at 390px");
   await login("founder");
   await heading.waitFor({ timeout: 45000 });

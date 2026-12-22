@@ -74,11 +74,13 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
 }
 
 function CardEditor({
+  preview = false,
   userId,
   card,
   refresh,
 }: {
   userId: string;
+  preview?: boolean;
   card: Tables<"agent_pro_cards"> | null;
   refresh: () => Promise<void>;
 }) {
@@ -86,7 +88,7 @@ function CardEditor({
   const [status, setStatus] = useState("");
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (preview || busy) return;
     const form = new FormData(event.currentTarget);
     const parsed = cardFields.safeParse({
       public_name: form.get("public_name"),
@@ -151,11 +153,11 @@ function CardEditor({
           />
           同意顯示已公開授權物件
         </label>
-        <button className={buttonClass} type="submit">
-          儲存名片設定
+        <button className={buttonClass} type="submit" disabled={preview}>
+          {preview ? "儲存名片設定（預覽停用）" : "儲存名片設定"}
         </button>
       </fieldset>
-      {card && (
+      {card && !preview && (
         <a
           className="block break-all underline"
           href={agentCardUrl(card.card_id)}
@@ -171,11 +173,13 @@ function CardEditor({
 }
 
 function ClientEditor({
+  preview = false,
   userId,
   row,
   refresh,
 }: {
   userId: string;
+  preview?: boolean;
   row: Tables<"agent_pro_clients"> | null;
   refresh: () => Promise<void>;
 }) {
@@ -184,7 +188,7 @@ function ClientEditor({
   const [deleting, setDeleting] = useState(false);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (preview || busy) return;
     const element = event.currentTarget;
     const form = new FormData(element);
     const fields = {
@@ -217,7 +221,7 @@ function ClientEditor({
     }
   }
   async function remove() {
-    if (!row || !deleting || busy) return;
+    if (preview || !row || !deleting || busy) return;
     setBusy(true);
     try {
       const result = await changeAgentProClient({
@@ -292,15 +296,20 @@ function ClientEditor({
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className={buttonClass}>
+          <button type="submit" className={buttonClass} disabled={preview}>
             {row ? "儲存修改" : "新增客戶"}
           </button>
           {row && (
-            <button type="button" className={buttonClass} onClick={() => setDeleting(!deleting)}>
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={preview}
+              onClick={() => setDeleting(!deleting)}
+            >
               刪除客戶
             </button>
           )}
-          {deleting && (
+          {deleting && !preview && (
             <button type="button" className={buttonClass} onClick={() => void remove()}>
               確認永久刪除
             </button>
@@ -309,5 +318,35 @@ function ClientEditor({
       </fieldset>
       {status && <p role="status">{status}</p>}
     </form>
+  );
+}
+
+/** Local-only form preview: no queries, no actual customer or qualification records. */
+export function AgentProWorkspacePreview({ userId }: { userId: string }) {
+  const refresh = () => Promise.resolve();
+  const example: Tables<"agent_pro_clients"> = {
+    id: "00000000-0000-4000-8000-000000000002",
+    owner_id: userId,
+    client_label: "【預覽示意】客戶",
+    needs: "住宅搜尋示意",
+    stage: "new",
+    follow_up_on: null,
+    notes: "僅為本機介面示例，不是真實客戶。",
+    consent_confirmed: false,
+    consent_at: "2000-01-01T00:00:00Z",
+    created_at: "2000-01-01T00:00:00Z",
+  };
+  return (
+    <section className="min-w-0 space-y-6">
+      <p className="text-sm text-muted-foreground">以下欄位可試填，但不會保存、公開或傳送。</p>
+      <CardEditor preview userId={userId} card={null} refresh={refresh} />
+      <section className="space-y-4 rounded-xl border bg-card p-4">
+        <h2 className="text-xl font-semibold">CRM 2.0 客戶管理</h2>
+        <p className="text-sm text-muted-foreground">新增、編輯及回訪提醒介面，僅供預覽。</p>
+        <ClientEditor preview userId={userId} row={null} refresh={refresh} />
+        <ClientEditor preview userId={userId} row={example} refresh={refresh} />
+        <p className="text-sm">共 1 位示意客戶｜第 1 頁</p>
+      </section>
+    </section>
   );
 }

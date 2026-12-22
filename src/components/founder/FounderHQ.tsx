@@ -6,6 +6,7 @@ import { FounderMemberDirectory } from "./FounderMemberDirectory";
 import { FounderOperations } from "./FounderOperations";
 import { FounderPhotoCheck } from "./FounderPhotoCheck";
 import { FounderAgentQualification } from "./FounderAgentQualification";
+import { FounderAgentPreview } from "./FounderAgentPreview";
 import { adminChange, founderKey, requireFounderSession } from "@/lib/founder";
 import { getFounderAccess, getFounderOverview, changePlatformAdmin } from "@/lib/founder.functions";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -46,6 +47,7 @@ export function FounderHQ({ userId }: { userId: string }) {
   if (!canDisplayPublicData(access) || access.data !== true) return null;
   return (
     <>
+      <FounderAgentPreview key={userId} userId={userId} />
       <div className="mt-6">
         <FounderPhotoCheck key={userId} />
       </div>
