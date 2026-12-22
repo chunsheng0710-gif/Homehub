@@ -1,9 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ListingDashboard } from "@/components/agent/ListingDashboard";
+import { PublicAgentCard } from "@/components/agent/PublicAgentCard";
+import { z } from "zod";
 
 export const Route = createFileRoute("/agent")({
   ssr: false,
+  validateSearch: (raw: Record<string, unknown>) => {
+    const card = z.string().uuid().safeParse(raw["card"]);
+    return { card: card.success ? card.data : undefined };
+  },
   head: () => ({
     meta: [{ title: "房仲物件後台｜ARELVONI 寓序里" }, { name: "robots", content: "noindex" }],
   }),
@@ -12,6 +18,13 @@ export const Route = createFileRoute("/agent")({
 
 function AgentPage() {
   const { user, isLoading } = useAuth();
+  const { card } = Route.useSearch();
+  if (card)
+    return (
+      <main className="mx-auto max-w-3xl px-5 py-8">
+        <PublicAgentCard key={card} id={card} />
+      </main>
+    );
   return (
     <section className="mx-auto max-w-5xl space-y-6 px-5 py-8 md:py-12">
       <div>

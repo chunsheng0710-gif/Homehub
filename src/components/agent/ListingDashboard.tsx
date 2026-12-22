@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ListingPhotos } from "@/components/agent/ListingPhotos";
 import { ListingEditor } from "@/components/agent/ListingEditor";
+import { AgentProWorkspace } from "@/components/agent/AgentProWorkspace";
 import { invalidatePublicListings } from "@/lib/public-cache";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import { changeListingPublication, getListingDashboard } from "@/lib/listing-management.functions";
@@ -13,6 +14,7 @@ const labels = { all: "全部", draft: "草稿", published: "已上架", unliste
 type Filter = keyof typeof labels;
 
 export function ListingDashboard({ userId }: { userId: string }) {
+  const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,10 @@ export function ListingDashboard({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
+      <Button variant="outline" onClick={() => setShowPro(!showPro)}>
+        {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
+      </Button>
+      {showPro && <AgentProWorkspace key={userId} userId={userId} />}
       {editor !== undefined ? (
         <ListingEditor
           key={editor ?? "new"}

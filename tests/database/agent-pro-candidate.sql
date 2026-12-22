@@ -1,4 +1,5 @@
 BEGIN;
+\i drizzle/candidates/nationwide_area_guard.sql
 \i drizzle/candidates/agent_pro.sql
 INSERT INTO auth.users(id,email) VALUES
 ('48000000-0000-4000-8000-000000000001','pro-owner@example.test'),

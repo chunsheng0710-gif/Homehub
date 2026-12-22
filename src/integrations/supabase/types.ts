@@ -8,6 +8,60 @@ export type Database = {
   };
   public: {
     Tables: {
+      agent_pro_cards: {
+        Row: {
+          owner_id: string;
+          card_id: string;
+          public_name: string;
+          bio: string;
+          opted_in: boolean;
+          show_listings: boolean;
+          consent_at: string | null;
+        };
+        Insert: {
+          public_name: string;
+          bio: string;
+          opted_in: boolean;
+          show_listings: boolean;
+        };
+        Update: {
+          public_name?: string;
+          bio?: string;
+          opted_in?: boolean;
+          show_listings?: boolean;
+        };
+        Relationships: [];
+      };
+      agent_pro_clients: {
+        Row: {
+          id: string;
+          owner_id: string;
+          client_label: string;
+          needs: string;
+          stage: string;
+          follow_up_on: string | null;
+          notes: string;
+          consent_confirmed: boolean;
+          consent_at: string;
+          created_at: string;
+        };
+        Insert: {
+          client_label: string;
+          needs: string;
+          stage: string;
+          follow_up_on: string | null;
+          notes: string;
+          consent_confirmed: boolean;
+        };
+        Update: {
+          client_label?: string;
+          needs?: string;
+          stage?: string;
+          follow_up_on?: string | null;
+          notes?: string;
+        };
+        Relationships: [];
+      };
       agent_subscriptions: {
         Row: {
           id: string;
@@ -446,6 +500,7 @@ export type Database = {
       };
     };
     Functions: {
+      get_agent_pro_card: { Args: { _card: string }; Returns: Json };
       current_member_active: { Args: Record<string, never>; Returns: boolean };
       create_listing_inquiry: {
         Args: { _expected: string; _listing: string; _message: string; _consent: string };
