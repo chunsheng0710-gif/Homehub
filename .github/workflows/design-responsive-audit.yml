@@ -1,0 +1,47 @@
+name: ARELVONI 3 responsive visual audit
+on:
+  push:
+    branches: ['audit/arelvoni-3-responsive']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - name: Run loopback-only visual audit
+        run: |
+          mkdir -p /tmp/av3-browser
+          npm install --prefix /tmp/av3-browser --no-audit --no-fund playwright@1.51.1
+          /tmp/av3-browser/node_modules/.bin/playwright install --with-deps chromium
+          cp tests/browser/design-responsive.mjs /tmp/av3-browser/
+          node tests/browser/mock-supabase.mjs >/tmp/av3-mock.log 2>&1 &
+          mock_pid=$!
+          bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/av3-vite.log 2>&1 &
+          vite_pid=$!
+          trap 'kill "$mock_pid" "$vite_pid" 2>/dev/null || true; tail -30 /tmp/av3-vite.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5173/buy >/dev/null; then break; fi
+            sleep 1
+          done
+          node /tmp/av3-browser/design-responsive.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arelvoni-3-mobile-visual-review
+          path: /tmp/av3-shots/
+          retention-days: 1
+          if-no-files-found: ignore
