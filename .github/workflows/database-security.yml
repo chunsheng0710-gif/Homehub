@@ -72,3 +72,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
           psql -v ON_ERROR_STOP=1 < tests/database/phase53-photo-rpc-lock.sql
+          # Candidate location guards are applied only inside a rollback-only local test.
+          psql -v ON_ERROR_STOP=1 < tests/database/nationwide-area-candidate.sql

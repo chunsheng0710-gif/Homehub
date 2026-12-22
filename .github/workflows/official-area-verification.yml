@@ -1,0 +1,18 @@
+name: ARELVONI official area verification
+on:
+  push:
+    branches: ['ci/arelvoni-consolidated-mvp']
+    paths: ['src/data/administrative-areas.ts', 'tests/verify-official-areas.py', '.github/workflows/official-area-verification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare official NLSC district pairs
+        run: python3 tests/verify-official-areas.py
