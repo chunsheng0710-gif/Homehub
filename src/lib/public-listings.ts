@@ -1,4 +1,9 @@
-import { citySearchValues } from "@/lib/location";
+import {
+  citySearchValues,
+  districtSearchValues,
+  isValidSearchLocation,
+  normalizeDistrict,
+} from "@/lib/location";
 import { supabase } from "@/integrations/supabase/client";
 import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
 import type { Database } from "@/integrations/supabase/types";
@@ -16,7 +21,7 @@ export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit
   const page = Math.min(MAX_PAGE, Math.max(1, s.page ?? 1));
   const size = Math.min(PAGE_SIZE, Math.max(1, Math.trunc(limit) || PAGE_SIZE));
   const legacy = DISTRICTS.find((d) => d.id === s.district);
-  const district = legacy?.name ?? s.district;
+  const district = legacy?.name ?? (s.district ? normalizeDistrict(s.district) : undefined);
   const city = s.city ?? (legacy ? "台中市" : undefined);
   const sort = s.sort ?? "latest";
   const column =
@@ -26,6 +31,7 @@ export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit
     city,
     district,
     mode,
+    invalidLocation: !isValidSearchLocation(s.city, s.district),
     page,
     size,
     from: (page - 1) * size,
@@ -41,12 +47,16 @@ export async function searchPublicListings(
   limit = PAGE_SIZE,
 ) {
   const p = publicSearchPlan(raw, mode, limit);
+  if (p.invalidLocation) return { listings: [], total: 0, page: p.page, size: p.size };
   let q = supabase
     .from("public_property_listings")
     .select(PUBLIC_COLUMNS, { count: "exact" })
     .eq("transaction_type", mode);
   if (p.city) q = q.in("city", citySearchValues(p.city));
-  if (p.district) q = q.eq("district", p.district);
+  if (p.district) {
+    const names = districtSearchValues(p.district);
+    q = names.length === 1 ? q.eq("district", p.district) : q.in("district", names);
+  }
   if (p.type && Object.hasOwn(PROPERTY_TYPE_NAMES, p.type))
     q = q.eq("property_type", p.type as PublicListing["property_type"]);
   if (p.minPrice !== undefined) q = q.gte("price_twd", p.minPrice);

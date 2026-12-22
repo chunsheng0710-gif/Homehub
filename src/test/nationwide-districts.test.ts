@@ -6,6 +6,8 @@ import {
   isRegisteredArea,
 } from "@/data/administrative-areas";
 
+import { publicSearchPlan } from "@/lib/public-listings";
+
 describe("candidate administrative area registry", () => {
   it("has 22 cities and 368 unique registered pairs", () => {
     expect(ADMINISTRATIVE_CITIES).toHaveLength(22);
@@ -17,12 +19,21 @@ describe("candidate administrative area registry", () => {
     for (const [city, districts] of Object.entries(ADMINISTRATIVE_AREAS)) {
       for (const district of districts) {
         expect(isRegisteredArea(city, district)).toBe(true);
+        for (const mode of ["sale", "rent"] as const) {
+          expect(publicSearchPlan({ city, district }, mode)).toMatchObject({
+            city,
+            district,
+            mode,
+            invalidLocation: false,
+          });
+        }
       }
     }
   });
 
   it("rejects mismatched cities and supports legacy spelling and islands", () => {
     expect(isRegisteredArea("高雄市", "西屯區")).toBe(false);
+    expect(publicSearchPlan({ city: "高雄市", district: "xitun" }, "sale").invalidLocation).toBe(true);
     expect(isRegisteredArea("臺中市", "西屯區")).toBe(true);
     expect(isRegisteredArea("台東縣", "台東市")).toBe(true);
     expect(isRegisteredArea("金門縣", "烏坵鄉")).toBe(true);

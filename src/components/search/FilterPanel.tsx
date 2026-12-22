@@ -1,4 +1,6 @@
-import { PROPERTY_TYPE_NAMES } from "@/data/districts";
+import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
+import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
+import { normalizeDistrict } from "@/lib/location";
 import { formatPrice } from "@/lib/format";
 import type { SearchParams } from "@/lib/search-params";
 import type { TransactionType } from "@/types/listing";
@@ -62,6 +64,8 @@ export function FilterPanel({
 }) {
   const priceLabel = mode === "sale" ? "總價" : "月租金";
   const groupTitle = "mb-2 text-sm font-semibold text-primary";
+  const legacy = DISTRICTS.find((entry) => entry.id === search.district);
+  const city = search.city ?? (legacy ? "台中市" : "");
   return (
     <div className="space-y-6">
       <div>
@@ -81,34 +85,11 @@ export function FilterPanel({
           縣市
           <select
             className={selectCls}
-            value={search.city ?? ""}
+            value={city}
             onChange={(e) => onChange({ city: e.target.value || undefined, district: undefined })}
           >
             <option value="">全部縣市</option>
-            {[
-              "台北市",
-              "新北市",
-              "基隆市",
-              "桃園市",
-              "新竹市",
-              "新竹縣",
-              "苗栗縣",
-              "台中市",
-              "彰化縣",
-              "南投縣",
-              "雲林縣",
-              "嘉義市",
-              "嘉義縣",
-              "台南市",
-              "高雄市",
-              "屏東縣",
-              "宜蘭縣",
-              "花蓮縣",
-              "台東縣",
-              "澎湖縣",
-              "金門縣",
-              "連江縣",
-            ].map((city) => (
+            {ADMINISTRATIVE_CITIES.map((city) => (
               <option key={city}>{city}</option>
             ))}
           </select>
@@ -117,13 +98,17 @@ export function FilterPanel({
       <div>
         <label className={groupTitle + " block"}>
           行政區
-          <input
+          <select
             className={selectCls}
-            value={search.district ?? ""}
-            maxLength={50}
-            placeholder="例如西屯區"
-            onChange={(e) => onChange({ district: e.target.value || undefined })}
-          />
+            disabled={!city}
+            value={legacy?.name ?? normalizeDistrict(search.district ?? "")}
+            onChange={(e) => onChange({ city, district: e.target.value || undefined })}
+          >
+            <option value="">全部行政區</option>
+            {districtsForCity(city).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
         </label>
       </div>
       <fieldset>

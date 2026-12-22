@@ -144,7 +144,7 @@ try {
   const dialog = page.getByRole("dialog");
   await visible(dialog);
   await dialog.getByLabel("縣市").selectOption("高雄市");
-  await dialog.getByLabel("行政區").fill("左營區");
+  await dialog.getByLabel("行政區").selectOption("左營區");
   await dialog.getByRole("button", { name: /顯示 .*筆結果/ }).click();
   await visible(page.getByText("CI 合成出售物件 23", { exact: true }));
   assert.equal(await page.locator("article").count(), 2);
