@@ -72,7 +72,11 @@ jobs:
         run: |
           mkdir -p /tmp/arelvoni-live-browser
           npm install --prefix /tmp/arelvoni-live-browser --no-audit --no-fund playwright@1.51.1
-          /tmp/arelvoni-live-browser/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/arelvoni-live-browser/node_modules/.bin/playwright install chromium
+          mkdir -p "$HOME/.local/share/fonts"
+          curl --fail --location --retry 1 --connect-timeout 10 --max-time 75 -o "$HOME/.local/share/fonts/NotoSansCJKtc-Regular.otf" https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Regular.otf
+          fc-cache -f "$HOME/.local/share/fonts"
+          fc-match -f '%{family}\n' 'Noto Sans CJK TC:lang=zh-tw' | grep -F 'Noto Sans CJK TC'
       - name: Verify actual live anonymous 390px functionality without writes
         run: |
           cat > /tmp/arelvoni-live-browser/audit.mjs <<'JS'
@@ -123,6 +127,14 @@ jobs:
               assert.equal(response?.status(),200,'unexpected document response '+path);
             };
             await visit('/');
+            await visible(page.locator('.av-hero-form'));
+            assert.equal(await page.locator('.av-hero-form').count(),1);
+            for (const width of [320,390,768,1440]) {
+              await page.setViewportSize({width,height:844});
+              await noOverflow();
+            }
+            await page.setViewportSize({width:390,height:844});
+            console.log('PASS: live 3.0 homepage design and four viewport widths');
             await visible(page.getByRole('heading',{name:'房貸試算',exact:true}));
             const city=page.locator('#city');
             const district=page.locator('#district');
@@ -186,10 +198,12 @@ jobs:
             await page.getByRole('button',{name:'搜尋',exact:true}).click();
             await page.waitForURL(u=>u.pathname==='/buy'&&u.searchParams.get('district')==='南竿鄉',{timeout:45000});
             await visible(page.getByRole('heading',{name:'買屋',exact:true}));
+            await visible(page.locator('.av-page-heading'));
             await visible(page.getByRole('heading',{name:'找不到符合條件的物件'}));
             await noOverflow();
             await visit('/rent?'+new URLSearchParams({city:'金門縣',district:'金城鎮'}));
             await visible(page.getByRole('heading',{name:'租屋',exact:true}));
+            await visible(page.locator('.av-page-heading'));
             await visible(page.getByRole('heading',{name:'找不到符合條件的物件'}));
             await noOverflow();
             console.log('PASS: live island buy and rent search, truthful empty results');
