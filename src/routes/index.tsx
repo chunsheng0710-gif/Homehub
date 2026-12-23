@@ -14,7 +14,9 @@ const featuredRent = publicSearchQuery({}, "rent", 3);
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://arelvoni.onrender.com/" }],
     meta: [
+      { property: "og:url", content: "https://arelvoni.onrender.com/" },
       { title: "ARELVONI 寓序里｜台中買屋・租屋找房平台" },
       {
         name: "description",

@@ -9,7 +9,9 @@ const listQuery = (s: SearchParams) => publicSearchQuery(s, "sale");
 export const Route = createFileRoute("/buy")({
   validateSearch: (raw: Record<string, unknown>): SearchParams => validateSearchParams(raw),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://arelvoni.onrender.com/buy" }],
     meta: [
+      { property: "og:url", content: "https://arelvoni.onrender.com/buy" },
       { title: "買屋搜尋｜ARELVONI 寓序里" },
       { name: "description", content: "依行政區、總價、坪數與房數搜尋出售公開物件。" },
       { property: "og:title", content: "買屋搜尋｜ARELVONI 寓序里" },

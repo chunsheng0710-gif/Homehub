@@ -4,6 +4,7 @@ import { AuthPage } from "@/components/auth/AuthPage";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex" },
       { title: "登入與註冊｜ARELVONI 寓序里" },
       {
         name: "description",
