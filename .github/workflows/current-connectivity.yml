@@ -26,4 +26,14 @@ jobs:
           custom_pid=$!
           probe arelvoni.onrender.com
           wait "$custom_pid"
-          curl --disable -sS --connect-timeout 10 --max-time 25 -o /dev/null -w 'RENDER RECHECK HTTP %{http_code} TTFB %{time_starttransfer}s TOTAL %{time_total}s\n' https://arelvoni.onrender.com/ || true
+          code=$(curl --disable -sS --connect-timeout 10 --max-time 40 -D /tmp/recovery.headers -o /tmp/recovery.body -w '%{http_code}' https://arelvoni.onrender.com/)
+          echo "RECOVERY HTTP $code"
+          test "$code" = 200
+          grep -q 'av-hero-form' /tmp/recovery.body
+          grep -qi '^content-security-policy:' /tmp/recovery.headers
+          echo 'PASS: recovered live 3.0 homepage and CSP'
+          for path in login buy rent; do
+            code=$(curl --disable -sS --connect-timeout 10 --max-time 30 -o /dev/null -w '%{http_code}' "https://arelvoni.onrender.com/$path")
+            echo "RECOVERY $path HTTP $code"
+            test "$code" = 200
+          done
