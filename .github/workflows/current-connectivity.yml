@@ -1,0 +1,29 @@
+name: ARELVONI current connectivity diagnosis
+on:
+  push:
+    branches: ['audit/arelvoni-connectivity-20261223']
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Read-only DNS TLS and HTTP reachability
+        run: |
+          date -u
+          for host in arelvoni.onrender.com arelvoni.com; do
+            echo "=== DNS $host ==="
+            getent ahostsv4 "$host" | head -3 || true
+          done
+          probe() {
+            host="$1"
+            echo "=== HTTPS $host ==="
+            curl --disable -sS --connect-timeout 10 --max-time 95 -D "/tmp/$host.headers" -o "/tmp/$host.body" -w 'HTTP %{http_code} DNS %{time_namelookup}s TLS %{time_appconnect}s TTFB %{time_starttransfer}s TOTAL %{time_total}s\n' "https://$host/" || true
+            if test -f "/tmp/$host.headers"; then grep -Ei '^(HTTP/|location:|content-type:|server:|retry-after:)' "/tmp/$host.headers" || true; fi
+            if test -f "/tmp/$host.body"; then python3 -c 'import re,sys; s=open(sys.argv[1]).read(); print("body_bytes",len(s),"ARELVONI", "ARELVONI" in s,"3.0 hero", "av-hero-form" in s, "title", re.findall(r"<title[^>]*>(.*?)</title>",s,re.I|re.S)[:1])' "/tmp/$host.body"; fi
+          }
+          probe arelvoni.com &
+          custom_pid=$!
+          probe arelvoni.onrender.com
+          wait "$custom_pid"
+          curl --disable -sS --connect-timeout 10 --max-time 25 -o /dev/null -w 'RENDER RECHECK HTTP %{http_code} TTFB %{time_starttransfer}s TOTAL %{time_total}s\n' https://arelvoni.onrender.com/ || true
