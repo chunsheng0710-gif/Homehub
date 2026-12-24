@@ -81,8 +81,8 @@ describe("official sale statistics", () => {
 
   it("rejects invalid scope and returns null for empty data", () => {
     expect(summarizeMarketSales([], filter, updated).medianPerPing).toBeNull();
-    expect(() =>
-      summarizeMarketSales([], { ...filter, from: "2026-02-30" }, updated),
-    ).toThrow(RangeError);
+    expect(() => summarizeMarketSales([], { ...filter, from: "2026-02-30" }, updated)).toThrow(
+      RangeError,
+    );
   });
 });
