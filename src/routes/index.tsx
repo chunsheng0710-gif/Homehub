@@ -5,6 +5,7 @@ import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
+import { MarketPilot } from "@/components/home/MarketPilot";
 import { MortgageCalculator } from "@/components/property/MortgageCalculator";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
@@ -107,6 +108,9 @@ function Index() {
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
         <MortgageCalculator />
+      </section>
+      <section className="mx-auto max-w-6xl px-5 pb-12">
+        <MarketPilot />
       </section>
       <section className="bg-secondary/60">
         <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">

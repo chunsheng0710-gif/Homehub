@@ -86,6 +86,11 @@ try {
   await page.getByLabel("年利率（%）").fill("0");
   await page.getByLabel("還款方式").selectOption("principal");
   await noOverflow();
+  await visible(page.getByRole("heading", { name: "實價登錄成交行情" }));
+  await visible(page.getByText("尚無可公開的成交行情資料", { exact: true }));
+  await visible(page.getByLabel("成交年度"));
+  await noOverflow();
+  console.log("PASS: market pilot honest empty state at 390px");
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.equal(await tabBar.getByRole("link").count(), 5);
