@@ -87,10 +87,18 @@ try {
   await page.getByLabel("還款方式").selectOption("principal");
   await noOverflow();
   await visible(page.getByRole("heading", { name: "實價登錄成交行情" }));
-  await visible(page.getByText("尚無可公開的成交行情資料", { exact: true }));
+  if (process.env.MARKET_OFFICIAL_ACCEPTANCE === "1") {
+    const select = page.getByLabel("成交年度");
+    await select.selectOption({ index: 1 });
+    await visible(page.getByText("成交樣本數：", { exact: false }));
+    await visible(page.getByText("每坪加權均價：", { exact: false }));
+    await visible(page.getByText("每坪中位數：", { exact: false }));
+  } else {
+    await visible(page.getByText("尚無可公開的成交行情資料", { exact: true }));
+  }
   await visible(page.getByLabel("成交年度"));
   await noOverflow();
-  console.log("PASS: market pilot honest empty state at 390px");
+  console.log("PASS: market pilot state at 390px");
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.equal(await tabBar.getByRole("link").count(), 5);

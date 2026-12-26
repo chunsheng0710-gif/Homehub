@@ -44,6 +44,8 @@ jobs:
         run: |
           /tmp/homehub-photo-venv/bin/pip install --only-binary=:all: pillow-heif==1.9.0
           /tmp/homehub-photo-venv/bin/python tests/test-heic-decode.py
+      - name: Market CSV importer unit tests
+        run: python3 tests/test-market-import.py
       - name: Vitest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
@@ -89,6 +91,11 @@ jobs:
           node /tmp/homehub-browser/subscription-mobile.mjs
           node /tmp/homehub-browser/photo-selection-mobile.mjs
           node /tmp/homehub-browser/agent-pro-mobile.mjs
+          if [ "$GITHUB_REF" = "refs/heads/ci/arelvoni-4-consolidated" ]; then
+            python3 scripts/accept-market-official.py
+            MARKET_OFFICIAL_ACCEPTANCE=1 node /tmp/homehub-browser/mobile.mjs
+            git restore src/data/market-pilot.json
+          fi
       - name: Original WebKit and Chromium photo regression (390px, offline)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
