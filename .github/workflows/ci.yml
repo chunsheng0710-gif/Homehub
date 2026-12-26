@@ -93,6 +93,15 @@ jobs:
           node /tmp/homehub-browser/agent-pro-mobile.mjs
           if [ "$GITHUB_REF" = "refs/heads/ci/arelvoni-4-consolidated" ]; then
             python3 scripts/accept-market-official.py
+            kill "$vite_pid"
+            wait "$vite_pid" || true
+            bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
+            vite_pid=$!
+            for i in $(seq 1 90); do
+              if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
+              kill -0 "$vite_pid" || exit 1
+              sleep 1
+            done
             MARKET_OFFICIAL_ACCEPTANCE=1 node /tmp/homehub-browser/mobile.mjs
             git restore src/data/market-pilot.json
           fi
