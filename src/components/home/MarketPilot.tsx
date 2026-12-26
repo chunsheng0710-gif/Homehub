@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import data from "@/data/market-pilot.json";
 
 const snapshot = data as {
@@ -13,6 +13,8 @@ const snapshot = data as {
 
 export function MarketPilot() {
   const [year, setYear] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const result = snapshot.years.find((item) => item.year === year);
   return (
     <section className="av-surface space-y-3 p-5" aria-labelledby="market-heading">
@@ -24,6 +26,7 @@ export function MarketPilot() {
         成交年度
         <select
           className="mt-1 block w-full rounded border border-border p-2"
+          disabled={!hydrated}
           value={year}
           onChange={(event) => setYear(event.target.value)}
         >
@@ -47,7 +50,7 @@ export function MarketPilot() {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        資料更新日：{snapshot.updatedAt || "尚未匯入"}。排除特殊交易及無法拆分車位的交易。
+        資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
       </p>
       <a className="text-sm underline" href="https://data.gov.tw/dataset/77051">
         資料來源：內政部實價登錄公開資料

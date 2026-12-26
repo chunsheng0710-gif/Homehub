@@ -89,10 +89,20 @@ try {
   await visible(page.getByRole("heading", { name: "實價登錄成交行情" }));
   if (process.env.MARKET_OFFICIAL_ACCEPTANCE === "1") {
     const select = page.getByLabel("成交年度");
-    await select.selectOption({ index: 1 });
-    await visible(page.getByText("成交樣本數：", { exact: false }));
-    await visible(page.getByText("每坪加權均價：", { exact: false }));
-    await visible(page.getByText("每坪中位數：", { exact: false }));
+    await page.waitForFunction(() => {
+      const select = document.querySelector("#market-heading")?.closest("section")?.querySelector("select");
+      return select && !select.disabled && select.options.length > 1;
+    });
+    const market = page.getByRole("region", { name: "實價登錄成交行情" });
+    await select.selectOption("2025");
+    await visible(market.getByText("成交樣本數：84", { exact: true }));
+    await visible(market.getByText(/每坪加權均價：427,303 元/));
+    await visible(market.getByText(/每坪中位數：289,801 元/));
+    await select.selectOption("2020");
+    await visible(market.getByText("成交樣本數：8", { exact: true }));
+    await select.selectOption("");
+    await visible(market.getByRole("status").getByText("請選擇年度"));
+    console.log("PASS: official market exact values and year switching after hydration");
   } else {
     await visible(page.getByText("尚無可公開的成交行情資料", { exact: true }));
   }
