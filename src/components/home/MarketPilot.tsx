@@ -50,7 +50,8 @@ export function MarketPilot() {
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
+        資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。
+        單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
       </p>
       <a className="text-sm underline" href="https://data.gov.tw/dataset/77051">
         資料來源：內政部實價登錄公開資料

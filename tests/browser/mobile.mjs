@@ -90,7 +90,10 @@ try {
   if (process.env.MARKET_OFFICIAL_ACCEPTANCE === "1") {
     const select = page.getByLabel("成交年度");
     await page.waitForFunction(() => {
-      const select = document.querySelector("#market-heading")?.closest("section")?.querySelector("select");
+      const select = document
+        .querySelector("#market-heading")
+        ?.closest("section")
+        ?.querySelector("select");
       return select && !select.disabled && select.options.length > 1;
     });
     const market = page.getByRole("region", { name: "實價登錄成交行情" });
