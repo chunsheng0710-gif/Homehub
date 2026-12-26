@@ -1,4 +1,23 @@
 {
-  "updatedAt": "",
-  "years": []
+  "updatedAt": "2025-12-31",
+  "years": [
+    {
+      "year": "2020",
+      "sampleCount": 8,
+      "weightedMeanPerPing": 393980.2401239858,
+      "medianPerPing": 355587.4212931936
+    },
+    {
+      "year": "2021",
+      "sampleCount": 15,
+      "weightedMeanPerPing": 385298.8271466708,
+      "medianPerPing": 354055.4797808183
+    },
+    {
+      "year": "2025",
+      "sampleCount": 84,
+      "weightedMeanPerPing": 427303.30076743645,
+      "medianPerPing": 289800.6124656083
+    }
+  ]
 }

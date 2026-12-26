@@ -81,5 +81,6 @@ with tempfile.TemporaryDirectory() as tmp:
         assert math.isclose(mean, actual["weightedMeanPerPing"], rel_tol=1e-10)
         assert math.isclose(median, actual["medianPerPing"], rel_tol=1e-10)
     print("PASS: independent SQLite aggregate cross-check", expected)
+    assert hashlib.sha256(payload).hexdigest() == "a3b3b51c7cdc9b9790a51a78f232fb3875ca5e1ff2f12a32644109dd4ba962bc", "Official archive changed; review before publishing"
     print("OFFICIAL archive SHA256:", hashlib.sha256(payload).hexdigest())
     print("OFFICIAL aggregate:", json.dumps(result, ensure_ascii=False))

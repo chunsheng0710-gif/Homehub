@@ -85,7 +85,7 @@ jobs:
             if curl -fsS http://127.0.0.1:5173/buy >/dev/null; then break; fi
             sleep 1
           done
-          node /tmp/homehub-browser/mobile.mjs
+          MARKET_OFFICIAL_ACCEPTANCE=1 node /tmp/homehub-browser/mobile.mjs
           node /tmp/homehub-browser/member-mobile.mjs
           node /tmp/homehub-browser/founder-mobile.mjs
           node /tmp/homehub-browser/subscription-mobile.mjs
@@ -103,7 +103,7 @@ jobs:
               sleep 1
             done
             MARKET_OFFICIAL_ACCEPTANCE=1 node /tmp/homehub-browser/mobile.mjs
-            git restore src/data/market-pilot.json
+            git diff --exit-code -- src/data/market-pilot.json
           fi
       - name: Original WebKit and Chromium photo regression (390px, offline)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
