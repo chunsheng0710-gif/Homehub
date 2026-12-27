@@ -22,6 +22,25 @@ export function MarketPilot() {
         實價登錄成交行情
       </h2>
       <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
+      <div className="space-y-4 rounded-2xl border border-border bg-muted/30 p-5 sm:p-8">
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold">官方實價地圖</h3>
+          <p className="text-sm text-muted-foreground">
+            在官方地圖定位、縮放及圈選附近成交案件。本站目前僅有區域統計，沒有可用成交座標。
+          </p>
+        </div>
+        <a
+          className="block rounded-xl bg-primary px-4 py-4 text-center font-semibold text-primary-foreground"
+          href="https://lvr.land.moi.gov.tw/jsp/map.jsp"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          開啟官方實價地圖（新分頁）
+        </a>
+        <p className="text-xs text-muted-foreground">
+          不會傳送您的物件地址或定位資料；請在官方網站自行選擇查詢位置。
+        </p>
+      </div>
       <label className="block text-sm">
         成交年度
         <select

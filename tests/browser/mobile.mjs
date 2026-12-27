@@ -87,6 +87,11 @@ try {
   await page.getByLabel("還款方式").selectOption("principal");
   await noOverflow();
   await visible(page.getByRole("heading", { name: "實價登錄成交行情" }));
+  const officialMap = page.getByRole("link", { name: "開啟官方實價地圖（新分頁）" });
+  await visible(officialMap);
+  assert.equal(await officialMap.getAttribute("href"), "https://lvr.land.moi.gov.tw/jsp/map.jsp");
+  assert.equal(await officialMap.getAttribute("rel"), "noopener noreferrer");
+  await visible(page.getByText(/本站目前僅有區域統計，沒有可用成交座標/));
   if (process.env.MARKET_OFFICIAL_ACCEPTANCE === "1") {
     const select = page.getByLabel("成交年度");
     await page.waitForFunction(() => {
