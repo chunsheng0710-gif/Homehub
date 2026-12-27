@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { viewingRequestMessage, taiwanDate, viewingSlots } from "@/lib/viewing-request";
 import { inquiryCreate } from "@/lib/inquiries";
 import { createInquiry } from "@/lib/inquiries.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
@@ -26,13 +27,17 @@ export function ListingInquiry({ listingId }: { listingId: string }) {
 function InquiryForm({ userId, listingId }: { userId: string; listingId: string }) {
   const client = useQueryClient();
   const [message, setMessage] = useState("");
+  const [viewing, setViewing] = useState(false);
+  const [date, setDate] = useState("");
+  const [slot, setSlot] = useState("");
+  const request = viewing ? viewingRequestMessage(date, slot, new Date()) : null;
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<"sent" | "error" | null>(null);
   const input = inquiryCreate.safeParse({
     expectedOwner: userId,
     listingId,
-    message,
+    message: viewing ? (request ?? "") : message,
     consent: consent ? "inquiry-v1" : "",
   });
 
@@ -44,6 +49,9 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
       const response = await createInquiry({ data: input.data });
       assertSessionOwner(userId, response.ownerId);
       setMessage("");
+      setViewing(false);
+      setDate("");
+      setSlot("");
       setConsent(false);
       setResult("sent");
       await client.invalidateQueries({ queryKey: privateQueryKey("inquiries-consumer", userId) });
@@ -72,7 +80,7 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
             type="button"
             variant="outline"
             disabled={busy || message.length > 0}
-            onClick={() => setMessage("您好，我想預約看房，請問有哪些可安排的時段？")}
+            onClick={() => setViewing(true)}
           >
             預約看房
           </Button>
@@ -80,18 +88,55 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
             type="button"
             variant="outline"
             disabled={busy || message.length > 0}
-            onClick={() => setMessage("您好，我想了解這間物件的詳細資訊。")}
+            onClick={() => {
+              setViewing(false);
+              setMessage("您好，我想了解這間物件的詳細資訊。");
+            }}
           >
             詢問詳情
           </Button>
         </div>
+        {viewing && (
+          <div className="space-y-2">
+            <label className="block text-sm">
+              希望看房日期（台灣時間）
+              <input
+                type="date"
+                className="mt-1 block w-full min-w-0 rounded-lg border bg-background p-2"
+                min={taiwanDate(new Date())}
+                value={date}
+                disabled={busy}
+                onChange={(event) => setDate(event.target.value)}
+              />
+            </label>
+            <label className="block text-sm">
+              希望看房時段
+              <select
+                className="mt-1 block w-full rounded-lg border bg-background p-2"
+                value={slot}
+                disabled={busy}
+                onChange={(event) => setSlot(event.target.value)}
+              >
+                <option value="">請選擇</option>
+                {viewingSlots.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setViewing(false)}>
+              改為一般詢問
+            </Button>
+          </div>
+        )}
         <label className="block text-sm">
           詢問內容
           <textarea
             className="mt-1 w-full rounded-lg border bg-background p-3"
             maxLength={1000}
-            value={message}
-            disabled={busy}
+            value={viewing ? (request ?? "") : message}
+            disabled={busy || viewing}
             onChange={(event) => setMessage(event.target.value)}
           />
         </label>
