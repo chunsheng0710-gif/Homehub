@@ -125,7 +125,12 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
                 ))}
               </select>
             </label>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setViewing(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setViewing(false)}
+            >
               改為一般詢問
             </Button>
           </div>
