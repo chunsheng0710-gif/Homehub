@@ -56,7 +56,10 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
 
   return (
     <section aria-label="物件詢問" className="space-y-3 rounded-xl border p-4">
-      <h2 className="font-semibold">詢問物件</h2>
+      <h2 className="font-semibold">聯絡房仲與預約看房</h2>
+      <p className="text-sm text-muted-foreground">
+        可提出看房時段或物件問題。送出後仍需房仲確認，並非已完成預約。
+      </p>
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -64,6 +67,24 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
           void submit();
         }}
       >
+        <div className="flex flex-wrap gap-2" aria-label="詢問範本">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || message.length > 0}
+            onClick={() => setMessage("您好，我想預約看房，請問有哪些可安排的時段？")}
+          >
+            預約看房
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy || message.length > 0}
+            onClick={() => setMessage("您好，我想了解這間物件的詳細資訊。")}
+          >
+            詢問詳情
+          </Button>
+        </div>
         <label className="block text-sm">
           詢問內容
           <textarea
