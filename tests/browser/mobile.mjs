@@ -86,8 +86,8 @@ try {
   await visible(page.getByRole("img", { name: "頭期款與貸款比例圖" }));
   const loanRatio = page.getByLabel("貸款成數（%）");
   await page.waitForFunction(() => {
-    const input = Array.from(document.querySelectorAll("input")).find(
-      (item) => item.labels?.[0]?.textContent?.includes("貸款成數（%）"),
+    const input = Array.from(document.querySelectorAll("input")).find((item) =>
+      item.labels?.[0]?.textContent?.includes("貸款成數（%）"),
     );
     return input && !input.matches(":disabled");
   });
