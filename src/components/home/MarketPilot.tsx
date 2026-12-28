@@ -1,3 +1,4 @@
+import { DistrictMap } from "./DistrictMap";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Map } from "lucide-react";
 import data from "@/data/market-pilot.json";
@@ -12,7 +13,9 @@ const snapshot = data as {
   }[];
 };
 
-export function MarketPilot() {
+export function MarketPilot({ initialDistrict = "西屯區" }: { initialDistrict?: string }) {
+  const [district, choose] = useState(initialDistrict);
+  const [layer, change] = useState<"sold" | "sale" | "rent">("sold");
   const [year, setYear] = useState("");
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -22,7 +25,92 @@ export function MarketPilot() {
       <h2 id="market-heading" className="text-xl font-semibold">
         實價登錄成交行情
       </h2>
-      <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
+      <DistrictMap
+        district={district}
+        choose={choose}
+        layer={layer}
+        change={change}
+        ready={hydrated}
+      />
+      {layer === "sold" &&
+        (district !== "西屯區" ? (
+          <p role="status">{district}尚無已驗證的歷史成交統計，請改選西屯區或查詢官方地圖。</p>
+        ) : (
+          <>
+            <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
+            <label className="block text-sm">
+              成交年度
+              <select
+                className="mt-1 block w-full rounded border border-border p-2"
+                disabled={!hydrated}
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+              >
+                <option value="">請選擇年度</option>
+                {snapshot.years.map((item) => (
+                  <option key={item.year} value={item.year}>
+                    {item.year}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div role="status" className="space-y-1 text-sm">
+              {result ? (
+                <div className="space-y-4 rounded-2xl bg-secondary/60 p-4">
+                  <p className="text-sm text-muted-foreground">成交樣本數：{result.sampleCount}</p>
+                  <div role="img" aria-label="成交單價比較圖" className="space-y-4">
+                    <div>
+                      <p className="font-semibold">
+                        每坪加權均價：{Math.round(result.weightedMeanPerPing).toLocaleString()} 元
+                      </p>
+                      <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
+                        <rect width="100" height="5" rx="2.5" className="fill-border" />
+                        <rect
+                          width={
+                            (100 * result.weightedMeanPerPing) /
+                            Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
+                          }
+                          height="5"
+                          rx="2.5"
+                          className="fill-primary"
+                        />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="font-semibold">
+                        每坪中位數：{Math.round(result.medianPerPing).toLocaleString()} 元
+                      </p>
+                      <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
+                        <rect width="100" height="5" rx="2.5" className="fill-border" />
+                        <rect
+                          width={
+                            (100 * result.medianPerPing) /
+                            Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
+                          }
+                          height="5"
+                          rx="2.5"
+                          className="fill-sky-deep"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    同一批成交資料的兩種統計指標，長條以零為起點，並非房價漲跌。
+                  </p>
+                </div>
+              ) : (
+                <p>{snapshot.years.length ? "請選擇年度" : "尚無可公開的成交行情資料"}</p>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。
+              單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
+            </p>
+            <a className="text-sm underline" href="https://data.gov.tw/dataset/77051">
+              資料來源：內政部實價登錄公開資料
+            </a>
+          </>
+        ))}
       <div className="space-y-5 rounded-3xl bg-primary p-5 text-primary-foreground sm:p-8">
         <div className="space-y-2">
           <Map aria-hidden="true" className="size-12 text-sky" strokeWidth={1.2} />
@@ -45,77 +133,6 @@ export function MarketPilot() {
           不會傳送您的物件地址或定位資料；請在官方網站自行選擇查詢位置。
         </p>
       </div>
-      <label className="block text-sm">
-        成交年度
-        <select
-          className="mt-1 block w-full rounded border border-border p-2"
-          disabled={!hydrated}
-          value={year}
-          onChange={(event) => setYear(event.target.value)}
-        >
-          <option value="">請選擇年度</option>
-          {snapshot.years.map((item) => (
-            <option key={item.year} value={item.year}>
-              {item.year}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div role="status" className="space-y-1 text-sm">
-        {result ? (
-          <div className="space-y-4 rounded-2xl bg-secondary/60 p-4">
-            <p className="text-sm text-muted-foreground">成交樣本數：{result.sampleCount}</p>
-            <div role="img" aria-label="成交單價比較圖" className="space-y-4">
-              <div>
-                <p className="font-semibold">
-                  每坪加權均價：{Math.round(result.weightedMeanPerPing).toLocaleString()} 元
-                </p>
-                <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
-                  <rect width="100" height="5" rx="2.5" className="fill-border" />
-                  <rect
-                    width={
-                      (100 * result.weightedMeanPerPing) /
-                      Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
-                    }
-                    height="5"
-                    rx="2.5"
-                    className="fill-primary"
-                  />
-                </svg>
-              </div>
-              <div>
-                <p className="font-semibold">
-                  每坪中位數：{Math.round(result.medianPerPing).toLocaleString()} 元
-                </p>
-                <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
-                  <rect width="100" height="5" rx="2.5" className="fill-border" />
-                  <rect
-                    width={
-                      (100 * result.medianPerPing) /
-                      Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
-                    }
-                    height="5"
-                    rx="2.5"
-                    className="fill-sky-deep"
-                  />
-                </svg>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              同一批成交資料的兩種統計指標，長條以零為起點，並非房價漲跌。
-            </p>
-          </div>
-        ) : (
-          <p>{snapshot.years.length ? "請選擇年度" : "尚無可公開的成交行情資料"}</p>
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">
-        資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。
-        單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
-      </p>
-      <a className="text-sm underline" href="https://data.gov.tw/dataset/77051">
-        資料來源：內政部實價登錄公開資料
-      </a>
     </section>
   );
 }

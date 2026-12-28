@@ -183,6 +183,27 @@ function FounderPanel({
                 </div>
               ))}
             </dl>
+            <div className="space-y-2 rounded-2xl bg-secondary p-4">
+              <h4 className="font-semibold">正常會員占比</h4>
+              {data.members > 0 && data.activeMembers >= 0 && data.activeMembers <= data.members ? (
+                <>
+                  <p className="text-2xl font-semibold tabular-nums text-primary">
+                    {((100 * data.activeMembers) / data.members).toFixed(1)}%
+                  </p>
+                  <progress
+                    className="h-3 w-full accent-primary"
+                    aria-label="正常會員占比"
+                    max={data.members}
+                    value={data.activeMembers}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    以正常會員數除以會員總數，僅反映帳號狀態。
+                  </p>
+                </>
+              ) : (
+                <p>目前沒有可計算的會員比例。</p>
+              )}
+            </div>
           </section>
           <FounderMemberDirectory userId={userId} search={search} setSearch={setSearch} />
           <form

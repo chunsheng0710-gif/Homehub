@@ -88,6 +88,9 @@ try {
   });
   await visible(row);
   await visible(row.getByText("回訪日期已到，請確認客戶需求。"));
+  const priority = page.getByRole("button", { name: "待回訪優先" });
+  await priority.click();
+  assert.equal(await priority.getAttribute("aria-pressed"), "true");
   await row.getByLabel("進度").selectOption("contacted");
   await row.getByRole("button", { name: "儲存修改" }).click();
   await visible(row.getByText("客戶資料已儲存。"));

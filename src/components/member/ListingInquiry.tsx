@@ -30,7 +30,9 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
   const [viewing, setViewing] = useState(false);
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState("");
-  const request = viewing ? viewingRequestMessage(date, slot, new Date()) : null;
+  const now = new Date();
+  const request = viewing ? viewingRequestMessage(date, slot, now) : null;
+  const [expired, setExpired] = useState(false);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<"sent" | "error" | null>(null);
@@ -43,6 +45,10 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
 
   async function submit() {
     if (!input.success || busy) return;
+    if (viewing && !viewingRequestMessage(date, slot, new Date())) {
+      setExpired(true);
+      return;
+    }
     setBusy(true);
     setResult(null);
     try {
@@ -97,16 +103,37 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
           </Button>
         </div>
         {viewing && (
-          <div className="space-y-2">
+          <div className="space-y-3 rounded-2xl bg-secondary p-4">
+            <ol aria-label="看房申請進度" className="grid grid-cols-3 gap-1 text-center text-sm">
+              {["選日期", "選時段", "確認送出"].map((label, i) => (
+                <li
+                  key={label}
+                  aria-current={i === (!date ? 0 : !request ? 1 : 2) ? "step" : undefined}
+                  className="rounded-xl py-3 aria-current:bg-primary aria-current:text-primary-foreground"
+                >
+                  {label}
+                </li>
+              ))}
+            </ol>
+            <p className="text-sm">可選今天起 30 天內尚未開始的時段。</p>
+            {(expired ||
+              (date && !viewingSlots.some((item) => viewingRequestMessage(date, item, now)))) && (
+              <p role="alert">請重新選擇可用日期與時段。</p>
+            )}
             <label className="block text-sm">
               希望看房日期（台灣時間）
               <input
                 type="date"
                 className="mt-1 block w-full min-w-0 rounded-lg border bg-background p-2"
-                min={taiwanDate(new Date())}
+                min={taiwanDate(now)}
+                max={taiwanDate(new Date(now.getTime() + 30 * 86400000))}
                 value={date}
                 disabled={busy}
-                onChange={(event) => setDate(event.target.value)}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setSlot("");
+                  setExpired(false);
+                }}
               />
             </label>
             <label className="block text-sm">
@@ -115,11 +142,18 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
                 className="mt-1 block w-full rounded-lg border bg-background p-2"
                 value={slot}
                 disabled={busy}
-                onChange={(event) => setSlot(event.target.value)}
+                onChange={(event) => {
+                  setSlot(event.target.value);
+                  setExpired(false);
+                }}
               >
                 <option value="">請選擇</option>
                 {viewingSlots.map((item) => (
-                  <option key={item} value={item}>
+                  <option
+                    key={item}
+                    value={item}
+                    disabled={!viewingRequestMessage(date, item, now)}
+                  >
                     {item}
                   </option>
                 ))}

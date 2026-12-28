@@ -113,6 +113,30 @@ try {
       return select && !select.disabled && select.options.length > 1;
     });
     const market = page.getByRole("region", { name: "實價登錄成交行情" });
+    const area = market.getByLabel("行情行政區");
+    assert.equal(await area.locator("option").count(), 29);
+    assert.equal(await market.locator("path[data-district]").count(), 29);
+    await market.getByRole("button", { name: "放大地圖" }).click();
+    await visible(market.getByText("全市 · 2×"));
+    await market.getByRole("button", { name: "行政區列表" }).click();
+    await market.getByRole("button", { name: "北屯區", exact: true }).click();
+    assert.equal(await area.inputValue(), "北屯區");
+    await visible(market.getByText(/北屯區尚無已驗證/));
+    assert.equal(await select.count(), 0);
+    for (const [label, route] of [
+      ["出售開價", "buy"],
+      ["月租開價", "rent"],
+    ]) {
+      await market.getByRole("button", { name: label }).click();
+      const link = market.getByRole("link", { name: /查看北屯區/ });
+      await visible(link);
+      const target = new URL(await link.getAttribute("href"), base);
+      assert.equal(target.pathname, "/" + route);
+      assert.equal(target.searchParams.get("district"), "北屯區");
+      assert.equal(await select.count(), 0);
+    }
+    await market.getByRole("button", { name: "歷史成交" }).click();
+    await area.selectOption("西屯區");
     await select.selectOption("2025");
     await visible(market.getByRole("img", { name: "成交單價比較圖" }));
     await visible(market.getByText("成交樣本數：84", { exact: true }));

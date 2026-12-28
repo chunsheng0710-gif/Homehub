@@ -20,6 +20,7 @@ const fieldClass = "min-h-11 w-full rounded-lg border bg-background px-3 text-ba
 const buttonClass = "min-h-11 rounded-lg border px-4 py-2 font-medium disabled:opacity-50";
 
 export function AgentProWorkspace({ userId }: { userId: string }) {
+  const [prioritize, setPrioritize] = useState(false);
   const [page, setPage] = useState(0);
   const cache = useQueryClient();
   const key = privateQueryKey("agent-pro", userId);
@@ -39,6 +40,16 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
     return <p role="alert">暫時無法讀取 Agent Pro，請確認功能已開放及房仲資格。</p>;
   if (query.isPending || !query.data) return <p>載入 Agent Pro 中…</p>;
   const { card, clients, total } = query.data;
+  const today = taipeiToday();
+  const isDue = (row: (typeof clients)[number]) =>
+    Boolean(row.follow_up_on && row.follow_up_on <= today && row.stage !== "closed");
+  const ordered = prioritize
+    ? [...clients].sort(
+        (a, b) =>
+          Number(isDue(b)) - Number(isDue(a)) ||
+          (isDue(a) && isDue(b) ? String(a.follow_up_on).localeCompare(String(b.follow_up_on)) : 0),
+      )
+    : clients;
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   return (
     <section className="min-w-0 space-y-6">
@@ -50,7 +61,22 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
         </p>
         <ClientEditor key="new" userId={userId} row={null} refresh={refresh} />
         {clients.length === 0 && <p>目前沒有客戶資料。</p>}
-        {clients.map((row) => (
+        {clients.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary p-3">
+            <span className="font-semibold">本頁待回訪 {clients.filter(isDue).length} 位</span>
+            <button
+              type="button"
+              aria-pressed={prioritize}
+              className={
+                buttonClass + " aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              }
+              onClick={() => setPrioritize(!prioritize)}
+            >
+              待回訪優先
+            </button>
+          </div>
+        )}
+        {ordered.map((row) => (
           <ClientEditor key={row.id} userId={userId} row={row} refresh={refresh} />
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2">

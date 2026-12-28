@@ -72,6 +72,8 @@ try {
   assert.ok(await send.isDisabled());
   const tomorrow = new Date(Date.now() + 32 * 3600000).toISOString().slice(0, 10);
   await dateInput.fill(tomorrow);
+  await visible(form.getByRole("list", { name: "看房申請進度" }));
+  assert.ok(await dateInput.getAttribute("max"));
   await slotInput.selectOption({ label: "下午 13:00–17:00" });
   assert.ok(await send.isEnabled());
   assert.match(await messageInput.inputValue(), /尚未確認預約/);

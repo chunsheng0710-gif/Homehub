@@ -37,6 +37,7 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const metrics = page.getByRole("region", { name: "營運統計" });
   await metrics.waitFor({ timeout: 45000 });
+  await metrics.getByRole("heading", { name: "正常會員占比" }).waitFor();
   const updated = metrics.locator("time");
   const firstUpdate = await updated.getAttribute("datetime");
   assert.ok(Number.isFinite(Date.parse(firstUpdate)));

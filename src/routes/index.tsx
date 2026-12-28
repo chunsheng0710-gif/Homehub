@@ -47,6 +47,15 @@ function Index() {
   return (
     <>
       <HeroSearch />
+      <div className="mx-auto max-w-6xl px-5">
+        <a
+          href="#market-heading"
+          className="inline-flex min-h-12 items-center gap-2 font-semibold text-primary"
+        >
+          <Map aria-hidden="true" className="size-5" />
+          探索台中 29 區行情地圖
+        </a>
+      </div>
       <section className="mx-auto max-w-6xl px-5 pt-10">
         <SectionHeading eyebrow="EXPLORE" title="探索台中行政區" />
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">

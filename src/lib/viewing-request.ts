@@ -10,6 +10,9 @@ export function viewingRequestMessage(date: string, slot: string, now: Date): st
   if (!Number.isFinite(parsed.getTime()) || taiwanDate(parsed) !== date) return null;
   if (date < taiwanDate(now) || date > taiwanDate(new Date(now.getTime() + 30 * 86400000)))
     return null;
-  if (!viewingSlots.some((item) => item === slot)) return null;
+  const index = viewingSlots.findIndex((item) => item === slot);
+  const startHour = [9, 13, 18][index];
+  if (startHour === undefined || parsed.getTime() + startHour * 3600000 <= now.getTime())
+    return null;
   return `您好，我希望於 ${date}（台灣時間）${slot} 看房，請房仲確認是否可安排。尚未確認預約。`;
 }
