@@ -1,3 +1,4 @@
+import { safeListingCopy } from "@/lib/listing-draft";
 import { describe, expect, it } from "vitest";
 import {
   dashboardInput,
@@ -50,4 +51,24 @@ describe("listing dashboard", () => {
     );
     expect(() => assertSessionOwner("a", "b")).toThrow();
   });
+});
+
+it("requires a versioned rights declaration only for publication", () => {
+  const id = "93000000-0000-4000-8000-000000000005";
+  const base = { listingId: id, expectedOwner: id };
+  expect(publicationInput.safeParse({ ...base, publish: false }).success).toBe(true);
+  const publish = { ...base, publish: true, version: "2026-12-28T00:00:00Z" };
+  expect(publicationInput.safeParse(publish).success).toBe(false);
+  expect(publicationInput.safeParse({ ...publish, rights: "listing-rights-v1" }).success).toBe(
+    true,
+  );
+  for (const value of [
+    "５９１．ｃｏｍ．ｔｗ",
+    "https://example.org",
+    "24.12345,120.65432",
+    "120.65432 24.12345",
+    "leju.com.tw",
+  ])
+    expect(safeListingCopy(value)).toBe(false);
+  expect(safeListingCopy("西屯區，月租 25910 元")).toBe(true);
 });

@@ -18,6 +18,7 @@ VALUES('93000000-0000-4000-8000-000000000005','93000000-0000-4000-8000-000000000
 INSERT INTO public.property_listing_addresses(listing_id,exact_address)
 VALUES('93000000-0000-4000-8000-000000000005','synthetic private address');
 
+SAVEPOINT before_examples;
 -- Privileged synthetic setup only; the candidate intentionally exposes no booking RPC yet.
 INSERT INTO public.listing_inquiries(id,listing_id,consumer_id,agent_id,message,consent_version)
 VALUES
@@ -65,4 +66,60 @@ DO $test$ DECLARE r text; t text; BEGIN
   RAISE EXCEPTION 'Missing RLS'; END IF;
  RAISE NOTICE 'PASS: viewing slot atomic conflict, release, participant integrity and closed access';
 END $test$;
+ROLLBACK TO before_examples;
+\i tests/database/viewing-workflow.sql
+\i tests/database/listing-rights-candidate.sql
+SELECT set_config('test.version',(SELECT updated_at::text FROM public.property_listings LIMIT 1),true);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
+DO $test$ DECLARE k uuid:='93000000-0000-4000-8000-000000000005'; v timestamptz:=current_setting('test.version')::timestamptz;
+BEGIN
+ BEGIN PERFORM public.set_listing_publication(k,true); RAISE EXCEPTION 'Bypassed declaration'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.apply_listing_publication_private(k,true); RAISE EXCEPTION 'Private access'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.publish_authorized_listing(k,auth.uid(),v,NULL); RAISE EXCEPTION 'Missing rights'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN PERFORM public.publish_authorized_listing(k,auth.uid(),v-interval '1 day','listing-rights-v1'); RAISE EXCEPTION 'Stale version'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ PERFORM public.publish_authorized_listing(k,auth.uid(),v,'listing-rights-v1');
+END $test$;
+DO $test$
+DECLARE
+ member_id uuid:='93000000-0000-4000-8000-000000000001';
+ broker uuid:=auth.uid();
+ stranger uuid:='93000000-0000-4000-8000-000000000003';
+ listing uuid:='93000000-0000-4000-8000-000000000005';
+ k uuid; info jsonb; d date:=(now() AT TIME ZONE 'Asia/Taipei')::date+2;
+BEGIN
+ PERFORM set_config('request.jwt.claim.sub',member_id::text,true);
+ BEGIN
+ PERFORM public.create_viewing_request(member_id,listing,d+32,0,'inquiry-v1');
+ RAISE EXCEPTION 'Accepted invalid date'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ k:=public.create_viewing_request(member_id,listing,d,1,'inquiry-v1');
+ BEGIN PERFORM public.change_viewing(member_id,k,0,'confirm',NULL,NULL);
+ RAISE EXCEPTION 'Self confirmation'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ PERFORM set_config('request.jwt.claim.sub',stranger::text,true);
+ BEGIN PERFORM public.change_viewing(stranger,k,0,'cancel',NULL,NULL);
+ RAISE EXCEPTION 'Foreign cancellation'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('request.jwt.claim.sub',broker::text,true);
+ PERFORM public.change_viewing(broker,k,0,'confirm',NULL,NULL);
+ BEGIN PERFORM public.change_viewing(broker,k,0,'cancel',NULL,NULL);
+ RAISE EXCEPTION 'Stale cancellation'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ PERFORM public.change_viewing(broker,k,1,'propose',d+1,2);
+ PERFORM set_config('request.jwt.claim.sub',member_id::text,true);
+ info:=public.my_viewing_inquiries(member_id,'consumer')#>'{inquiries,0,booking}';
+ IF info->>'status' IS DISTINCT FROM 'confirmed' OR (info->>'day')::date IS DISTINCT FROM d THEN RAISE EXCEPTION 'Lost original'; END IF;
+ PERFORM public.change_viewing(member_id,k,2,'accept',NULL,NULL);
+ PERFORM public.update_listing_inquiry(member_id,k,'new','withdrawn');
+ PERFORM set_config('request.jwt.claim.sub',broker::text,true);
+ IF (public.my_viewing_inquiries(broker,'agent')#>'{inquiries,0}') ? 'booking' THEN RAISE EXCEPTION 'Withdrawn booking visible'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',stranger::text,true);
+ k:=public.create_viewing_request(stranger,listing,d,1,'inquiry-v1');
+ PERFORM set_config('request.jwt.claim.sub',broker::text,true);
+ PERFORM public.change_viewing(broker,k,0,'decline',NULL,NULL);
+ PERFORM set_config('request.jwt.claim.sub',stranger::text,true);
+ k:=public.create_viewing_request(stranger,listing,d,1,'inquiry-v1');
+ PERFORM set_config('request.jwt.claim.sub',broker::text,true);
+ PERFORM public.change_viewing(broker,k,0,'confirm',NULL,NULL);
+ PERFORM public.set_listing_publication(listing,false);
+END $test$;
+RESET ROLE;
+DO $test$ BEGIN IF (SELECT count(*) FROM public.listing_rights_receipts)<>1 THEN RAISE EXCEPTION 'Missing receipt'; END IF; IF EXISTS(SELECT 1 FROM public.viewing_slot_reservations) THEN RAISE EXCEPTION 'Leaked slot'; END IF; END $test$;
 ROLLBACK;

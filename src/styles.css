@@ -210,3 +210,33 @@
 .av-photo-empty { min-height: 7rem; padding: 1rem; background: linear-gradient(135deg, var(--secondary), var(--muted)); }
 .av-review-embedded { border-top: 1px solid var(--border); padding-top: 1rem; }
 @media (min-width: 768px) { .av-quick-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } .av-quick-nav[aria-label="創辦人快速導覽"] { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Consistent keyboard focus, touch targets and readable numbers across workspaces. */
+:where(main, section) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--sky-deep);
+  outline-offset: 3px;
+}
+:where(main, section) :is(h1, h2, h3, article[id], [id^="founder-"]) {
+  scroll-margin-block-start: 6rem;
+}
+.av-surface, .av-metric, .av-listing-card { font-variant-numeric: tabular-nums; }
+.av-surface :where(h2, h3), .av-page-heading :where(h1, h2) { text-wrap: balance; letter-spacing: -.015em; }
+.av-listing-card:focus-within { border-color: var(--sky-deep); }
+.av-listing-card h3 a { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+.av-listing-card .av-listing-facts { font-size: .94rem; line-height: 1.5; }
+.av-surface article:target { border-color: var(--sky-deep); box-shadow: 0 0 0 2px var(--sky-soft); }
+.av-surface progress { display: block; border-radius: 999px; overflow: hidden; }
+.av-surface progress::-webkit-progress-bar { background: var(--border); }
+.av-surface progress::-webkit-progress-value { background: var(--sky-deep); }
+@media (max-width: 640px) {
+  :where(main, section) :is(input:not([type="checkbox"], [type="radio"]), textarea, select) { font-size: 1rem; min-width: 0; }
+  .av-surface input[type="date"] { appearance: none; max-width: 100%; }
+  .av-surface button:not([aria-label]) { min-height: 44px; }
+  .av-quick-nav a { font-size: .875rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .av-quick-nav a, .av-surface button { transition: background-color .16s ease, box-shadow .16s ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

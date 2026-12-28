@@ -8,6 +8,12 @@ const normalizeAddress = (value: string) =>
     .toLowerCase()
     .replace(/[\s\p{P}]/gu, "");
 
+export function safeListingCopy(value: string) {
+  const normalized = value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
+  return !/(https?:\/\/|www\.|591\.com\.tw|leju\.com\.tw|taiwanhouse\.com\.tw|maps\.app\.goo\.gl|[12]\d\.\d{4,}[,，\s]+1[12]\d\.\d{4,}|1[12]\d\.\d{4,}[,，\s]+[12]\d\.\d{4,})/i.test(
+    normalized,
+  );
+}
 const rooms = z.number().int().min(0).max(100);
 export const draftFields = z
   .object({
@@ -29,6 +35,10 @@ export const draftFields = z
     description: z.string().trim().max(10000),
   })
   .strict()
+  .refine(
+    (v) => [v.title, v.street_label, v.description].every(safeListingCopy),
+    "公開欄位不得填入外站連結或精確座標",
+  )
   .refine((v) => v.floor === null || v.total_floors === null || v.floor <= v.total_floors)
   .refine((v) => isRegisteredArea(v.city, v.district), "縣市與行政區不符");
 

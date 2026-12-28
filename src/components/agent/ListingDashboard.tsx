@@ -14,6 +14,7 @@ const labels = { all: "全部", draft: "草稿", published: "已上架", unliste
 type Filter = keyof typeof labels;
 
 export function ListingDashboard({ userId }: { userId: string }) {
+  const [declaration, declare] = useState("");
   const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
@@ -46,16 +47,26 @@ export function ListingDashboard({ userId }: { userId: string }) {
   const total = counts.draft + counts.published + counts.unlisted;
   const filteredTotal = status === "all" ? total : counts[status];
 
-  async function change(id: string, publish: boolean) {
+  async function change(id: string, publish: boolean, version: string) {
+    if (publish && declaration !== userId + id + version) return;
+    declare("");
     setBusy(true);
     try {
       const result = await changeListingPublication({
-        data: { listingId: id, publish, expectedOwner: userId },
+        data: publish
+          ? {
+              listingId: id,
+              expectedOwner: userId,
+              publish: true,
+              rights: "listing-rights-v1",
+              version,
+            }
+          : { listingId: id, expectedOwner: userId, publish: false },
       });
       assertSessionOwner(userId, result.ownerId);
       toast.success(publish ? "物件已上架" : "物件已下架");
     } catch {
-      toast.error("操作失敗，請確認資格、地址及剩餘額度");
+      toast.error("操作失敗，請確認授權、物件版本、資格及額度，或聯絡平台。");
     } finally {
       try {
         await invalidatePublicListings(client);
@@ -180,14 +191,27 @@ export function ListingDashboard({ userId }: { userId: string }) {
               編輯物件
             </Button>
           )}
+          {row.status !== "published" && (
+            <label className="flex items-start gap-3 rounded-xl bg-secondary p-3 text-sm leading-relaxed">
+              <input
+                type="checkbox"
+                className="mt-1 size-5 shrink-0"
+                checked={declaration === userId + row.id + row.updated_at}
+                disabled={busy}
+                onChange={(e) => declare(e.target.checked ? userId + row.id + row.updated_at : "")}
+              />
+              我已取得本物件刊登委託，文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
+            </label>
+          )}
           <Button
             disabled={
+              (row.status !== "published" && declaration !== userId + row.id + row.updated_at) ||
               photoListing !== null ||
               editor !== undefined ||
               busy ||
               (row.status !== "published" && allowance.remaining === 0)
             }
-            onClick={() => void change(row.id, row.status !== "published")}
+            onClick={() => void change(row.id, row.status !== "published", row.updated_at)}
           >
             {row.status === "published" ? "下架" : "上架"}
           </Button>

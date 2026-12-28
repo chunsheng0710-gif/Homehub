@@ -40,6 +40,7 @@ function InquiryForm({ userId, listingId }: { userId: string; listingId: string 
     expectedOwner: userId,
     listingId,
     message: viewing ? (request ?? "") : message,
+    ...(viewing ? { viewing: { day: date, slot: viewingSlots.findIndex((v) => v === slot) } } : {}),
     consent: consent ? "inquiry-v1" : "",
   });
 

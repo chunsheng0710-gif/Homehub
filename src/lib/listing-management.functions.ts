@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -68,10 +69,19 @@ export const changeListingPublication = createServerFn({ method: "POST" })
     ]);
     requireApprovedAgent(!role.error && role.data === true, application.data?.status ?? null);
     if (application.error) throw new Error("無法確認資格");
-    const result = await supabase.rpc("set_listing_publication", {
-      _listing_id: data.listingId,
-      _publish: data.publish,
-    });
-    if (result.error) throw new Error("操作失敗，請確認刊登額度、地址及物件狀態");
+    const rpc: SupabaseClient = supabase;
+    const result = data.publish
+      ? await rpc.rpc("publish_authorized_listing", {
+          _expected: userId,
+          _listing_id: data.listingId,
+          _version: data.version,
+          _rights: data.rights,
+        })
+      : await supabase.rpc("set_listing_publication", {
+          _listing_id: data.listingId,
+          _publish: data.publish,
+        });
+    if (result.error || (data.publish && result.data !== true))
+      throw new Error("操作失敗，請確認刊登額度、地址及物件狀態");
     return { ownerId: userId, success: true };
   });

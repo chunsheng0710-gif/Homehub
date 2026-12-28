@@ -25,9 +25,14 @@ export function PublicListingGrid({ listings }: { listings: PublicListing[] }) {
         >
           <PublicListingPhotos listingId={l.id} title={l.title} cover />
           <div className="space-y-2 p-4 sm:p-5">
-            <p className="text-2xl font-semibold tracking-tight tabular-nums text-primary">
-              {formatPrice(l.price_twd, l.transaction_type)}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-2xl font-semibold tracking-tight tabular-nums text-primary">
+                {formatPrice(l.price_twd, l.transaction_type)}
+              </p>
+              <span className="rounded-full bg-sky-soft px-3 py-1 text-xs font-semibold text-primary">
+                {l.transaction_type === "sale" ? "出售開價" : "月租開價"}
+              </span>
+            </div>
             <h3 className="break-words text-base font-semibold leading-snug">
               <Link
                 to="/property/$id"

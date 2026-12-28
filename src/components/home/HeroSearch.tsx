@@ -30,7 +30,7 @@ export function HeroSearch() {
           下一個家
         </h1>
         <p className="mt-3 max-w-lg text-sm leading-relaxed text-primary-foreground/90 md:text-base">
-          讓理想生活，有跡可循。探索全台 22 縣市的公開買屋與租屋資訊。
+          從地區和預算出發，搜尋全台 22 縣市的出售與出租物件。
         </p>
         <form
           onSubmit={(e) => {

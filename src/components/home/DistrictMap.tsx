@@ -52,6 +52,100 @@ export function DistrictMap({
     setZoom(value);
     setOffset({ x: 0, y: 0 });
   }
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const map = (
+    <div className="overflow-hidden rounded-2xl bg-sky-soft">
+      <div className="flex justify-between p-2">
+        <button
+          type="button"
+          className={button}
+          disabled={zoom === 1}
+          aria-label="縮小地圖"
+          onClick={() => resize(zoom / 2)}
+        >
+          −
+        </button>
+        <button type="button" className={button} onClick={() => resize(1)}>
+          全市 · {zoom}×
+        </button>
+        <button
+          type="button"
+          className={button}
+          disabled={zoom === 8}
+          aria-label="放大地圖"
+          onClick={() => resize(zoom * 2)}
+        >
+          ＋
+        </button>
+        <button
+          type="button"
+          className={button}
+          aria-pressed={wide}
+          ref={wide ? undefined : trigger}
+          onClick={() => {
+            if (wide) dialog.current?.close();
+            else {
+              setWide(true);
+              dialog.current?.showModal();
+            }
+          }}
+        >
+          {wide ? "關閉" : "全螢幕"}
+        </button>
+      </div>
+      <svg
+        role="img"
+        aria-label={"台中市行政區界線，已選" + district}
+        className={`w-full ${wide ? "h-[calc(100dvh-12rem)]" : "h-60 sm:h-96"} ${zoom > 1 ? "touch-none cursor-grab" : "touch-pan-y"}`}
+        viewBox={[left, top, width, height].join(" ")}
+        onPointerDown={(e) => {
+          const scale = e.currentTarget.getScreenCTM()?.a;
+          if (!scale || !e.isPrimary) return;
+          drag.current = { x: e.clientX, y: e.clientY, left, top, scale, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || !e.isPrimary || !e.buttons || zoom === 1) return;
+          const dx = e.clientX - d.x,
+            dy = e.clientY - d.y;
+          if (!d.moved && Math.hypot(dx, dy) < 5) return;
+          d.moved = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setOffset({
+            x: d.left - dx / d.scale - focus.x + width / 2,
+            y: d.top - dy / d.scale - focus.y + height / 2,
+          });
+        }}
+        onPointerUp={(e) => {
+          if (!drag.current?.moved && e.isPrimary) {
+            const name = (e.target as Element).getAttribute("data-district");
+            if (name) select(name);
+          }
+          drag.current = null;
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+        }}
+      >
+        {shapes.map((s) => (
+          <path
+            key={s.name}
+            data-district={s.name}
+            d={s.d}
+            vectorEffect="non-scaling-stroke"
+            strokeWidth={1}
+            className={`cursor-pointer stroke-white motion-safe:transition-colors hover:fill-sky-deep ${s.name === district ? "fill-primary" : "fill-slate-300"}`}
+          >
+            <title>{s.name}</title>
+          </path>
+        ))}
+      </svg>
+      <p className="px-4 pb-4 text-sm font-semibold text-primary">
+        深藍為選取範圍 · {district} · 放大後可拖曳
+      </p>
+    </div>
+  );
   return (
     <div className="space-y-3">
       <div
@@ -109,89 +203,37 @@ export function DistrictMap({
           ))}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl bg-sky-soft">
-          <div className="flex justify-between p-2">
-            <button
-              type="button"
-              className={button}
-              disabled={zoom === 1}
-              aria-label="縮小地圖"
-              onClick={() => resize(zoom / 2)}
-            >
-              −
-            </button>
-            <button type="button" className={button} onClick={() => resize(1)}>
-              全市 · {zoom}×
-            </button>
-            <button
-              type="button"
-              className={button}
-              disabled={zoom === 8}
-              aria-label="放大地圖"
-              onClick={() => resize(zoom * 2)}
-            >
-              ＋
-            </button>
-            <button
-              type="button"
-              className={button}
-              aria-pressed={wide}
-              onClick={() => setWide(!wide)}
-            >
-              {wide ? "收合" : "展開"}
-            </button>
-          </div>
-          <svg
-            role="img"
-            aria-label={"台中市行政區界線，已選" + district}
-            className={`w-full ${wide ? "h-[65svh]" : "h-60 sm:h-96"} ${zoom > 1 ? "touch-none cursor-grab" : "touch-pan-y"}`}
-            viewBox={[left, top, width, height].join(" ")}
-            onPointerDown={(e) => {
-              const scale = e.currentTarget.getScreenCTM()?.a;
-              if (!scale || !e.isPrimary) return;
-              drag.current = { x: e.clientX, y: e.clientY, left, top, scale, moved: false };
-            }}
-            onPointerMove={(e) => {
-              const d = drag.current;
-              if (!d || !e.isPrimary || !e.buttons || zoom === 1) return;
-              const dx = e.clientX - d.x,
-                dy = e.clientY - d.y;
-              if (!d.moved && Math.hypot(dx, dy) < 5) return;
-              d.moved = true;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setOffset({
-                x: d.left - dx / d.scale - focus.x + width / 2,
-                y: d.top - dy / d.scale - focus.y + height / 2,
-              });
-            }}
-            onPointerUp={(e) => {
-              if (!drag.current?.moved && e.isPrimary) {
-                const name = (e.target as Element).getAttribute("data-district");
-                if (name) select(name);
-              }
-              drag.current = null;
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
+        <>
+          <dialog
+            className="m-auto h-dvh max-h-dvh w-screen max-w-none bg-sky-soft p-2 text-primary backdrop:bg-primary/60"
+            aria-label="全螢幕行政區地圖"
+            ref={dialog}
+            onClose={() => {
+              setWide(false);
+              requestAnimationFrame(() => trigger.current?.focus());
             }}
           >
-            {shapes.map((s) => (
-              <path
-                key={s.name}
-                data-district={s.name}
-                d={s.d}
-                vectorEffect="non-scaling-stroke"
-                strokeWidth={1}
-                className={`cursor-pointer stroke-white motion-safe:transition-colors hover:fill-sky-deep ${s.name === district ? "fill-primary" : "fill-slate-300"}`}
-              >
-                <title>{s.name}</title>
-              </path>
-            ))}
-          </svg>
-          <p className="px-4 pb-4 text-sm font-semibold text-primary">
-            深藍為選取範圍 · {district} · 放大後可拖曳
-          </p>
-        </div>
+            {wide && (
+              <>
+                <label className="flex items-center gap-2 px-3">
+                  台中市
+                  <select
+                    className="min-h-11 rounded-lg bg-background px-3"
+                    aria-label="全螢幕選區"
+                    value={district}
+                    onChange={(e) => select(e.target.value)}
+                  >
+                    {shapes.map((s) => (
+                      <option key={s.name}>{s.name}</option>
+                    ))}
+                  </select>
+                </label>
+                {map}
+              </>
+            )}
+          </dialog>
+          {!wide && map}
+        </>
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">
         區界由內政部國土測繪中心 TOWN_MOI_1140318 經{" "}

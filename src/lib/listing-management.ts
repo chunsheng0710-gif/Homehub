@@ -7,9 +7,24 @@ export const dashboardInput = z
   })
   .strict();
 
-export const publicationInput = z
-  .object({ listingId: z.string().uuid(), publish: z.boolean(), expectedOwner: z.string().uuid() })
-  .strict();
+export const publicationInput = z.discriminatedUnion("publish", [
+  z
+    .object({
+      listingId: z.string().uuid(),
+      expectedOwner: z.string().uuid(),
+      publish: z.literal(false),
+    })
+    .strict(),
+  z
+    .object({
+      listingId: z.string().uuid(),
+      expectedOwner: z.string().uuid(),
+      publish: z.literal(true),
+      rights: z.literal("listing-rights-v1"),
+      version: z.string().datetime({ offset: true }),
+    })
+    .strict(),
+]);
 
 export function requireApprovedAgent(role: boolean, status: string | null) {
   if (!role || status !== "approved") throw new Error("需要有效房仲資格");

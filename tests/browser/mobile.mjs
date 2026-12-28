@@ -116,6 +116,13 @@ try {
     const area = market.getByLabel("行情行政區");
     assert.equal(await area.locator("option").count(), 29);
     assert.equal(await market.locator("path[data-district]").count(), 29);
+    await market.getByRole("button", { name: "全螢幕", exact: true }).click();
+    const fullMap = page.getByRole("dialog", { name: "全螢幕行政區地圖" });
+    await visible(fullMap);
+    await fullMap.getByLabel("全螢幕選區").selectOption("南屯區");
+    await fullMap.getByRole("button", { name: "關閉", exact: true }).click();
+    await fullMap.waitFor({ state: "hidden" });
+    assert.equal(await area.inputValue(), "南屯區");
     await market.getByRole("button", { name: "放大地圖" }).click();
     await visible(market.getByText("全市 · 2×"));
     await market.getByRole("button", { name: "行政區列表" }).click();

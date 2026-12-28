@@ -419,7 +419,41 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(403, { message: "owner mismatch" });
       return true;
     }
-    if (name === "create_listing_inquiry") {
+    if (name === "change_viewing") {
+      const item = inquiries.find((i) => i.id === input._inquiry);
+      const b = item?.booking;
+      if (
+        !b ||
+        b.revision !== input._revision ||
+        suspended.has(id) ||
+        item.status === "withdrawn"
+      ) {
+        send(403, {});
+        return true;
+      }
+      if (id === item.agent_id && input._action === "confirm" && b.status === "requested")
+        b.status = "confirmed";
+      else if (id === item.agent_id && input._action === "propose") {
+        b.nextDay = input._date;
+        b.nextSlot = input._slot;
+        if (b.status !== "confirmed") b.status = "proposed";
+      } else if (id === item.consumer_id && input._action === "accept" && b.nextDay) {
+        b.day = b.nextDay;
+        b.slot = b.nextSlot;
+        b.nextDay = null;
+        b.nextSlot = null;
+        b.status = "confirmed";
+      } else {
+        send(403, {});
+        return true;
+      }
+      b.revision++;
+      send(200, true);
+      return true;
+    }
+    if (name === "create_listing_inquiry" || name === "create_viewing_request") {
+      if (name === "create_viewing_request")
+        input._message = "看房申請，請以看房行事曆的時段與狀態為準。";
       const message = typeof input._message === "string" ? input._message.trim() : "";
       if (
         suspended.has(id) ||
@@ -446,6 +480,18 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       const inquiryId = "83000000-0000-4000-8000-" + String(inquiries.length + 1).padStart(12, "0");
       const now = new Date().toISOString();
       inquiries.push({
+        ...(name === "create_viewing_request"
+          ? {
+              booking: {
+                day: input._date,
+                slot: input._slot,
+                status: "requested",
+                nextDay: null,
+                nextSlot: null,
+                revision: 0,
+              },
+            }
+          : {}),
         id: inquiryId,
         listing_id: input._listing,
         consumer_id: id,
@@ -458,7 +504,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(200, inquiryId);
       return true;
     }
-    if (name === "my_listing_inquiries") {
+    if (name === "my_listing_inquiries" || name === "my_viewing_inquiries") {
       const scope = input._scope;
       if (
         suspended.has(id) ||
@@ -476,6 +522,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
           id: item.id,
           listing_id: item.listing_id,
           status: item.status,
+          ...(item.booking && item.status !== "withdrawn" ? { booking: item.booking } : {}),
           message: scope === "agent" && item.status === "withdrawn" ? null : item.message,
           created_at: item.created_at,
           updated_at: item.updated_at,

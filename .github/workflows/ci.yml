@@ -78,7 +78,7 @@ jobs:
           cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs tests/browser/photo-selection-mobile.mjs tests/browser/agent-pro-mobile.mjs /tmp/homehub-browser/
           node tests/browser/mock-supabase.mjs >/tmp/homehub-mock.log 2>&1 &
           mock_pid=$!
-          bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
+          VITE_VIEWING_WORKFLOW=1 bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
           vite_pid=$!
           trap 'kill "$mock_pid" "$vite_pid" 2>/dev/null || true; tail -80 /tmp/homehub-vite.log; tail -40 /tmp/homehub-mock.log' EXIT
           for i in $(seq 1 90); do
@@ -95,7 +95,7 @@ jobs:
             python3 scripts/accept-market-official.py
             kill "$vite_pid"
             wait "$vite_pid" || true
-            bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
+            VITE_VIEWING_WORKFLOW=1 bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
             vite_pid=$!
             for i in $(seq 1 90); do
               if curl -fsS http://127.0.0.1:5173/ >/dev/null; then break; fi
