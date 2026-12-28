@@ -1,10 +1,14 @@
+import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 import { useState, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import shapes from "@/data/taichung-boundaries.json";
+import sources from "@/data/boundary-sources.json";
+import { districtsForCity } from "@/data/administrative-areas";
+import taichung from "@/data/taichung-boundaries.json";
 import { publicSearchQuery, canDisplayPublicData } from "@/lib/public-cache";
 import { formatPrice } from "@/lib/format";
 
+const maps = import.meta.glob<{ default: typeof taichung }>("../../data/area-shapes/*.json");
 const layers = [
   ["sold", "歷史成交"],
   ["sale", "出售開價"],
@@ -15,18 +19,34 @@ const button =
 type Layer = (typeof layers)[number][0];
 
 export function DistrictMap({
+  city,
   district,
   choose,
   layer,
   change,
   ready,
 }: {
+  city: string;
   district: string;
   choose: (name: string) => void;
   layer: Layer;
   change: (layer: Layer) => void;
   ready: boolean;
 }) {
+  const boundaries = useQuery({
+    queryKey: ["boundaries", city],
+    enabled: city !== "台中市",
+    staleTime: Infinity,
+    retry: false,
+    queryFn: async () => {
+      const source = sources.cities[city as keyof typeof sources.cities];
+      const loader = maps["../../data/area-shapes/" + source.code + ".json"];
+      if (!loader) throw new Error("區界尚未載入");
+      return (await loader()).default;
+    },
+  });
+  const shapes = city === "台中市" ? taichung : (boundaries.data ?? []);
+  const names = districtsForCity(city);
   const [zoom, setZoom] = useState(1);
   const [list, setList] = useState(false);
   const [wide, setWide] = useState(false);
@@ -67,7 +87,7 @@ export function DistrictMap({
           −
         </button>
         <button type="button" className={button} onClick={() => resize(1)}>
-          全市 · {zoom}×
+          {city.endsWith("縣") ? "全縣" : "全市"} · {zoom}×
         </button>
         <button
           type="button"
@@ -96,7 +116,7 @@ export function DistrictMap({
       </div>
       <svg
         role="img"
-        aria-label={"台中市行政區界線，已選" + district}
+        aria-label={city + "行政區界線，已選" + district}
         className={`w-full ${wide ? "h-[calc(100dvh-12rem)]" : "h-60 sm:h-96"} ${zoom > 1 ? "touch-none cursor-grab" : "touch-pan-y"}`}
         viewBox={[left, top, width, height].join(" ")}
         onPointerDown={(e) => {
@@ -142,7 +162,7 @@ export function DistrictMap({
         ))}
       </svg>
       <p className="px-4 pb-4 text-sm font-semibold text-primary">
-        深藍為選取範圍 · {district} · 放大後可拖曳
+        已選取 · {district} · 放大後可拖曳
       </p>
     </div>
   );
@@ -168,7 +188,7 @@ export function DistrictMap({
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="text-sm">
-          台中市
+          {city}
           <select
             className="ml-2 min-h-11 rounded-xl border bg-background px-3 text-base"
             aria-label="行情行政區"
@@ -176,8 +196,8 @@ export function DistrictMap({
             disabled={!ready}
             onChange={(e) => select(e.target.value)}
           >
-            {shapes.map((s) => (
-              <option key={s.name}>{s.name}</option>
+            {names.map((name) => (
+              <option key={name}>{name}</option>
             ))}
           </select>
         </label>
@@ -187,20 +207,22 @@ export function DistrictMap({
       </div>
       {list ? (
         <div className="grid max-h-80 grid-cols-3 gap-1 overflow-auto rounded-xl bg-secondary p-2 sm:grid-cols-5">
-          {shapes.map((s) => (
-            <button
-              type="button"
-              key={s.name}
-              className={button}
-              aria-pressed={district === s.name}
-              onClick={() => {
-                select(s.name);
-                setList(false);
-              }}
-            >
-              {s.name}
-            </button>
-          ))}
+          {names
+            .map((name) => ({ name }))
+            .map((s) => (
+              <button
+                type="button"
+                key={s.name}
+                className={button}
+                aria-pressed={district === s.name}
+                onClick={() => {
+                  select(s.name);
+                  setList(false);
+                }}
+              >
+                {s.name}
+              </button>
+            ))}
         </div>
       ) : (
         <>
@@ -216,15 +238,15 @@ export function DistrictMap({
             {wide && (
               <>
                 <label className="flex items-center gap-2 px-3">
-                  台中市
+                  {city}
                   <select
                     className="min-h-11 rounded-lg bg-background px-3"
                     aria-label="全螢幕選區"
                     value={district}
                     onChange={(e) => select(e.target.value)}
                   >
-                    {shapes.map((s) => (
-                      <option key={s.name}>{s.name}</option>
+                    {names.map((name) => (
+                      <option key={name}>{name}</option>
                     ))}
                   </select>
                 </label>
@@ -232,7 +254,19 @@ export function DistrictMap({
               </>
             )}
           </dialog>
-          {!wide && map}
+          {!wide &&
+            (shapes.length ? (
+              map
+            ) : boundaries.isError ? (
+              <div role="alert">
+                無法載入區界，可使用行政區列表。
+                <button type="button" className={button} onClick={() => void boundaries.refetch()}>
+                  重新載入地圖
+                </button>
+              </div>
+            ) : (
+              <p role="status">正在載入區界…</p>
+            ))}
         </>
       )}
       <p className="text-xs leading-relaxed text-muted-foreground">
@@ -248,15 +282,23 @@ export function DistrictMap({
         <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
           政府資料開放授權條款第 1 版
         </a>
-        使用。僅供區域瀏覽。
+        使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
       </p>
-      {layer !== "sold" && <Offers district={district} mode={layer} />}
+      {layer !== "sold" && <Offers city={city} district={district} mode={layer} />}
     </div>
   );
 }
 
-function Offers({ district, mode }: { district: string; mode: "sale" | "rent" }) {
-  const search = { city: "台中市", district };
+function Offers({
+  city,
+  district,
+  mode,
+}: {
+  city: string;
+  district: string;
+  mode: "sale" | "rent";
+}) {
+  const search = { city, district };
   const query = useQuery(publicSearchQuery(search, mode));
   const label = mode === "sale" ? "出售總價" : "每月租金";
   if (query.isError)
@@ -276,7 +318,7 @@ function Offers({ district, mode }: { district: string; mode: "sale" | "rent" })
           (l) =>
             l.transaction_type === mode &&
             l.district === district &&
-            l.city?.replace(/^臺/, "台") === "台中市" &&
+            l.city?.replace(/^臺/, "台") === city &&
             l.id,
         )
         .map((l) => [l.id, l.price_twd] as const),
@@ -298,6 +340,22 @@ function Offers({ district, mode }: { district: string; mode: "sale" | "rent" })
         </>
       ) : (
         <p>目前沒有可顯示的有效開價。</p>
+      )}
+      {prices.length > 0 && (
+        <details>
+          <summary className="cursor-pointer py-3 font-semibold">瀏覽區內刊登</summary>
+          <PublicListingGrid
+            tools
+            listings={query.data.listings.filter(
+              (l) =>
+                l.city?.replace(/^臺/, "台") === city &&
+                l.district === district &&
+                l.transaction_type === mode &&
+                typeof l.price_twd === "number" &&
+                l.price_twd > 0,
+            )}
+          />
+        </details>
       )}
       <Link
         to={mode === "sale" ? "/buy" : "/rent"}

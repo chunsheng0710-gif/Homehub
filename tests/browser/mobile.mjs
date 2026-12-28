@@ -143,6 +143,17 @@ try {
       assert.equal(await select.count(), 0);
     }
     await market.getByRole("button", { name: "歷史成交" }).click();
+    const county = market.getByLabel("行情縣市");
+    assert.equal(await county.locator("option").count(), 22);
+    await county.selectOption("高雄市");
+    await area.selectOption("左營區");
+    await visible(market.locator('path[data-district="左營區"]'));
+    assert.equal(await market.locator("path[data-district]").count(), 38);
+    assert.equal(await select.count(), 0);
+    await county.selectOption("連江縣");
+    await visible(market.locator('path[data-district="南竿鄉"]'));
+    assert.equal(await area.locator("option").count(), 4);
+    await county.selectOption("台中市");
     await area.selectOption("西屯區");
     await select.selectOption("2025");
     await visible(market.getByRole("img", { name: "成交單價比較圖" }));
@@ -220,6 +231,26 @@ try {
   console.log("PASS: compact honest photo placeholder leaves room for listing facts");
   await noOverflow();
   console.log("PASS: 390px purchase results, 20 rows, no horizontal overflow");
+  const firstCard = page.locator("article").first();
+  await firstCard.getByRole("button", { name: "快速預覽" }).click();
+  const preview = page.getByRole("dialog", { name: "房源快速預覽" });
+  await visible(preview);
+  await page.keyboard.press("Escape");
+  await preview.waitFor({ state: "hidden" });
+  for (let n = 0; n < 4; n++)
+    await page.locator("article").nth(n).getByRole("button", { name: "加入比較" }).click();
+  assert.ok(
+    await page.locator("article").nth(4).getByRole("button", { name: "加入比較" }).isDisabled(),
+  );
+  await page.getByRole("button", { name: "比較 4 件物件" }).click();
+  const compare = page.getByRole("dialog", { name: "物件比較" });
+  await visible(compare);
+  assert.equal(await compare.getByRole("link", { name: "查看詳情" }).count(), 4);
+  await noOverflow();
+  await page.keyboard.press("Escape");
+  await compare.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "清空", exact: true }).click();
+  console.log("PASS: preview and 4-listing comparison limit");
   await page.getByLabel("排序").selectOption("price_asc");
   await visible(page.locator("article").first().getByText("CI 合成出售物件 01", { exact: true }));
   await page.getByRole("button", { name: "下一頁" }).click();
@@ -250,12 +281,27 @@ try {
   assert.equal(await page.locator("article").count(), 1);
   await noOverflow();
   console.log("PASS: rental classification");
+  let photoUnavailable = true;
+  const photoUrl = base + "/api/listing-photos/" + id;
+  await page.route(photoUrl, (route) =>
+    route.fulfill({
+      status: photoUnavailable ? 503 : 200,
+      json: photoUnavailable ? { error: "offline" } : { ids: [] },
+    }),
+  );
   await page.goto(base + "/property/" + id);
   await visible(page.getByRole("heading", { name: "CI 合成出售物件 01" }));
+  await visible(page.getByText(/暫時無法載入照片/));
+  photoUnavailable = false;
+  await page.getByRole("button", { name: "重試照片" }).click();
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
+  await page.getByText("檢舉這筆物件或提出申訴").click();
+  const report = page.getByRole("link", { name: "侵權檢舉", exact: true });
+  assert.ok((await report.getAttribute("href")).includes(id));
+  await page.getByText("檢舉這筆物件或提出申訴").click();
   await page.getByRole("button", { name: "產生分享文案" }).click();
   await visible(page.getByLabel("分享文案"));
   assert.match(

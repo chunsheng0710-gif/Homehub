@@ -1,5 +1,6 @@
+import { RightsHelp } from "@/components/layout/RightsHelp";
 import { MarketPilot } from "@/components/home/MarketPilot";
-import { DISTRICTS } from "@/data/districts";
+import { isRegisteredArea } from "@/data/administrative-areas";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -87,16 +88,19 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       {!rent && l.price_twd !== null && (
         <MortgageCalculator key={l.id} initialPrice={l.price_twd} />
       )}
-      {l.city?.replace(/^臺/, "台") === "台中市" &&
-        l.district &&
-        DISTRICTS.some((d) => d.name === l.district) && (
-          <details className="rounded-2xl border">
-            <summary className="cursor-pointer p-4 font-semibold text-primary">
-              查看{l.district}行情地圖
-            </summary>
-            <MarketPilot key={l.id} initialDistrict={l.district} />
-          </details>
-        )}
+      {l.city && l.district && isRegisteredArea(l.city, l.district) && (
+        <details className="rounded-2xl border">
+          <summary className="cursor-pointer p-4 font-semibold text-primary">
+            查看{l.district}行情地圖
+          </summary>
+          <MarketPilot
+            key={l.id}
+            initialCity={l.city.replace(/^臺/, "台")}
+            initialDistrict={l.district.replace(/台/g, "臺")}
+          />
+        </details>
+      )}
+      <RightsHelp listingId={l.id} />
       <ListingShare key={l.id} listingId={l.id} />
       <div id="contact-agent" className="scroll-mt-24">
         <ListingInquiry listingId={l.id} />

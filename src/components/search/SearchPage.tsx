@@ -142,7 +142,7 @@ export function SearchPage({
             </div>
           ) : listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
-              <PublicListingGrid listings={listings} />
+              <PublicListingGrid tools listings={listings} />
             </div>
           ) : (
             <div className="av-empty px-6 py-12 text-center">

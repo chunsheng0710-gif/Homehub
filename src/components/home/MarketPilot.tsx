@@ -1,3 +1,4 @@
+import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { DistrictMap } from "./DistrictMap";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Map } from "lucide-react";
@@ -13,7 +14,14 @@ const snapshot = data as {
   }[];
 };
 
-export function MarketPilot({ initialDistrict = "西屯區" }: { initialDistrict?: string }) {
+export function MarketPilot({
+  initialDistrict = "西屯區",
+  initialCity = "台中市",
+}: {
+  initialDistrict?: string;
+  initialCity?: string;
+}) {
+  const [city, setCity] = useState(initialCity);
   const [district, choose] = useState(initialDistrict);
   const [layer, change] = useState<"sold" | "sale" | "rent">("sold");
   const [year, setYear] = useState("");
@@ -25,7 +33,27 @@ export function MarketPilot({ initialDistrict = "西屯區" }: { initialDistrict
       <h2 id="market-heading" className="text-xl font-semibold">
         實價登錄成交行情
       </h2>
+      <label className="flex items-center justify-between gap-3 text-sm font-semibold">
+        行情縣市
+        <select
+          className="min-h-11 flex-1 rounded-xl border bg-background px-3 text-base"
+          disabled={!hydrated}
+          value={city}
+          onChange={(event) => {
+            const next = event.target.value;
+            setCity(next);
+            choose(next === "台中市" ? "西屯區" : (districtsForCity(next)[0] ?? ""));
+            setYear("");
+          }}
+        >
+          {ADMINISTRATIVE_CITIES.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+      </label>
       <DistrictMap
+        key={city}
+        city={city}
         district={district}
         choose={choose}
         layer={layer}
@@ -33,11 +61,35 @@ export function MarketPilot({ initialDistrict = "西屯區" }: { initialDistrict
         ready={hydrated}
       />
       {layer === "sold" &&
-        (district !== "西屯區" ? (
-          <p role="status">{district}尚無已驗證的歷史成交統計，請改選西屯區或查詢官方地圖。</p>
+        (city !== "台中市" || district !== "西屯區" ? (
+          <p role="status">
+            {district}尚無已驗證的歷史成交統計，請改選台中市西屯區或查詢官方地圖。
+          </p>
         ) : (
           <>
             <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
+            {snapshot.years.length > 1 && (
+              <details className="rounded-2xl bg-secondary p-4">
+                <summary className="cursor-pointer font-semibold">各成交年度每坪中位數</summary>
+                <p className="my-2 text-xs text-muted-foreground">
+                  僅比較同一批次的已知樣本，缺少的年份不補值，不能據此推估漲跌。
+                </p>
+                {snapshot.years.map((item) => (
+                  <div className="mt-3" key={item.year}>
+                    <p className="text-sm tabular-nums">
+                      {item.year} · {item.sampleCount} 筆 · 每坪{" "}
+                      {Math.round(item.medianPerPing).toLocaleString("zh-TW")} 元
+                    </p>
+                    <progress
+                      aria-label={item.year + " 年每坪中位數"}
+                      max={Math.max(...snapshot.years.map((v) => v.medianPerPing), 1)}
+                      value={item.medianPerPing}
+                      className="mt-1 h-2 w-full"
+                    />
+                  </div>
+                ))}
+              </details>
+            )}
             <label className="block text-sm">
               成交年度
               <select

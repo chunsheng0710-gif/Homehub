@@ -1,0 +1,99 @@
+{
+  "source": "https://github.com/plotdb/pdmaptw/tree/c2c91b305f8692972c674e45d8fe38c3c1768ac8",
+  "license": "https://data.gov.tw/license",
+  "release": "TOWN_MOI_1140318",
+  "sourceDate": "2025-03-18",
+  "retrieved": "2026-12-28",
+  "revision": "5.0.1",
+  "modification": "本地 SVG 座標。各區主要外環依縣市等比例縮放，省略小島與內環。台中沿用原驗收路徑。",
+  "cities": {
+    "南投縣": {
+      "code": "10008",
+      "sourceBlob": "bc66d11ae6ea6ca4cad1b5a871a22f7c176bd694"
+    },
+    "嘉義市": {
+      "code": "10020",
+      "sourceBlob": "a2d92b95b07fbfac77cad203c2553f9072856849"
+    },
+    "嘉義縣": {
+      "code": "10010",
+      "sourceBlob": "4c0a19824b7dd87e41694a04da7401482a296887"
+    },
+    "基隆市": {
+      "code": "10017",
+      "sourceBlob": "875e41ffcef9f6dcaa63de7cdbf5ddfaed4741e7"
+    },
+    "宜蘭縣": {
+      "code": "10002",
+      "sourceBlob": "2a79ef919003c80e726624137f5b5d4e2af40b3f"
+    },
+    "屏東縣": {
+      "code": "10013",
+      "sourceBlob": "e2b38913ccdca5265097c74ba678c99fb71484f1"
+    },
+    "彰化縣": {
+      "code": "10007",
+      "sourceBlob": "701c67f0892fd2a90ec654890e255e59baf431c5"
+    },
+    "新北市": {
+      "code": "65000",
+      "sourceBlob": "9555d1592c1d11a2fb783f3e3913f1aba35d02f6"
+    },
+    "新竹市": {
+      "code": "10018",
+      "sourceBlob": "6395fb675e0d014b576a3a948e84e39161963a7e"
+    },
+    "新竹縣": {
+      "code": "10004",
+      "sourceBlob": "bcec5f1a7ebc0a903ceaa6e53a7cb8e4303dc0c0"
+    },
+    "桃園市": {
+      "code": "68000",
+      "sourceBlob": "662c6713d31f34a272a184c81a493066c37b5063"
+    },
+    "澎湖縣": {
+      "code": "10016",
+      "sourceBlob": "df4ed1d2bfb8279847dc5071fdf27005969c566e"
+    },
+    "台中市": {
+      "code": "66000",
+      "sourceBlob": "25ba5be92e0582c33f0530b0af1bdab653dc6c80"
+    },
+    "台北市": {
+      "code": "63000",
+      "sourceBlob": "786730b5a5bc17b2a836473bf00ff4fa6f8e6505"
+    },
+    "台南市": {
+      "code": "67000",
+      "sourceBlob": "f5396e63147e3206574d89edb5a96eb71058841c"
+    },
+    "台東縣": {
+      "code": "10014",
+      "sourceBlob": "6304eb33aaaa3a4275ee70a1bf5c814fe0ea5b41"
+    },
+    "花蓮縣": {
+      "code": "10015",
+      "sourceBlob": "2f08db3abc60b818af2b72e87242d576fb084480"
+    },
+    "苗栗縣": {
+      "code": "10005",
+      "sourceBlob": "909adf9fd7c0488c3c93788d0c726dd336973e3c"
+    },
+    "連江縣": {
+      "code": "09007",
+      "sourceBlob": "b9e1a8b4a03c7dbab13c1130bd7f272a06d1dde9"
+    },
+    "金門縣": {
+      "code": "09020",
+      "sourceBlob": "946789615ea5abe6d2e61a17f00e6928d18f69af"
+    },
+    "雲林縣": {
+      "code": "10009",
+      "sourceBlob": "6e5f198b817888440d65943c23856cec3a5508ff"
+    },
+    "高雄市": {
+      "code": "64000",
+      "sourceBlob": "1f71370ec3140336127a330fce08c8a626424cfb"
+    }
+  }
+}

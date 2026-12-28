@@ -46,6 +46,19 @@ export function ListingShare({ listingId }: { listingId: string }) {
       >
         {busy ? "確認公開狀態中…" : "產生分享文案"}
       </button>
+      {share && typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+        <button
+          type="button"
+          className="min-h-11 rounded-xl border px-4"
+          onClick={() => {
+            void navigator.share({ title: "ARELVONI 寓序里", url: share.url }).catch((e) => {
+              if (e?.name !== "AbortError") setMessage("無法開啟分享選單，請改用複製連結。");
+            });
+          }}
+        >
+          系統分享
+        </button>
+      )}
       {share && (
         <div className="space-y-2">
           <label className="block text-sm">

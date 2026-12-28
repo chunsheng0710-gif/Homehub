@@ -20,7 +20,7 @@ for (const engine of [chromium, webkit]) {
     );
     const page = await context.newPage();
     await page.goto(base + "/", { waitUntil: "domcontentloaded" });
-    await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+    await page.locator("html.dark").waitFor({ state: "attached" });
     assert.equal(
       await page.locator('link[rel="manifest"]').getAttribute("href"),
       "/manifest.webmanifest",
@@ -35,13 +35,23 @@ for (const engine of [chromium, webkit]) {
       assert.equal(bytes.readUInt32BE(20), size);
     }
     await page.emulateMedia({ colorScheme: "light" });
-    await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+    await page.locator("html.dark").waitFor({ state: "detached" });
     await page.getByText("將寓序里加入主畫面", { exact: false }).first().click();
     await page.getByText(/iPhone：用 Safari/).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     if (engine === chromium) {
-      await page.waitForFunction(() =>
-        navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js"),
+      for (let i = 0; i < 100; i++) {
+        if (
+          await page.evaluate(() =>
+            navigator.serviceWorker.controller?.scriptURL.endsWith("/sw.js"),
+          )
+        )
+          break;
+        await page.waitForTimeout(150);
+      }
+      assert.equal(
+        await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL),
+        base + "/sw.js",
       );
       await context.unrouteAll();
       await context.setOffline(true);

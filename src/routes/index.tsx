@@ -53,7 +53,7 @@ function Index() {
           className="inline-flex min-h-12 items-center gap-2 font-semibold text-primary"
         >
           <Map aria-hidden="true" className="size-5" />
-          探索台中 29 區行情地圖
+          探索全台 368 區房產地圖
         </a>
       </div>
       <section className="mx-auto max-w-6xl px-5 pt-10">
