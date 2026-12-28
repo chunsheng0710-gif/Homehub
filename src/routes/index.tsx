@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calculator, Map, ArrowRight } from "lucide-react";
 import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
@@ -36,20 +37,52 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.searchStr);
+  const city = params.get("city") || "台中市";
+  const district = params.get("district") || (city === "台中市" ? "西屯區" : "");
+  const valid = ADMINISTRATIVE_CITIES.includes(city) && districtsForCity(city).includes(district);
+  if (params.get("view") === "market" || location.hash === "market-heading")
+    return (
+      <div className="market-page">
+        <a href="/" className="av-kicker">
+          ← 返回首頁
+        </a>
+        <MarketPilot
+          key={city + district}
+          initialCity={valid ? city : "台中市"}
+          initialDistrict={valid ? district : "西屯區"}
+        />
+      </div>
+    );
+  if (params.get("view") === "loan" || location.hash === "loan")
+    return (
+      <div className="market-page">
+        <a href="/" className="av-kicker">
+          ← 返回首頁
+        </a>
+        <div id="loan">
+          <MortgageCalculator />
+        </div>
+      </div>
+    );
+  return <Home />;
+}
+function Home() {
   const sale = useQuery(featuredSale);
   const rent = useQuery(featuredRent);
   return (
     <>
       <HeroSearch />
       <section className="res-tools">
-        <a href="#market-heading">
+        <a href="/?view=market">
           <Map />
           <span>
             <b>地圖找房</b>探索全台 368 區房產地圖
           </span>
           <ArrowRight />
         </a>
-        <a href="#loan">
+        <a href="/?view=loan">
           <Calculator />
           <span>
             <b>房貸試算</b>每月還款與頭期款
@@ -138,15 +171,6 @@ function Index() {
           )}
         </section>
       )}
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <div id="loan">
-          <MortgageCalculator />
-        </div>
-      </section>
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <MarketPilot />
-      </section>
-
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-elevated md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>

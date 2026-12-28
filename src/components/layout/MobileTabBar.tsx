@@ -3,7 +3,7 @@ import { Home, Search, Map, Heart, UserRound } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 export function MobileTabBar() {
   const { user } = useAuth();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, searchStr } = useLocation();
   const tabs = [
     ["首頁", "/", "", Home],
     ["找房", "/buy", "", Search],
@@ -13,7 +13,7 @@ export function MobileTabBar() {
   ] as const;
   const active =
     pathname === "/"
-      ? hash === "market-heading"
+      ? hash === "market-heading" || new URLSearchParams(searchStr).get("view") === "market"
         ? 2
         : 0
       : ["/buy", "/rent"].includes(pathname) || pathname.startsWith("/property/")
@@ -44,6 +44,7 @@ export function MobileTabBar() {
             key={label}
             to={to}
             hash={target}
+            search={i === 2 ? { view: "market" } : {}}
             activeProps={{ "aria-current": active === i ? "page" : undefined }}
             aria-current={active === i ? "page" : undefined}
             data-current={active === i}

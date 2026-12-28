@@ -43,7 +43,7 @@ try {
           }
         }).observe({ type, buffered: true, durationThreshold: 16 });
     });
-    for (const route of ["", "buy", "rent", "agent", "login"]) {
+    for (const route of ["", "buy", "rent", "agent", "login", "?view=market", "?view=loan"]) {
       const res = await p.goto("http://127.0.0.1:5173/" + route, {
         waitUntil: "networkidle",
       });
@@ -58,12 +58,20 @@ try {
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
           throw Error("Horizontal overflow " + route + width + mode);
         await p.screenshot({
-          path: output + "/" + (route || "home") + "-" + width + "-" + mode + ".jpg",
+          path:
+            output +
+            "/" +
+            (route.replace("?view=", "") || "home") +
+            "-" +
+            width +
+            "-" +
+            mode +
+            ".jpg",
           quality: 86,
           fullPage: true,
         });
         console.log(
-          route || "home",
+          route.replace("?view=", "") || "home",
           width,
           mode,
           await p.evaluate(() => [
@@ -87,6 +95,7 @@ try {
       await panel.getByRole("button", { name: /高雄市\s*左營區/ }).click();
       await panel.getByRole("button", { name: "租屋", exact: true }).click();
       await panel.getByRole("button", { name: "15,000 元" }).click();
+      await p.waitForTimeout(320);
       await p.screenshot({
         path: output + "/search-" + width + ".jpg",
         quality: 90,

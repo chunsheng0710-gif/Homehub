@@ -1,5 +1,5 @@
 import { RightsHelp } from "@/components/layout/RightsHelp";
-import { MarketPilot } from "@/components/home/MarketPilot";
+import market from "@/data/market-pilot.json";
 import { isRegisteredArea } from "@/data/administrative-areas";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -89,16 +89,32 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         <MortgageCalculator key={l.id} initialPrice={l.price_twd} />
       )}
       {l.city && l.district && isRegisteredArea(l.city, l.district) && (
-        <details className="rounded-2xl border">
-          <summary className="cursor-pointer p-4 font-semibold text-primary">
-            查看{l.district}行情地圖
-          </summary>
-          <MarketPilot
-            key={l.id}
-            initialCity={l.city.replace(/^臺/, "台")}
-            initialDistrict={l.district.replace(/台/g, "臺")}
-          />
-        </details>
+        <a
+          className="intel-stat"
+          href={
+            "/?" +
+            new URLSearchParams({
+              view: "market",
+              city: l.city.replace(/^臺/, "台"),
+              district: l.district.replace(/台/g, "臺"),
+            }).toString()
+          }
+        >
+          <span>{l.district} · 區域成交參考</span>
+          {l.city.replace(/^臺/, "台") === "台中市" &&
+          l.district === "西屯區" &&
+          market.years.length ? (
+            <strong>
+              {market.years.at(-1)?.year} 年住宅大樓每坪中位數{" "}
+              {((market.years.at(-1)?.medianPerPing ?? 0) / 10000).toFixed(2)} 萬元 ·{" "}
+              {market.years.at(-1)?.sampleCount} 筆
+            </strong>
+          ) : (
+            <strong>目前沒有可核對的區域成交樣本</strong>
+          )}
+          <span>僅供區域比較，無法計算與本物件的距離</span>
+          <b>查看{l.district}行情地圖 →</b>
+        </a>
       )}
       <RightsHelp listingId={l.id} />
       <ListingShare key={l.id} listingId={l.id} />

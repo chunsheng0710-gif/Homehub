@@ -72,6 +72,7 @@ export function DistrictMap({
     setZoom(value);
     setOffset({ x: 0, y: 0 });
   }
+  const pinch = useRef<{ gap: number; start: number } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const map = (
@@ -117,8 +118,34 @@ export function DistrictMap({
       <svg
         role="img"
         aria-label={city + "行政區界線，已選" + district}
-        className={`w-full ${wide ? "h-[calc(100dvh-12rem)]" : "h-60 sm:h-96"} ${zoom > 1 ? "touch-none cursor-grab" : "touch-pan-y"}`}
+        className={`w-full ${wide ? "h-[calc(100dvh-12rem)]" : "h-60 sm:h-96"} ${wide || zoom > 1 ? "touch-none cursor-grab" : "touch-pan-y"}`}
         viewBox={[left, top, width, height].join(" ")}
+        onTouchStart={(e) => {
+          if (e.touches.length !== 2 || (!wide && zoom === 1)) return;
+          const [a, b] = Array.from(e.touches);
+          if (!a || !b) return;
+          pinch.current = {
+            gap: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+            start: zoom,
+          };
+          drag.current = null;
+        }}
+        onTouchMove={(e) => {
+          if (!pinch.current || e.touches.length !== 2) return;
+          const [a, b] = Array.from(e.touches);
+          if (!a || !b) return;
+          const ratio =
+            Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.current.gap;
+          setZoom(
+            Math.min(8, Math.max(1, 2 ** Math.round(Math.log2(pinch.current.start * ratio)))),
+          );
+        }}
+        onTouchEnd={() => {
+          pinch.current = null;
+        }}
+        onTouchCancel={() => {
+          pinch.current = null;
+        }}
         onPointerDown={(e) => {
           const scale = e.currentTarget.getScreenCTM()?.a;
           if (!scale || !e.isPrimary) return;
@@ -138,7 +165,7 @@ export function DistrictMap({
           });
         }}
         onPointerUp={(e) => {
-          if (!drag.current?.moved && e.isPrimary) {
+          if (drag.current && !drag.current.moved && e.isPrimary) {
             const name = (e.target as Element).getAttribute("data-district");
             if (name) select(name);
           }
@@ -162,7 +189,7 @@ export function DistrictMap({
         ))}
       </svg>
       <p className="px-4 pb-4 text-sm font-semibold text-primary">
-        已選取 · {district} · 放大後可拖曳
+        已選取 · {district} · 全螢幕可雙指縮放
       </p>
     </div>
   );
@@ -269,21 +296,24 @@ export function DistrictMap({
             ))}
         </>
       )}
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        區界由內政部國土測繪中心 TOWN_MOI_1140318 經{" "}
-        <a
-          href="https://github.com/plotdb/pdmaptw/tree/c2c91b305f8692972c674e45d8fe38c3c1768ac8"
-          className="underline"
-          rel="noreferrer"
-        >
-          pdmaptw
-        </a>{" "}
-        簡化轉製，依
-        <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
-          政府資料開放授權條款第 1 版
-        </a>
-        使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
-      </p>
+      <details className="text-xs text-muted-foreground">
+        <summary>區界來源與精度</summary>
+        <p>
+          區界由內政部國土測繪中心 TOWN_MOI_1140318 經{" "}
+          <a
+            href="https://github.com/plotdb/pdmaptw/tree/c2c91b305f8692972c674e45d8fe38c3c1768ac8"
+            className="underline"
+            rel="noreferrer"
+          >
+            pdmaptw
+          </a>{" "}
+          簡化轉製，依
+          <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
+            政府資料開放授權條款第 1 版
+          </a>
+          使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
+        </p>
+      </details>
       {layer !== "sold" && <Offers city={city} district={district} mode={layer} />}
     </div>
   );

@@ -93,6 +93,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await noOverflow();
   console.log("PASS: ARELVONI 3.0 home responsive layout at 320/390/768/1440px");
+  assert.equal(await page.locator("#market-heading").count(), 0);
+  await page.locator('.res-tools a[href="/?view=loan"]').click();
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByRole("img", { name: "頭期款與貸款比例圖" }));
   const loanRatio = page.getByLabel("貸款成數（%）");
@@ -108,12 +110,13 @@ try {
   await page.getByLabel("年利率（%）").fill("0");
   await page.getByLabel("還款方式").selectOption("principal");
   await noOverflow();
+  await page
+    .getByRole("navigation", { name: "底部選單" })
+    .getByRole("link", { name: "地圖" })
+    .click();
   await visible(page.getByRole("heading", { name: "實價登錄成交行情" }));
-  const officialMap = page.getByRole("link", { name: "開啟官方實價地圖（新分頁）" });
-  await visible(officialMap);
-  assert.equal(await officialMap.getAttribute("href"), "https://lvr.land.moi.gov.tw/jsp/map.jsp");
-  assert.equal(await officialMap.getAttribute("rel"), "noopener noreferrer");
-  await visible(page.getByText(/本站目前僅有區域統計，沒有可用成交座標/));
+  assert.equal(await page.locator('iframe, a[href*="lvr.land.moi.gov.tw"]').count(), 0);
+  await visible(page.getByText(/沒有可用成交座標/));
   if (process.env.MARKET_OFFICIAL_ACCEPTANCE === "1") {
     const select = page.getByLabel("成交年度");
     await page.waitForFunction(() => {
@@ -183,6 +186,8 @@ try {
   await visible(page.getByLabel("成交年度"));
   await noOverflow();
   console.log("PASS: market pilot state at 390px");
+  await page.getByRole("link", { name: "← 返回首頁" }).click();
+  await visible(page.locator(".res-hero"));
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.deepEqual(
@@ -311,6 +316,8 @@ try {
   await page.getByRole("button", { name: "重試照片" }).click();
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
+  assert.equal(await page.locator("#market-heading").count(), 0);
+  await page.locator('.res-tools a[href="/?view=loan"]').click();
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
   await page.getByText("檢舉這筆物件或提出申訴").click();

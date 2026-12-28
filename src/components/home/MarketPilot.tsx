@@ -1,7 +1,7 @@
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { DistrictMap } from "./DistrictMap";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Map } from "lucide-react";
+
 import data from "@/data/market-pilot.json";
 
 const snapshot = data as {
@@ -24,15 +24,19 @@ export function MarketPilot({
   const [city, setCity] = useState(initialCity);
   const [district, choose] = useState(initialDistrict);
   const [layer, change] = useState<"sold" | "sale" | "rent">("sold");
-  const [year, setYear] = useState("");
+  const [year, setYear] = useState(snapshot.years.at(-1)?.year ?? "");
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const result = snapshot.years.find((item) => item.year === year);
   return (
-    <section className="av-surface space-y-3 p-5" aria-labelledby="market-heading">
+    <section className="intel" aria-labelledby="market-heading">
+      <p className="av-kicker">PROPERTY INTELLIGENCE</p>
       <h2 id="market-heading" className="text-xl font-semibold">
         實價登錄成交行情
       </h2>
+      <p className="text-xs text-muted-foreground">
+        行政區圖層・沒有可用成交座標，無法按距離查詢。
+      </p>
       <label className="flex items-center justify-between gap-3 text-sm font-semibold">
         行情縣市
         <select
@@ -43,7 +47,7 @@ export function MarketPilot({
             const next = event.target.value;
             setCity(next);
             choose(next === "台中市" ? "西屯區" : (districtsForCity(next)[0] ?? ""));
-            setYear("");
+            setYear(snapshot.years.at(-1)?.year ?? "");
           }}
         >
           {ADMINISTRATIVE_CITIES.map((name) => (
@@ -62,11 +66,16 @@ export function MarketPilot({
       />
       {layer === "sold" &&
         (city !== "台中市" || district !== "西屯區" ? (
-          <p role="status">
-            {district}尚無已驗證的歷史成交統計，請改選台中市西屯區或查詢官方地圖。
-          </p>
+          <p role="status">{district}尚無已驗證的歷史成交統計，請改選台中市西屯區查看歷史樣本。</p>
         ) : (
           <>
+            {result && (
+              <div className="intel-stat">
+                <span>{result.year} 年樣本 · 每坪成交中位數</span>
+                <strong>{(result.medianPerPing / 10000).toFixed(2)} 萬元</strong>
+                <span>西屯區住宅大樓 · {result.sampleCount} 筆 · 單一歷史批次</span>
+              </div>
+            )}
             <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
             {snapshot.years.length > 1 && (
               <details className="rounded-2xl bg-secondary p-4">
@@ -154,37 +163,19 @@ export function MarketPilot({
                 <p>{snapshot.years.length ? "請選擇年度" : "尚無可公開的成交行情資料"}</p>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
-              資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。 依政府資料開放授權條款第 1
-              版彙整。年度按成交日歸類，單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
-            </p>
-            <a className="text-sm underline" href="https://data.gov.tw/dataset/18703">
-              資料來源：內政部地政司・2025 年第三季發布之實價批次資料
-            </a>
+            <details className="py-3 text-sm">
+              <summary>資料來源與計算方式</summary>
+              <p>單價中位數取樣本排序後的中間值，偶數筆取中間兩筆平均。加權均價按面積加權。</p>
+              <p className="text-xs text-muted-foreground">
+                資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。 依政府資料開放授權條款第 1
+                版彙整。年度按成交日歸類，單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
+              </p>
+              <a className="text-sm underline" href="https://data.gov.tw/dataset/18703">
+                資料來源：內政部地政司・2025 年第三季發布之實價批次資料
+              </a>
+            </details>
           </>
         ))}
-      <div className="space-y-5 rounded-3xl bg-primary p-5 text-primary-foreground sm:p-8">
-        <div className="space-y-2">
-          <Map aria-hidden="true" className="size-12 text-sky" strokeWidth={1.2} />
-          <p className="text-xs font-semibold tracking-[0.2em] text-sky">MARKET EXPLORER</p>
-          <h3 className="text-2xl font-semibold">官方實價地圖</h3>
-          <p className="max-w-lg text-sm leading-relaxed text-primary-foreground/80">
-            在官方地圖定位、縮放及圈選附近成交案件。本站目前僅有區域統計，沒有可用成交座標。
-          </p>
-        </div>
-        <a
-          className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-sky px-4 py-4 font-semibold text-primary"
-          href="https://lvr.land.moi.gov.tw/jsp/map.jsp"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          開啟官方實價地圖（新分頁）
-          <ArrowUpRight aria-hidden="true" className="size-5 shrink-0" />
-        </a>
-        <p className="text-xs text-primary-foreground/80">
-          不會傳送您的物件地址或定位資料；請在官方網站自行選擇查詢位置。
-        </p>
-      </div>
     </section>
   );
 }
