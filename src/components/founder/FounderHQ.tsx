@@ -166,43 +166,52 @@ function FounderPanel({
                 }).format(query.dataUpdatedAt)}
               </time>
             </p>
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {[
-                ["會員總數", data.members],
-                ["正常會員", data.activeMembers],
-                ["房仲角色數", data.agents],
-                ["管理員數", data.admins],
-                ["待審核申請", data.pendingApplications],
-                ["公開物件", data.publishedListings],
-              ].map(([label, value]) => (
-                <div key={label} className="av-metric p-4">
-                  <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 break-all text-2xl font-semibold tabular-nums text-primary">
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <div className="space-y-2 rounded-2xl bg-secondary p-4">
-              <h4 className="font-semibold">正常會員占比</h4>
-              {data.members > 0 && data.activeMembers >= 0 && data.activeMembers <= data.members ? (
-                <>
-                  <p className="text-2xl font-semibold tabular-nums text-primary">
-                    {((100 * data.activeMembers) / data.members).toFixed(1)}%
-                  </p>
-                  <progress
-                    className="h-3 w-full accent-primary"
-                    aria-label="正常會員占比"
-                    max={data.members}
-                    value={data.activeMembers}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    以正常會員數除以會員總數，僅反映帳號狀態。
-                  </p>
-                </>
-              ) : (
-                <p>目前沒有可計算的會員比例。</p>
-              )}
+            <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {[
+                  ["待審核申請", data.pendingApplications],
+                  ["公開物件", data.publishedListings],
+                  ["會員總數", data.members],
+                  ["正常會員", data.activeMembers],
+                  ["房仲角色數", data.agents],
+                  ["管理員數", data.admins],
+                ].map(([label, value]) => (
+                  <div
+                    key={label}
+                    className={
+                      label === "待審核申請"
+                        ? "rounded-2xl bg-primary text-primary-foreground p-4"
+                        : "av-metric p-4"
+                    }
+                  >
+                    <dt className="text-sm">{label}</dt>
+                    <dd className="mt-1 break-all text-2xl font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="space-y-2 rounded-2xl bg-secondary p-4">
+                <h4 className="font-semibold">正常會員占比</h4>
+                {data.members > 0 &&
+                data.activeMembers >= 0 &&
+                data.activeMembers <= data.members ? (
+                  <>
+                    <p className="text-2xl font-semibold tabular-nums text-primary">
+                      {((100 * data.activeMembers) / data.members).toFixed(1)}%
+                    </p>
+                    <progress
+                      className="h-3 w-full accent-primary"
+                      aria-label="正常會員占比"
+                      max={data.members}
+                      value={data.activeMembers}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      以正常會員數除以會員總數，僅反映帳號狀態。
+                    </p>
+                  </>
+                ) : (
+                  <p>目前沒有可計算的會員比例。</p>
+                )}
+              </div>
             </div>
             {data.viewing && (
               <section aria-label="看房轉換漏斗" className="av-surface space-y-3 p-4">

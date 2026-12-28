@@ -2,9 +2,9 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const output = process.argv[2] || "visual-output";
 fs.mkdirSync(output, { recursive: true });
+// Run against the local isolated fixture server with playwright-core and Chromium.
 const b = await chromium.launch({
-  executablePath: "/tmp/chromium",
-  args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
 });
 try {
   for (const width of [390, 375, 430, 768, 1440]) {
@@ -110,6 +110,48 @@ try {
       const u = new URL(p.url());
       if (u.searchParams.get("maxPrice") !== "15000" || u.searchParams.get("district") !== "左營區")
         throw Error("Search filters lost");
+    }
+    if (process.env.CHECK_TOOLS === "1") {
+      await p.goto("http://127.0.0.1:5173/?view=market", { waitUntil: "networkidle" });
+      const click = (name) => p.getByRole("button", { name, exact: true }).click();
+      if (await p.locator("iframe").count()) throw Error("Embed");
+      await click("全螢幕");
+      await click("放大地圖");
+      await p.getByRole("button", { name: /全市 · 2×/ }).waitFor();
+      await p.getByLabel("全螢幕選區").selectOption({ label: "北屯區" });
+      await p.screenshot({ path: output + "/fullscreen-" + width + ".jpg" });
+      await click("關閉");
+      await p.getByText(/北屯區尚無已驗證/).waitFor();
+      await click("行政區列表");
+      await click("西屯區");
+      await p.getByLabel("成交年度").selectOption("2020");
+      await p.getByText(/西屯區住宅大樓 · 8 筆/).waitFor();
+      for (const layer of ["出售開價", "月租開價"]) {
+        await click(layer);
+        await p.getByText("目前沒有可顯示的有效開價。").waitFor();
+      }
+      if (!p.url().endsWith("/?view=market")) throw Error("external navigation");
+      await p.goto("http://127.0.0.1:5173/?view=loan", { waitUntil: "networkidle" });
+      for (const colorScheme of ["light", "dark"]) {
+        await p.emulateMedia({ colorScheme });
+        await p.waitForTimeout(250);
+        if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+          throw Error("overflow");
+        await p.screenshot({
+          path: output + "/loan-" + width + "-" + colorScheme + ".jpg",
+          fullPage: true,
+          quality: 88,
+        });
+      }
+      await p.getByLabel("寬限期（月）").fill("12");
+      const month = p.getByRole("slider", { name: "查看還款月份" });
+      await month.press("End");
+      await p.getByText(/剩餘本金 0 元/).waitFor();
+      await month.press("Home");
+      await p.getByText(/剩餘本金 8,000,000 元/).waitFor();
+      await p.getByLabel("貸款年期（年）").fill("1");
+      await p.getByRole("alert").waitFor();
+      if (await month.count()) throw Error("stale results");
     }
     await p.close();
   }

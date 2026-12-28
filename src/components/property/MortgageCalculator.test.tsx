@@ -12,11 +12,17 @@ describe("public mortgage calculator", () => {
     fireEvent.change(screen.getByLabelText("貸款成數（%）"), { target: { value: "100" } });
     fireEvent.change(screen.getByLabelText("年利率（%）"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("貸款年期（年）"), { target: { value: "10" } });
+    const timeline = screen.getByRole("slider", { name: "查看還款月份" });
+    fireEvent.change(timeline, { target: { value: "60" } });
+    expect(screen.getByText(/剩餘本金 600,000 元/)).toBeTruthy();
+    fireEvent.change(timeline, { target: { value: "120" } });
+    expect(screen.getByText(/剩餘本金 0 元/)).toBeTruthy();
     expect(screen.getAllByText("10,000 元")).toHaveLength(2);
     expect(screen.getByRole("img", { name: "頭期款與貸款比例圖" })).toBeTruthy();
     expect(screen.getByText("貸款 100%", { exact: true })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("寬限期（月）"), { target: { value: "120" } });
     expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("slider", { name: "查看還款月份" })).toBeNull();
     expect(screen.queryByText("10,000 元")).toBeNull();
     expect(screen.queryByRole("img", { name: "頭期款與貸款比例圖" })).toBeNull();
   });

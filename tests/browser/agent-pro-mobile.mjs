@@ -88,6 +88,11 @@ try {
   });
   await visible(row);
   await visible(row.getByText("回訪日期已到，請確認客戶需求。"));
+  const due = button("只看到期");
+  await due.click();
+  assert.equal(await due.getAttribute("aria-pressed"), "true");
+  await visible(row);
+  await due.click();
   const priority = page.getByRole("button", { name: "待回訪優先" });
   await priority.click();
   assert.equal(await priority.getAttribute("aria-pressed"), "true");

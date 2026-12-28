@@ -6,11 +6,17 @@ import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
-import { MarketPilot } from "@/components/home/MarketPilot";
-import { MortgageCalculator } from "@/components/property/MortgageCalculator";
+import { lazy, Suspense } from "react";
+
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
+const MarketPilot = lazy(async () => ({
+  default: (await import("@/components/home/MarketPilot")).MarketPilot,
+}));
+const MortgageCalculator = lazy(async () => ({
+  default: (await import("@/components/property/MortgageCalculator")).MortgageCalculator,
+}));
 const featuredSale = publicSearchQuery({}, "sale", 3);
 const featuredRent = publicSearchQuery({}, "rent", 3);
 
@@ -48,11 +54,19 @@ function Index() {
         <a href="/" className="av-kicker">
           ← 返回首頁
         </a>
-        <MarketPilot
-          key={city + district}
-          initialCity={valid ? city : "台中市"}
-          initialDistrict={valid ? district : "西屯區"}
-        />
+        <Suspense
+          fallback={
+            <div role="status" className="min-h-96 py-10">
+              正在載入工具…
+            </div>
+          }
+        >
+          <MarketPilot
+            key={city + district}
+            initialCity={valid ? city : "台中市"}
+            initialDistrict={valid ? district : "西屯區"}
+          />
+        </Suspense>
       </div>
     );
   if (params.get("view") === "loan" || location.hash === "loan")
@@ -62,7 +76,15 @@ function Index() {
           ← 返回首頁
         </a>
         <div id="loan">
-          <MortgageCalculator />
+          <Suspense
+            fallback={
+              <div role="status" className="min-h-96 py-10">
+                正在載入工具…
+              </div>
+            }
+          >
+            <MortgageCalculator />
+          </Suspense>
         </div>
       </div>
     );

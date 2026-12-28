@@ -20,6 +20,7 @@ const fieldClass = "min-h-11 w-full rounded-lg border bg-background px-3 text-ba
 const buttonClass = "min-h-11 rounded-lg border px-4 py-2 font-medium disabled:opacity-50";
 
 export function AgentProWorkspace({ userId }: { userId: string }) {
+  const [dueOnly, setDueOnly] = useState(false);
   const [prioritize, setPrioritize] = useState(false);
   const [page, setPage] = useState(0);
   const cache = useQueryClient();
@@ -50,19 +51,29 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
           (isDue(a) && isDue(b) ? String(a.follow_up_on).localeCompare(String(b.follow_up_on)) : 0),
       )
     : clients;
+  const visibleClients = dueOnly ? ordered.filter(isDue) : ordered;
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   return (
     <section className="min-w-0 space-y-6">
-      <CardEditor key={card?.card_id ?? "new"} userId={userId} card={card} refresh={refresh} />
       <section className="av-surface space-y-4 p-5">
         <h2 className="text-xl font-semibold">CRM 2.0 客戶管理</h2>
         <p className="text-sm text-muted-foreground">
           只記錄已取得同意的客戶。回訪日期是後台提醒，不會自動發送訊息。
         </p>
-        <ClientEditor key="new" userId={userId} row={null} refresh={refresh} />
+
         {clients.length === 0 && <p>目前沒有客戶資料。</p>}
         {clients.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary p-3">
+            <button
+              type="button"
+              className={
+                buttonClass + " aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              }
+              aria-pressed={dueOnly}
+              onClick={() => setDueOnly(!dueOnly)}
+            >
+              只看到期
+            </button>
             <span className="font-semibold">本頁待回訪 {clients.filter(isDue).length} 位</span>
             <button
               type="button"
@@ -76,7 +87,10 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
             </button>
           </div>
         )}
-        {ordered.map((row) => (
+        {dueOnly && clients.length > 0 && !visibleClients.length && (
+          <p role="status">本頁沒有到期的回訪。可切換至全部客戶或下一頁。</p>
+        )}
+        {visibleClients.map((row) => (
           <ClientEditor key={row.id} userId={userId} row={row} refresh={refresh} />
         ))}
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -94,7 +108,9 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
             下一頁
           </button>
         </div>
+        <ClientEditor key="new" userId={userId} row={null} refresh={refresh} />
       </section>
+      <CardEditor key={card?.card_id ?? "new"} userId={userId} card={card} refresh={refresh} />
     </section>
   );
 }

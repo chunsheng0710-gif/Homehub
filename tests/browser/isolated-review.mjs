@@ -2,7 +2,10 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 const out = process.argv[2];
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: "/tmp/chromium", args: ["--no-sandbox"] });
+// Run against the local isolated fixture server with playwright-core and Chromium.
+const b = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(),
+});
 try {
   for (const width of [390, 375, 430, 768, 1440]) {
     const p = await b.newPage({

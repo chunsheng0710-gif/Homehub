@@ -15,6 +15,8 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
   const [years, setYears] = useState("30");
   const [graceMonths, setGraceMonths] = useState("0");
   const [method, setMethod] = useState<"annuity" | "principal">("annuity");
+  const [month, setMonth] = useState(1);
+  const [income, setIncome] = useState("");
   const values = [price, ratio, annualRate, years, graceMonths];
   const amount = Number(price) * 10000;
   const loanRatio = Number(ratio);
@@ -39,12 +41,68 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
     }
   }
 
+  const point = result?.schedule[Math.min(month, result.schedule.length) - 1];
+  const alternate =
+    result &&
+    calculateMortgage({
+      price: amount,
+      downPayment,
+      annualRate: Number(annualRate),
+      years: Number(years),
+      graceMonths: Number(graceMonths),
+      method: method === "annuity" ? "principal" : "annuity",
+    });
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <h2 className="text-xl font-semibold text-primary">房貸試算</h2>
       <p className="text-sm text-muted-foreground">
         以下為自行設定的試算條件，不代表銀行報價或核貸承諾。
       </p>
+      {result && (
+        <div
+          aria-live="polite"
+          className="grid items-center gap-4 rounded-2xl bg-[#0B1B32] p-5 text-white sm:grid-cols-2"
+        >
+          <div>
+            <p className="text-xs font-semibold tracking-widest text-[#87CEFA]">MONTHLY PAYMENT</p>
+            <p className="mt-2 text-sm text-white/85">首期本息月付（寬限期後）</p>
+            <p className="mt-1 break-words text-3xl font-semibold tabular-nums">
+              {currency(result.firstPayment)}
+            </p>
+          </div>
+          <div className="space-y-3">
+            <svg
+              role="img"
+              aria-label="頭期款與貸款比例圖"
+              viewBox="0 0 100 100"
+              className="mx-auto w-32"
+            >
+              <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" strokeWidth="12" />
+              <circle
+                cx="50"
+                cy="50"
+                r="39"
+                fill="none"
+                strokeWidth="12"
+                pathLength="100"
+                strokeDasharray={`${loanRatio} 100`}
+                transform="rotate(-90 50 50)"
+                className="stroke-sky"
+              />
+              <text x="50" y="48" textAnchor="middle" className="fill-current text-[14px]">
+                {loanRatio}%
+              </text>
+              <text x="50" y="62" textAnchor="middle" className="fill-current text-[9px]">
+                貸款成數
+              </text>
+            </svg>
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+              <span className="text-[#87CEFA]">貸款 {loanRatio}%</span>
+              <span>頭期款 {Number((100 - loanRatio).toFixed(4))}%</span>
+            </div>
+          </div>
+        </div>
+      )}
       <fieldset disabled={!hydrated} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span>房屋總價（萬元）</span>
@@ -93,6 +151,16 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
             value={annualRate}
             onChange={(e) => setAnnualRate(e.target.value)}
           />
+          <input
+            type="range"
+            className="min-h-11 w-full accent-primary"
+            min="0"
+            max={Math.min(100, Math.max(10, Math.ceil(Number(annualRate) || 0)))}
+            step="0.05"
+            aria-label="調整年利率"
+            value={annualRate || "0"}
+            onChange={(e) => setAnnualRate(e.target.value)}
+          />
         </label>
         <label className="space-y-1 text-sm">
           <span>貸款年期（年）</span>
@@ -103,6 +171,16 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
             max="50"
             step="1"
             value={years}
+            onChange={(e) => setYears(e.target.value)}
+          />
+          <input
+            type="range"
+            className="min-h-11 w-full accent-primary"
+            min="1"
+            max="50"
+            step="1"
+            aria-label="調整年期"
+            value={years || "1"}
             onChange={(e) => setYears(e.target.value)}
           />
         </label>
@@ -130,50 +208,93 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
           </select>
         </label>
       </fieldset>
-      {result && (
-        <div
-          aria-live="polite"
-          className="grid items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:grid-cols-2"
+      {result && point && alternate && (
+        <section
+          aria-label="還款分析"
+          className="space-y-4 rounded-2xl bg-secondary p-4 text-sm tabular-nums"
         >
-          <div>
-            <p className="text-xs font-semibold tracking-widest text-sky">MONTHLY PAYMENT</p>
-            <p className="mt-2 text-sm text-primary-foreground/80">首期本息月付（寬限期後）</p>
-            <p className="mt-1 break-words text-3xl font-semibold tabular-nums">
-              {currency(result.firstPayment)}
-            </p>
-          </div>
-          <div className="space-y-3">
-            <svg
-              role="img"
-              aria-label="頭期款與貸款比例圖"
-              viewBox="0 0 100 100"
-              className="mx-auto w-32"
-            >
-              <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" strokeWidth="12" />
-              <circle
-                cx="50"
-                cy="50"
-                r="39"
+          <h3 className="text-lg font-semibold">剩餘本金走勢</h3>
+          <div className="relative">
+            <svg role="img" aria-label="逐月剩餘貸款曲線" className="w-full" viewBox="0 0 300 105">
+              <path d="M5 98H295" className="stroke-border" />
+              <polyline
                 fill="none"
-                strokeWidth="12"
-                pathLength="100"
-                strokeDasharray={`${loanRatio} 100`}
-                transform="rotate(-90 50 50)"
-                className="stroke-sky"
+                strokeWidth="2.5"
+                className="stroke-primary"
+                points={[
+                  [5, result.loan ? 8 : 98],
+                  ...result.schedule.map((row) => [
+                    5 + (290 * row.month) / result.schedule.length,
+                    98 - (90 * row.balance) / (result.loan || 1),
+                  ]),
+                ]
+                  .map((pair) => pair.join(","))
+                  .join(" ")}
               />
-              <text x="50" y="48" textAnchor="middle" className="fill-current text-[14px]">
-                {loanRatio}%
-              </text>
-              <text x="50" y="62" textAnchor="middle" className="fill-current text-[9px]">
-                貸款成數
-              </text>
+              <circle
+                r="5"
+                className="fill-sky-deep stroke-background"
+                cx={5 + (290 * point.month) / result.schedule.length}
+                cy={98 - (90 * point.balance) / (result.loan || 1)}
+              />
             </svg>
-            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
-              <span className="text-sky">貸款 {loanRatio}%</span>
-              <span>頭期款 {Number((100 - loanRatio).toFixed(4))}%</span>
-            </div>
+            <input
+              aria-label="查看還款月份"
+              className="min-h-11 w-full accent-primary"
+              type="range"
+              min="1"
+              max={result.schedule.length}
+              value={point.month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+            />
           </div>
-        </div>
+          <div aria-live="polite" className="space-y-2">
+            <p className="font-semibold">
+              第 {point.month} 期 · 剩餘本金 {currency(point.balance)}
+            </p>
+            <p>
+              當月本金 {currency(point.principal)} ｜ 利息 {currency(point.interest)}
+            </p>
+            {point.payment > 0 && (
+              <progress
+                aria-label="當月本金占還款比例"
+                className="w-full accent-primary"
+                max={point.payment}
+                value={point.principal}
+              />
+            )}
+          </div>
+          <details>
+            <summary className="cursor-pointer py-3 font-semibold">比較兩種還款方式</summary>
+            {[result, alternate].map((plan, i) => (
+              <div key={i} className="py-2">
+                <b>
+                  {(i === 0) === (method === "annuity") ? "本息平均攤還" : "本金平均攤還"}
+                  {i === 0 ? " · 目前方案" : ""}
+                </b>
+                <p>
+                  寬限期後首月 {currency(plan.firstPayment)} · 總利息 {currency(plan.totalInterest)}
+                </p>
+              </div>
+            ))}
+          </details>
+          <label className="block">
+            家庭月收入（元，選填）
+            <input
+              className={inputClass}
+              type="number"
+              min="1"
+              value={income}
+              onChange={(e) => setIncome(e.target.value)}
+            />
+          </label>
+          {Number(income) > 0 && Number.isFinite((result.firstPayment * 100) / Number(income)) && (
+            <p>
+              寬限期後首月還款占收入 {((result.firstPayment * 100) / Number(income)).toFixed(1)}
+              %，未計其他負債與日常開支。
+            </p>
+          )}
+        </section>
       )}
       {result ? (
         <dl aria-live="polite" className="grid gap-3 rounded-xl bg-secondary p-4 text-sm">
