@@ -1,5 +1,61 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+// Chromium's tab offline emulation does not always disconnect a running worker.
+// Use the exact production response in a closed loop with physical socket loss.
+async function testDisconnect(browser, request, base) {
+  const script = await request.get(base + "/sw.js");
+  assert.equal(script.status(), 200);
+  const bytes = await script.body();
+  const type = script.headers()["content-type"];
+  assert.match(type, /javascript/);
+  let cut = false;
+  const server = createServer((req, res) => {
+    if (cut) {
+      req.socket.destroy();
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": req.url === "/sw.js" ? type : "text/html",
+      "Cache-Control": "no-store",
+    });
+    res.end(req.url === "/sw.js" ? bytes : "<h1>Connected</h1>");
+  });
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    await new Promise((ok, fail) => server.once("error", fail).listen(0, "127.0.0.1", ok));
+    const host = "http://127.0.0.1:" + server.address().port;
+    const tab = await ctx.newPage();
+    await tab.goto(host + "/");
+    await tab.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller)
+        await new Promise((resolve) =>
+          navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }),
+        );
+    });
+    cut = true;
+    const down = await tab.goto(host + "/buy?district=X", { waitUntil: "domcontentloaded" });
+    assert.equal(down.status(), 503);
+    assert.equal(down.fromServiceWorker(), true);
+    await tab.getByRole("heading", { name: "暫時無法連線" }).waitFor();
+    assert.deepEqual(await tab.evaluate(() => caches.keys()), []);
+    cut = false;
+    await tab.getByRole("link", { name: "重新載入" }).click();
+    await tab.getByRole("heading", { name: "Connected" }).waitFor();
+    assert.equal(tab.url(), host + "/buy?district=X");
+  } finally {
+    await ctx.close();
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
 const base = "http://127.0.0.1:5174";
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch();
@@ -56,8 +112,6 @@ for (const engine of [chromium, webkit]) {
       await context.unrouteAll();
       await context.setOffline(true);
       await page.getByText(/網路中斷，請連線/).waitFor();
-      await page.goto(base + "/buy?district=X", { waitUntil: "domcontentloaded" });
-      await page.getByRole("heading", { name: "暫時無法連線" }).waitFor();
       assert.deepEqual(await page.evaluate(() => caches.keys()), []);
       await context.route("**/*", (route) =>
         ["http://127.0.0.1:5174", "http://127.0.0.1:54321"].includes(
@@ -67,6 +121,8 @@ for (const engine of [chromium, webkit]) {
           : route.abort(),
       );
       await context.setOffline(false);
+      await page.getByText(/網路中斷，請連線/).waitFor({ state: "hidden" });
+      await testDisconnect(browser, context.request, base);
       await page.goto(base + "/rent", { waitUntil: "domcontentloaded" });
       await page.getByRole("navigation", { name: "底部選單" }).waitFor();
     }

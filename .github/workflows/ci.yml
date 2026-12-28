@@ -66,7 +66,9 @@ jobs:
       - name: Production build (no deployment)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
+          node tests/service-worker-policy.mjs
           bash scripts/render-photo-build.sh
+          python3 tests/check-release-content.py
           bash scripts/render-photo-start.sh --check-only
           .homehub-photo-runtime/bin/python -I tests/test-photo-startup-probe.py
       - name: Mobile Chromium 390px (isolated mock)

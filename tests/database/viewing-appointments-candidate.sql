@@ -69,6 +69,32 @@ END $test$;
 ROLLBACK TO before_examples;
 \i tests/database/viewing-workflow.sql
 \i tests/database/listing-rights-candidate.sql
+-- A new photo invalidates the accepted revision before going public.
+DO $test$
+DECLARE k uuid:='93000000-0000-4000-8000-000000000005'; p uuid:=gen_random_uuid(); old_version timestamptz;
+BEGIN
+ SELECT updated_at INTO old_version FROM public.property_listings WHERE id=k;
+ INSERT INTO public.listing_photos(id,listing_id,object_path,position,ready)
+ VALUES(p,k,k::text||'/'||p::text||'.jpg',0,false);
+ UPDATE public.listing_photos SET ready=true WHERE id=p;
+ IF (SELECT updated_at FROM public.property_listings WHERE id=k) IS NOT DISTINCT FROM old_version
+ THEN RAISE EXCEPTION 'Changed photo left stale consent active'; END IF;
+ PERFORM set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
+ BEGIN
+  PERFORM public.publish_authorized_listing(k,auth.uid(),old_version,'listing-rights-v1');
+  RAISE EXCEPTION 'Stale photo accepted';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+END $test$;
+DO $test$
+DECLARE k uuid:='93000000-0000-4000-8000-000000000005'; host text; v timestamptz;
+BEGIN
+ FOREACH host IN ARRAY ARRAY['591.com.tw','rakuya.com.tw','housefun.com.tw','sinyi.com.tw','yungching.com.tw','25.01234,121.51234'] LOOP
+  UPDATE public.property_listings SET description=host WHERE id=k RETURNING updated_at INTO v;
+  BEGIN PERFORM public.publish_authorized_listing(k,auth.uid(),v,'listing-rights-v1');
+  RAISE EXCEPTION 'Unreviewed reference accepted'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ END LOOP;
+ UPDATE public.property_listings SET description='CI' WHERE id=k;
+END $test$;
 SELECT set_config('test.version',(SELECT updated_at::text FROM public.property_listings LIMIT 1),true);
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
@@ -80,6 +106,17 @@ BEGIN
  BEGIN PERFORM public.publish_authorized_listing(k,auth.uid(),v-interval '1 day','listing-rights-v1'); RAISE EXCEPTION 'Stale version'; EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
  PERFORM public.publish_authorized_listing(k,auth.uid(),v,'listing-rights-v1');
 END $test$;
+RESET ROLE;
+DO $test$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM public.listing_rights_receipts r JOIN public.listing_photos p ON r.photo_ids=ARRAY[p.id] AND r.listing_id=p.listing_id AND p.ready)
+ THEN RAISE EXCEPTION 'Photo receipt missing'; END IF;
+ BEGIN UPDATE public.listing_photos SET ready=false;
+ RAISE EXCEPTION 'Ready changed while published'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN DELETE FROM public.listing_photos;
+ RAISE EXCEPTION 'Photo removed while published'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $test$;
+SET LOCAL ROLE authenticated;
 DO $test$
 DECLARE
  member_id uuid:='93000000-0000-4000-8000-000000000001';
