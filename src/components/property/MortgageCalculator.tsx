@@ -116,6 +116,48 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
           </select>
         </label>
       </div>
+      {result && (
+        <div className="grid items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold tracking-widest text-sky">MONTHLY PAYMENT</p>
+            <p className="mt-2 text-sm text-primary-foreground/80">首期本息月付（寬限期後）</p>
+            <p className="mt-1 break-words text-3xl font-semibold tabular-nums">
+              {currency(result.firstPayment)}
+            </p>
+          </div>
+          <div className="space-y-3">
+            <svg
+              role="img"
+              aria-label="頭期款與貸款比例圖"
+              viewBox="0 0 100 100"
+              className="mx-auto w-32"
+            >
+              <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" strokeWidth="12" />
+              <circle
+                cx="50"
+                cy="50"
+                r="39"
+                fill="none"
+                strokeWidth="12"
+                pathLength="100"
+                strokeDasharray={`${loanRatio} 100`}
+                transform="rotate(-90 50 50)"
+                className="stroke-sky"
+              />
+              <text x="50" y="48" textAnchor="middle" className="fill-current text-[14px]">
+                {loanRatio}%
+              </text>
+              <text x="50" y="62" textAnchor="middle" className="fill-current text-[9px]">
+                貸款成數
+              </text>
+            </svg>
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+              <span className="text-sky">貸款 {loanRatio}%</span>
+              <span>頭期款 {Number((100 - loanRatio).toFixed(4))}%</span>
+            </div>
+          </div>
+        </div>
+      )}
       {result ? (
         <dl aria-live="polite" className="grid gap-3 rounded-xl bg-secondary p-4 text-sm">
           {[

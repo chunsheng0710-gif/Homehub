@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowUpRight, Map } from "lucide-react";
 import data from "@/data/market-pilot.json";
 
 const snapshot = data as {
@@ -22,22 +23,25 @@ export function MarketPilot() {
         實價登錄成交行情
       </h2>
       <p className="text-sm">試辦範圍：臺中市西屯區住宅大樓（非刊登開價）</p>
-      <div className="space-y-4 rounded-2xl border border-border bg-muted/30 p-5 sm:p-8">
+      <div className="space-y-5 rounded-3xl bg-primary p-5 text-primary-foreground sm:p-8">
         <div className="space-y-2">
-          <h3 className="text-lg font-semibold">官方實價地圖</h3>
-          <p className="text-sm text-muted-foreground">
+          <Map aria-hidden="true" className="size-12 text-sky" strokeWidth={1.2} />
+          <p className="text-xs font-semibold tracking-[0.2em] text-sky">MARKET EXPLORER</p>
+          <h3 className="text-2xl font-semibold">官方實價地圖</h3>
+          <p className="max-w-lg text-sm leading-relaxed text-primary-foreground/80">
             在官方地圖定位、縮放及圈選附近成交案件。本站目前僅有區域統計，沒有可用成交座標。
           </p>
         </div>
         <a
-          className="block rounded-xl bg-primary px-4 py-4 text-center font-semibold text-primary-foreground"
+          className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-sky px-4 py-4 font-semibold text-primary"
           href="https://lvr.land.moi.gov.tw/jsp/map.jsp"
           target="_blank"
           rel="noopener noreferrer"
         >
           開啟官方實價地圖（新分頁）
+          <ArrowUpRight aria-hidden="true" className="size-5 shrink-0" />
         </a>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-primary-foreground/80">
           不會傳送您的物件地址或定位資料；請在官方網站自行選擇查詢位置。
         </p>
       </div>
@@ -59,11 +63,48 @@ export function MarketPilot() {
       </label>
       <div role="status" className="space-y-1 text-sm">
         {result ? (
-          <>
-            <p>成交樣本數：{result.sampleCount}</p>
-            <p>每坪加權均價：{Math.round(result.weightedMeanPerPing).toLocaleString()} 元</p>
-            <p>每坪中位數：{Math.round(result.medianPerPing).toLocaleString()} 元</p>
-          </>
+          <div className="space-y-4 rounded-2xl bg-secondary/60 p-4">
+            <p className="text-sm text-muted-foreground">成交樣本數：{result.sampleCount}</p>
+            <div role="img" aria-label="成交單價比較圖" className="space-y-4">
+              <div>
+                <p className="font-semibold">
+                  每坪加權均價：{Math.round(result.weightedMeanPerPing).toLocaleString()} 元
+                </p>
+                <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
+                  <rect width="100" height="5" rx="2.5" className="fill-border" />
+                  <rect
+                    width={
+                      (100 * result.weightedMeanPerPing) /
+                      Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
+                    }
+                    height="5"
+                    rx="2.5"
+                    className="fill-primary"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p className="font-semibold">
+                  每坪中位數：{Math.round(result.medianPerPing).toLocaleString()} 元
+                </p>
+                <svg aria-hidden="true" viewBox="0 0 100 5" className="mt-2 w-full">
+                  <rect width="100" height="5" rx="2.5" className="fill-border" />
+                  <rect
+                    width={
+                      (100 * result.medianPerPing) /
+                      Math.max(result.weightedMeanPerPing, result.medianPerPing, 1)
+                    }
+                    height="5"
+                    rx="2.5"
+                    className="fill-sky-deep"
+                  />
+                </svg>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              同一批成交資料的兩種統計指標，長條以零為起點，並非房價漲跌。
+            </p>
+          </div>
         ) : (
           <p>{snapshot.years.length ? "請選擇年度" : "尚無可公開的成交行情資料"}</p>
         )}

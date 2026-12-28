@@ -83,6 +83,10 @@ try {
   await noOverflow();
   console.log("PASS: ARELVONI 3.0 home responsive layout at 320/390/768/1440px");
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
+  await visible(page.getByRole("img", { name: "頭期款與貸款比例圖" }));
+  await page.getByLabel("貸款成數（%）").fill("60");
+  await visible(page.getByText("貸款 60%", { exact: true }));
+  await page.getByLabel("貸款成數（%）").fill("80");
   await page.getByLabel("年利率（%）").fill("0");
   await page.getByLabel("還款方式").selectOption("principal");
   await noOverflow();
@@ -103,12 +107,14 @@ try {
     });
     const market = page.getByRole("region", { name: "實價登錄成交行情" });
     await select.selectOption("2025");
+    await visible(market.getByRole("img", { name: "成交單價比較圖" }));
     await visible(market.getByText("成交樣本數：84", { exact: true }));
     await visible(market.getByText(/每坪加權均價：427,303 元/));
     await visible(market.getByText(/每坪中位數：289,801 元/));
     await select.selectOption("2020");
     await visible(market.getByText("成交樣本數：8", { exact: true }));
     await select.selectOption("");
+    assert.equal(await market.getByRole("img", { name: "成交單價比較圖" }).count(), 0);
     await visible(market.getByRole("status").getByText("請選擇年度"));
     console.log("PASS: official market exact values and year switching after hydration");
   } else {
