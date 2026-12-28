@@ -77,3 +77,5 @@ jobs:
           # Test the actual applied numbered Agent Pro migration with rollback-only fixtures.
           psql -v ON_ERROR_STOP=1 < tests/database/agent-pro-candidate.sql
           psql -v ON_ERROR_STOP=1 < tests/database/founder-agent-review.sql
+          # Rollback-only appointment candidate; never applied to hosted Supabase.
+          psql -v ON_ERROR_STOP=1 < tests/database/viewing-appointments-candidate.sql
