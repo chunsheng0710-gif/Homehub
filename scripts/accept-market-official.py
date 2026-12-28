@@ -17,6 +17,8 @@ with tempfile.TemporaryDirectory() as tmp:
         payload = response.read(100_000_001)
     if len(payload) > 100_000_000:
         raise ValueError("Archive too large")
+    if hashlib.sha256(payload).hexdigest() != "a3b3b51c7cdc9b9790a51a78f232fb3875ca5e1ff2f12a32644109dd4ba962bc":
+        raise ValueError("Official archive changed; review before publishing")
     archive.write_bytes(payload)
     with zipfile.ZipFile(archive) as z:
         entries = [i for i in z.infolist() if Path(i.filename).name.lower() == "b_lvr_land_a.csv"]
@@ -24,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
             raise ValueError("Unexpected Taichung sale CSV")
         source = folder / "sale.csv"
         source.write_bytes(z.read(entries[0]))
-    output = Path("src/data/market-pilot.json")
+    output = folder / "candidate.json"
     subprocess.run(["python3", "scripts/import-market-pilot.py", str(source),
                     "--updated", "2025-12-31", "--output", str(output)], check=True)
     result = json.loads(output.read_text())
@@ -81,6 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert math.isclose(mean, actual["weightedMeanPerPing"], rel_tol=1e-10)
         assert math.isclose(median, actual["medianPerPing"], rel_tol=1e-10)
     print("PASS: independent SQLite aggregate cross-check", expected)
-    assert hashlib.sha256(payload).hexdigest() == "a3b3b51c7cdc9b9790a51a78f232fb3875ca5e1ff2f12a32644109dd4ba962bc", "Official archive changed; review before publishing"
+    if output.read_bytes() != Path("src/data/market-pilot.json").read_bytes():
+        raise ValueError("Committed market snapshot differs from verified official aggregates")
     print("OFFICIAL archive SHA256:", hashlib.sha256(payload).hexdigest())
     print("OFFICIAL aggregate:", json.dumps(result, ensure_ascii=False))

@@ -3,6 +3,8 @@ import argparse
 import csv
 import datetime
 import json
+import hashlib
+import tempfile
 import math
 from pathlib import Path
 
@@ -13,18 +15,35 @@ parser.add_argument("--output", type=Path, required=True)
 args = parser.parse_args()
 updated = datetime.date.fromisoformat(args.updated).isoformat()
 rows = []
+seen = {}
 with args.csv.open(encoding="utf-8-sig", newline="") as source:
     reader = csv.DictReader(source)
     required = {"鄉鎮市區", "交易標的", "建物型態", "交易年月日", "總價元",
                 "建物移轉總面積平方公尺", "車位移轉總面積平方公尺", "車位總價元",
-                "交易筆棟數", "備註"}
+                "交易筆棟數", "備註", "編號"}
     if not required.issubset(reader.fieldnames or []):
         raise ValueError("Unexpected official CSV schema")
+    if len(reader.fieldnames) != len(set(reader.fieldnames)):
+        raise ValueError("Duplicate header")
     for row in reader:
         if row["鄉鎮市區"] != "西屯區" or row["交易標的"] not in (
             "房地(土地+建物)", "房地(土地+建物)+車位"
         ):
             continue
+        if None in row or any(value is None for value in row.values()):
+            raise ValueError("Incomplete official row")
+        # Never identify sales by price, date or address. Keep comparison data in memory only.
+        reference = row["編號"].strip()
+        if not reference:
+            raise ValueError("Missing official transaction reference")
+        fingerprint = hashlib.sha256(json.dumps(row, sort_keys=True).encode()).digest()
+        if reference in seen:
+            if fingerprint != seen[reference]:
+                raise ValueError("Conflicting versions require source review")
+            continue
+        seen[reference] = fingerprint
+        if len(seen) > 50000:
+            raise ValueError("Too many references")
         if row["備註"].strip():
             continue
         try:
@@ -67,4 +86,12 @@ for year, group in sorted(groups.items()):
     result.append({"year": year, "sampleCount": len(group),
                    "weightedMeanPerPing": sum(r["price"] for r in group) / sum(r["areaM2"] for r in group) * 400 / 121,
                    "medianPerPing": statistics.median(r["price"] / r["areaM2"] * 400 / 121 for r in group)})
-args.output.write_text(json.dumps({"updatedAt": updated, "years": result}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+content = json.dumps({"updatedAt": updated, "years": result}, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+f = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output.parent, delete=False)
+staging = Path(f.name)
+try:
+    with f:
+        f.write(content)
+    staging.replace(args.output)
+finally:
+    staging.unlink(missing_ok=True)
