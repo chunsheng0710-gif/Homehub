@@ -1,5 +1,5 @@
 import type { Listing } from "@/types/listing";
-import { PHOTOS as P } from "./images";
+import { PHOTOS as P } from "./sample-images";
 
 // Fictional sample listings. Street names are invented; none of these properties exist.
 type Seed = Omit<Listing, "isSample" | "cityId" | "listedAt" | "description">;

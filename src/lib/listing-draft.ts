@@ -10,7 +10,7 @@ const normalizeAddress = (value: string) =>
 
 export function safeListingCopy(value: string) {
   const normalized = value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g, "");
-  return !/(https?:\/\/|www\.|591\.com\.tw|leju\.com\.tw|taiwanhouse\.com\.tw|maps\.app\.goo\.gl|[12]\d\.\d{4,}[,，\s]+1[12]\d\.\d{4,}|1[12]\d\.\d{4,}[,，\s]+[12]\d\.\d{4,})/i.test(
+  return !/(https?:\/\/|www\.|591\.com\.tw|leju\.com\.tw|rakuya\.com\.tw|housefun\.com\.tw|sinyi\.com\.tw|yungching\.com\.tw|taiwanhouse\.com\.tw|maps\.app\.goo\.gl|[12]\d\.\d{4,}[,，\s]+1[12]\d\.\d{4,}|1[12]\d\.\d{4,}[,，\s]+[12]\d\.\d{4,})/i.test(
     normalized,
   );
 }

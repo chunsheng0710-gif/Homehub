@@ -91,3 +91,20 @@ describe("public address privacy", () => {
     ).toBe(false);
   });
 });
+
+it.each([
+  "591.com.tw",
+  "rakuya.com.tw",
+  "housefun.com.tw",
+  "sinyi.com.tw",
+  "yungching.com.tw",
+  "ＨＯＵＳＥＦＵＮ．ＣＯＭ．ＴＷ",
+  "si\u200bnYi.com.tw",
+  "25.01234,121.51234",
+])("blocks external source or precise location %s across public fields", (value) => {
+  for (const field of ["title", "street_label", "description"]) {
+    expect(
+      saveDraftInput.safeParse({ ...valid, fields: { ...valid.fields, [field]: value } }).success,
+    ).toBe(false);
+  }
+});
