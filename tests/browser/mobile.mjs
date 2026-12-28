@@ -84,7 +84,14 @@ try {
   console.log("PASS: ARELVONI 3.0 home responsive layout at 320/390/768/1440px");
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByRole("img", { name: "頭期款與貸款比例圖" }));
-  await page.getByLabel("貸款成數（%）").fill("60");
+  const loanRatio = page.getByLabel("貸款成數（%）");
+  await page.waitForFunction(() => {
+    const input = Array.from(document.querySelectorAll("input")).find(
+      (item) => item.labels?.[0]?.textContent?.includes("貸款成數（%）"),
+    );
+    return input && !input.matches(":disabled");
+  });
+  await loanRatio.fill("60");
   await visible(page.getByText("貸款 60%", { exact: true }));
   await page.getByLabel("貸款成數（%）").fill("80");
   await page.getByLabel("年利率（%）").fill("0");

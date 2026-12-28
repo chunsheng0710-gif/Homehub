@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { calculateMortgage } from "@/lib/mortgage";
 
 const currency = (value: number) =>
@@ -7,6 +7,8 @@ const currency = (value: number) =>
 const inputClass = "h-12 w-full min-w-0 rounded-xl border bg-background px-3 text-base";
 
 export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?: number }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const [price, setPrice] = useState(String(initialPrice / 10000));
   const [ratio, setRatio] = useState("80");
   const [annualRate, setAnnualRate] = useState("2.5");
@@ -43,7 +45,7 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
       <p className="text-sm text-muted-foreground">
         以下為自行設定的試算條件，不代表銀行報價或核貸承諾。
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset disabled={!hydrated} className="grid min-w-0 gap-4 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span>房屋總價（萬元）</span>
           <input
@@ -115,9 +117,12 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
             <option value="principal">本金平均攤還</option>
           </select>
         </label>
-      </div>
+      </fieldset>
       {result && (
-        <div className="grid items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:grid-cols-2">
+        <div
+          aria-live="polite"
+          className="grid items-center gap-4 rounded-2xl bg-primary p-5 text-primary-foreground sm:grid-cols-2"
+        >
           <div>
             <p className="text-xs font-semibold tracking-widest text-sky">MONTHLY PAYMENT</p>
             <p className="mt-2 text-sm text-primary-foreground/80">首期本息月付（寬限期後）</p>
@@ -164,7 +169,6 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
             ["頭期款", downPayment],
             ["貸款金額", result.loan],
             ["寬限期每月利息", result.gracePayment],
-            ["首期本息月付（寬限期後）", result.firstPayment],
             ["末期月付", result.lastPayment],
             ["總利息", result.totalInterest],
             ["總還款（不含頭期款）", result.totalRepayment],
