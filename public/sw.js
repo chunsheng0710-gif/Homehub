@@ -1,4 +1,4 @@
-// ARELVONI 5.0.1. No runtime caches or storage of request/response data.
+// ARELVONI 5.1.0. No runtime caches or storage of request/response data.
 // Only public navigation failures receive the embedded, account-independent fallback.
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("message", (event) => {
@@ -14,11 +14,18 @@ self.addEventListener("fetch", (event) => {
     !/^\/(?:buy|rent|property\/[a-f0-9-]{36})?$/.test(url.pathname)
   )
     return;
+  const views = url.searchParams.getAll("view");
+  if (
+    views.length &&
+    (url.pathname !== "/" || views.length !== 1 || !["market", "loan"].includes(views[0]))
+  )
+    return;
   if (
     Array.from(url.searchParams.keys()).some(
       (k) =>
         ![
           "city",
+          "view",
           "district",
           "q",
           "type",

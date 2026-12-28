@@ -336,7 +336,7 @@ h1,h2,h3{line-height:1.3;text-wrap:balance}
 @media(max-width:767px){.res-tools a{display:grid;position:relative;gap:6px;padding:13px;font-size:11px}.res-tools a svg:last-child{position:absolute;top:10px;right:13px}.res-feed>div.grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.res-feed article{flex:0 0 89%;scroll-snap-align:start}}
 @media(prefers-reduced-motion:no-preference) and (update:fast){.res-tabs:before,.res-nav i{transition:transform .24s cubic-bezier(.2,.7,.2,1)}.res-title{animation:res-in .38s ease-out both}}
 @keyframes res-in{from{opacity:0;transform:translateY(8px)}}
-.market-page{max-width:1120px;margin:auto;padding:20px clamp(14px,3vw,36px) 80px}
+.market-page{min-height:100vh;min-height:100svh;max-width:1120px;margin:auto;padding:20px clamp(14px,3vw,36px) 80px}
 .market-page>a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
 .intel{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 .intel h2{font-size:clamp(25px,3vw,40px);letter-spacing:.02em}

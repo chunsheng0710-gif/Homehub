@@ -38,6 +38,10 @@ function simulate(path, options = {}) {
   return output;
 }
 for (const path of [
+  "/?view=account",
+  "/?view=market&view=loan",
+  "/?view=loan&code=secret",
+  "/buy?view=market",
   "/account",
   "/agent",
   "/admin",
@@ -62,6 +66,8 @@ for (const settings of [
 assert.equal(network, 0);
 for (const path of [
   "/",
+  "/?view=market&district=sentinel",
+  "/?view=loan",
   "/rent",
   "/buy?q=sentinel",
   "/property/01234567-89ab-4cde-8012-123456789abc",
@@ -73,7 +79,7 @@ for (const path of [
   assert.match(html, /暫時無法連線/);
   assert.doesNotMatch(html, /sentinel|01234567/);
 }
-assert.equal(network, 4);
+assert.equal(network, 6);
 for (const from of ["https://outside.example.test", origin]) {
   handlers.get("message")({ origin: from, data: "ACTIVATE_UPDATE", waitUntil() {} });
   assert.equal(activated, Number(from === origin));

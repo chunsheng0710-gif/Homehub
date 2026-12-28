@@ -57,6 +57,8 @@ try {
         await p.waitForTimeout(300);
         if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
           throw Error("Horizontal overflow " + route + width + mode);
+        if (route.startsWith("?view=") && (await p.evaluate(() => window.metrics.cls > 0.1)))
+          throw Error("Tool layout shifted " + route + " " + width);
         await p.screenshot({
           path:
             output +

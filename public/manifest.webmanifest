@@ -43,6 +43,14 @@
     {
       "name": "租屋",
       "url": "/rent"
+    },
+    {
+      "name": "行情地圖",
+      "url": "/?view=market"
+    },
+    {
+      "name": "房貸試算",
+      "url": "/?view=loan"
     }
   ]
 }

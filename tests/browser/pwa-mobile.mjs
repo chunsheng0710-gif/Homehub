@@ -39,16 +39,18 @@ async function testDisconnect(browser, request, base) {
           navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }),
         );
     });
-    cut = true;
-    const down = await tab.goto(host + "/buy?district=X", { waitUntil: "domcontentloaded" });
-    assert.equal(down.status(), 503);
-    assert.equal(down.fromServiceWorker(), true);
-    await tab.getByRole("heading", { name: "暫時無法連線" }).waitFor();
-    assert.deepEqual(await tab.evaluate(() => caches.keys()), []);
-    cut = false;
-    await tab.getByRole("link", { name: "重新載入" }).click();
-    await tab.getByRole("heading", { name: "Connected" }).waitFor();
-    assert.equal(tab.url(), host + "/buy?district=X");
+    for (const path of ["/buy?district=X", "/?view=market&district=X", "/?view=loan"]) {
+      cut = true;
+      const down = await tab.goto(host + path, { waitUntil: "domcontentloaded" });
+      assert.equal(down.status(), 503);
+      assert.equal(down.fromServiceWorker(), true);
+      await tab.getByRole("heading", { name: "暫時無法連線" }).waitFor();
+      assert.deepEqual(await tab.evaluate(() => caches.keys()), []);
+      cut = false;
+      await tab.getByRole("link", { name: "重新載入" }).click();
+      await tab.getByRole("heading", { name: "Connected" }).waitFor();
+      assert.equal(tab.url(), host + path);
+    }
   } finally {
     await ctx.close();
     server.close();
@@ -83,6 +85,10 @@ for (const engine of [chromium, webkit]) {
     );
     const manifest = await (await context.request.get(base + "/manifest.webmanifest")).json();
     assert.equal(manifest.display, "standalone");
+    assert.deepEqual(
+      manifest.shortcuts.map((item) => item.url),
+      ["/buy", "/rent", "/?view=market", "/?view=loan"],
+    );
     assert.equal(manifest.start_url, "/");
     for (const size of [180, 192, 512]) {
       const response = await context.request.get(base + "/app-" + size + ".png");
