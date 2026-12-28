@@ -174,3 +174,4 @@ BEGIN
 END $test$;
 RESET ROLE;
 ROLLBACK;
+\i tests/database/release-rehearsal.sql
