@@ -51,9 +51,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/subscription-drafts.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-moderation.sql
           psql -v ON_ERROR_STOP=1 < tests/database/listing-inquiries.sql
-          # Apply the actual numbered migration, then any later migrations in order.
+          # Apply numbered migration 0024 through 0027 and test the historical locked schema.
           apply_lock=0
           for migration in drizzle/migrations/*.sql; do
+            if [ "$migration" = "drizzle/migrations/0028_viewing_rights.sql" ]; then break; fi
             if [ "$migration" = "$lock_migration" ]; then apply_lock=1; fi
             if [ "$apply_lock" = 1 ]; then psql -v ON_ERROR_STOP=1 < "$migration"; fi
           done
@@ -79,3 +80,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 < tests/database/founder-agent-review.sql
           # Rollback-only appointment candidate; never applied to hosted Supabase.
           psql -v ON_ERROR_STOP=1 < tests/database/viewing-appointments-candidate.sql
+          # Apply the exact numbered 0028 file atomically after legacy tests and rollback rehearsal.
+          psql -v ON_ERROR_STOP=1 --single-transaction -f drizzle/migrations/0028_viewing_rights.sql
+          psql -v ON_ERROR_STOP=1 -f tests/database/viewing-rights-applied.sql
