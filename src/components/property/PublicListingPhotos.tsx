@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Home } from "lucide-react";
 import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
@@ -34,17 +35,7 @@ export function PublicListingPhotos({
   });
   const ids = canDisplayPublicData(query) ? query.data : undefined;
   if (ids?.length) {
-    if (cover)
-      return (
-        <img
-          src={base + "/" + ids[0] + "/thumb"}
-          alt={title}
-          loading="lazy"
-          decoding="async"
-          onLoad={(e) => e.currentTarget.classList.add("av-loaded")}
-          className="av-progressive aspect-[16/11] w-full object-cover"
-        />
-      );
+    if (cover) return <Cover key={ids.join(",")} ids={ids} base={base} title={title} />;
     return (
       <PhotoGallery
         key={ids.join(",")}
@@ -55,10 +46,19 @@ export function PublicListingPhotos({
     );
   }
   if (query.isPending && uuid.test(listingId))
-    return <div aria-label="照片載入中" className="av-skeleton aspect-[5/2] rounded-xl" />;
+    return (
+      <div
+        aria-label="照片載入中"
+        className={cover ? "av-skeleton av-cover" : "av-skeleton aspect-[5/2] rounded-xl"}
+      />
+    );
   if (query.isError)
     return (
-      <div className="av-photo-empty grid place-items-center text-sm">
+      <div
+        className={
+          "av-photo-empty grid place-items-center text-sm " + (cover ? "av-cover" : "aspect-[5/2]")
+        }
+      >
         暫時無法載入照片
         <button type="button" className="min-h-11 underline" onClick={() => void query.refetch()}>
           重試照片
@@ -69,10 +69,61 @@ export function PublicListingPhotos({
     <div
       className={
         "av-photo-empty flex items-center justify-center gap-2 rounded-xl text-muted-foreground " +
-        (cover ? "aspect-[3/1]" : "aspect-[5/2]")
+        (cover ? "av-cover" : "aspect-[5/2]")
       }
     >
       <Home className="size-8" /> 尚無公開照片
     </div>
+  );
+}
+
+function Cover({ ids, base, title }: { ids: string[]; base: string; title: string }) {
+  const [index, setIndex] = useState(0);
+  return (
+    <div className="av-cover relative">
+      <div
+        className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+        tabIndex={0}
+        aria-label={title + " 相簿"}
+        onScroll={(e) => {
+          const node = e.currentTarget;
+          setIndex(
+            Math.min(
+              ids.length - 1,
+              Math.max(0, Math.round(node.scrollLeft / (node.clientWidth || 1))),
+            ),
+          );
+        }}
+      >
+        {ids.map((id, i) => (
+          <div key={id} className="h-full w-full shrink-0 snap-center">
+            {Math.abs(index - i) <= 1 && (
+              <Slide src={base + "/" + id + "/thumb"} alt={title + " 圖片 " + (i + 1)} />
+            )}
+          </div>
+        ))}
+      </div>
+      <span className="pointer-events-none absolute bottom-2 right-3 rounded-full bg-black/70 px-3 py-1 text-xs text-white">
+        {index + 1} / {ids.length}
+      </span>
+    </div>
+  );
+}
+function Slide({ src, alt }: { src: string; alt: string }) {
+  const [error, fail] = useState(false);
+  return error ? (
+    <button className="h-full w-full bg-secondary" onClick={() => fail(false)}>
+      重新載入照片
+    </button>
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={() => fail(true)}
+      onLoad={(e) => e.currentTarget.classList.add("av-loaded")}
+      className="av-progressive size-full object-cover"
+    />
   );
 }

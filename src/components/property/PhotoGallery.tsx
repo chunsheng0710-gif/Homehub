@@ -205,6 +205,7 @@ function ZoomImage({ src, alt, active }: { src: string; alt: string; active: boo
         decoding="async"
         loading={active ? "eager" : "lazy"}
         draggable={false}
+        onDoubleClick={() => setScale(zoom > 1 ? 1 : 2)}
         style={{
           width: zoom * 100 + "%",
           height: zoom * 100 + "%",

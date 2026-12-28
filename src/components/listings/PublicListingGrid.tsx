@@ -1,3 +1,5 @@
+import { ListingMemberActions } from "@/components/member/ListingMemberActions";
+import { Layers, Car, Maximize2, BedDouble } from "lucide-react";
 import { useState } from "react";
 import {
   Sheet,
@@ -56,9 +58,12 @@ export function PublicListingGrid({
         {listings.map((l) => (
           <article
             key={l.id}
-            className="av-listing-card min-w-0 overflow-hidden border transition-shadow"
+            className="av-listing-card relative min-w-0 overflow-hidden border transition-shadow"
           >
-            <PublicListingPhotos listingId={l.id} title={l.title} cover />
+            <div className="relative z-10">
+              <PublicListingPhotos listingId={l.id} title={l.title} cover />
+              <ListingMemberActions listingId={l.id} compact />
+            </div>
             <div className="space-y-2 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-2xl font-semibold tracking-tight tabular-nums text-primary">
@@ -72,7 +77,7 @@ export function PublicListingGrid({
                 <Link
                   to="/property/$id"
                   params={{ id: l.id }}
-                  className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="after:absolute after:inset-0 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   {l.title}
                 </Link>
@@ -81,14 +86,43 @@ export function PublicListingGrid({
                 {l.city}
                 {l.district}・{l.street_label}
               </p>
-              <p className="av-listing-facts text-sm">
-                {formatArea(l.area_ping)}・{formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)}
-              </p>
-              <p className="text-sm text-muted-foreground">
+
+              <div className="av-listing-facts flex flex-wrap gap-3 text-sm">
+                <span>
+                  <Maximize2 />
+                  {formatArea(l.area_ping)}
+                </span>
+                <span>
+                  <BedDouble />
+                  {formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)}
+                </span>
+                {l.floor != null && (
+                  <span>
+                    <Layers />
+                    {l.floor} 樓
+                  </span>
+                )}
+                {l.has_parking && (
+                  <span>
+                    <Car />
+                    車位
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
                 {PROPERTY_TYPE_NAMES[l.property_type]}
+                {l.transaction_type === "sale" &&
+                  l.area_ping > 0 &&
+                  " · 開價約 " + (l.price_twd / l.area_ping / 10000).toFixed(1) + " 萬／坪"}
+                {l.published_at &&
+                  " · " +
+                    new Date(l.published_at).toLocaleDateString("zh-TW", {
+                      timeZone: "Asia/Taipei",
+                    }) +
+                    " 刊登"}
               </p>
               {tools && (
-                <div className="grid grid-cols-2 gap-2 pt-1">
+                <div className="relative z-10 grid grid-cols-2 gap-2 pt-1">
                   <button
                     type="button"
                     className="min-h-11 rounded-xl bg-secondary text-sm font-semibold"

@@ -317,7 +317,13 @@ try {
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
   assert.equal(await page.locator("#market-heading").count(), 0);
-  await page.locator('.res-tools a[href="/?view=loan"]').click();
+  const marketLink = new URL(
+    await page.getByRole("link", { name: /查看.*行情地圖/ }).getAttribute("href"),
+    base,
+  );
+  assert.equal(marketLink.origin, base);
+  assert.equal(marketLink.searchParams.get("view"), "market");
+  assert.ok(marketLink.searchParams.get("district"));
   await visible(page.getByRole("heading", { name: "房貸試算", exact: true }));
   await visible(page.getByText("完整地址與聯絡資訊暫不公開。", { exact: true }));
   await page.getByText("檢舉這筆物件或提出申訴").click();

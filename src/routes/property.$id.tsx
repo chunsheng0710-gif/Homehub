@@ -117,7 +117,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         </a>
       )}
       <RightsHelp listingId={l.id} />
-      <ListingShare key={l.id} listingId={l.id} />
+      <ListingShare key={"share-" + l.id} listingId={l.id} />
       <div id="contact-agent" className="scroll-mt-24">
         <ListingInquiry listingId={l.id} />
       </div>
