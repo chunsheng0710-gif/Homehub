@@ -64,17 +64,28 @@ try {
   assert.match(await page.title(), /ARELVONI 寓序里/);
   assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
   await noOverflow();
-  const hero = page.getByRole("img", { name: "台中城市天際線（示意圖）" });
+  const hero = page.getByRole("img", { name: "山居建築意象（非實際房源）" });
   await visible(hero);
   await hero.evaluate((img) => img.decode());
   assert.ok(await hero.evaluate((img) => img.naturalWidth > 0));
-  await visible(page.getByText("城市意象示意圖・非實際刊登物件", { exact: true }));
+  await visible(page.getByText("AI 建築意象・非實際刊登物件", { exact: true }));
   await visible(page.getByText("公開測試準備中", { exact: false }));
   await visible(page.getByText("照片上傳尚未開放", { exact: false }));
   assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
   console.log("PASS: truthful Beta preparation and locked photo notice at 390px");
   console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
+  await page.getByRole("button", { name: "想住在哪裡？" }).click();
+  const sheet = page.getByRole("dialog", { name: "找一個喜歡的地方" });
+  await visible(sheet);
   assert.equal(await page.locator(".av-hero-form").count(), 1);
+  await sheet.getByLabel("關鍵字").fill("左營");
+  await sheet.getByRole("button", { name: /高雄市\s*左營區/ }).click();
+  assert.equal(await sheet.getByLabel("行政區").inputValue(), "左營區");
+  await sheet.getByRole("button", { name: "租屋", exact: true }).click();
+  await sheet.getByRole("button", { name: "15,000 元" }).click();
+  await noOverflow();
+  await page.keyboard.press("Escape");
+  await sheet.waitFor({ state: "hidden" });
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -174,6 +185,10 @@ try {
   console.log("PASS: market pilot state at 390px");
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
+  assert.deepEqual(
+    (await tabBar.getByRole("link").allTextContents()).map((v) => v.trim()),
+    ["首頁", "找房", "地圖", "收藏", "我的"],
+  );
   assert.equal(await tabBar.getByRole("link").count(), 5);
   const homeTab = tabBar.getByRole("link", { name: "首頁", exact: true });
   assert.equal(await homeTab.getAttribute("aria-current"), "page");

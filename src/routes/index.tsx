@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ShieldCheck, Map, Users, ArrowRight } from "lucide-react";
+import { Calculator, Map, ArrowRight } from "lucide-react";
 import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
@@ -35,27 +35,42 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const VALUES = [
-  { icon: Map, title: "深耕台中", text: "依行政區整理物件，從七期到太平都清楚好找。" },
-  { icon: ShieldCheck, title: "資訊透明", text: "價格、坪數、格局一目了然，比較更安心。" },
-  { icon: Users, title: "連結專業", text: "買方、租客、屋主與經紀人在同一個平台相遇。" },
-];
-
 function Index() {
   const sale = useQuery(featuredSale);
   const rent = useQuery(featuredRent);
   return (
     <>
       <HeroSearch />
-      <div className="mx-auto max-w-6xl px-5">
-        <a
-          href="#market-heading"
-          className="inline-flex min-h-12 items-center gap-2 font-semibold text-primary"
-        >
-          <Map aria-hidden="true" className="size-5" />
-          探索全台 368 區房產地圖
+      <section className="res-tools">
+        <a href="#market-heading">
+          <Map />
+          <span>
+            <b>地圖找房</b>探索全台 368 區房產地圖
+          </span>
+          <ArrowRight />
         </a>
-      </div>
+        <a href="#loan">
+          <Calculator />
+          <span>
+            <b>房貸試算</b>每月還款與頭期款
+          </span>
+          <ArrowRight />
+        </a>
+      </section>
+      <section className="mx-auto max-w-6xl px-5 pt-9">
+        <SectionHeading eyebrow="CITY GUIDE" title="從一座城市開始" />
+        <div className="res-cities">
+          {["台北市", "台中市", "高雄市", "台南市", "新北市", "桃園市"].map((city, i) => (
+            <Link to="/buy" search={{ city }} key={city}>
+              <span>
+                {["TAIPEI", "TAICHUNG", "KAOHSIUNG", "TAINAN", "NEW TAIPEI", "TAOYUAN"][i]}
+              </span>
+              <b>{city}</b>
+              <ArrowRight size={18} />
+            </Link>
+          ))}
+        </div>
+      </section>
       <section className="mx-auto max-w-6xl px-5 pt-10">
         <SectionHeading eyebrow="EXPLORE" title="探索台中行政區" />
         <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-2 [scrollbar-width:none]">
@@ -71,69 +86,67 @@ function Index() {
           ))}
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-5 py-12">
-        <SectionHeading
-          eyebrow="FOR SALE"
-          title="最新出售物件"
-          action={
-            <Link
-              to="/buy"
-              className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-            >
-              看更多
-              <ArrowRight className="size-4" />
-            </Link>
-          }
-        />
-        {canDisplayPublicData(sale) && sale.data ? (
-          <PublicListingGrid listings={sale.data.listings} />
-        ) : (
-          <p className="py-6 text-sm text-muted-foreground">
-            {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-          </p>
-        )}
-      </section>
+      {sale.data?.listings.length !== 0 && (
+        <section className="mx-auto max-w-6xl px-5 py-12">
+          <SectionHeading
+            eyebrow="FOR SALE"
+            title="最新出售物件"
+            action={
+              <Link
+                to="/buy"
+                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+              >
+                看更多
+                <ArrowRight className="size-4" />
+              </Link>
+            }
+          />
+          {canDisplayPublicData(sale) && sale.data ? (
+            <div className="res-feed">
+              <PublicListingGrid listings={sale.data.listings} />
+            </div>
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+            </p>
+          )}
+        </section>
+      )}
+      {rent.data?.listings.length !== 0 && (
+        <section className="mx-auto max-w-6xl px-5 pb-12">
+          <SectionHeading
+            eyebrow="FOR RENT"
+            title="最新出租物件"
+            action={
+              <Link
+                to="/rent"
+                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+              >
+                看更多
+                <ArrowRight className="size-4" />
+              </Link>
+            }
+          />
+          {canDisplayPublicData(rent) && rent.data ? (
+            <div className="res-feed">
+              <PublicListingGrid listings={rent.data.listings} />
+            </div>
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+            </p>
+          )}
+        </section>
+      )}
       <section className="mx-auto max-w-6xl px-5 pb-12">
-        <SectionHeading
-          eyebrow="FOR RENT"
-          title="最新出租物件"
-          action={
-            <Link
-              to="/rent"
-              className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-            >
-              看更多
-              <ArrowRight className="size-4" />
-            </Link>
-          }
-        />
-        {canDisplayPublicData(rent) && rent.data ? (
-          <PublicListingGrid listings={rent.data.listings} />
-        ) : (
-          <p className="py-6 text-sm text-muted-foreground">
-            {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-          </p>
-        )}
-      </section>
-      <section className="mx-auto max-w-6xl px-5 pb-12">
-        <MortgageCalculator />
+        <div id="loan">
+          <MortgageCalculator />
+        </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
         <MarketPilot />
       </section>
-      <section className="bg-secondary/60">
-        <div className="mx-auto grid max-w-6xl gap-6 px-5 py-14 md:grid-cols-3">
-          {VALUES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="av-surface p-5 md:p-6">
-              <span className="grid size-11 place-items-center rounded-xl bg-sky-soft text-primary">
-                <Icon className="size-5" />
-              </span>
-              <h3 className="mt-4 text-lg font-semibold text-primary">{title}</h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-elevated md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>

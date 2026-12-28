@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import {
@@ -58,7 +59,15 @@ export function SearchPage({
         <h1 className="mt-1 text-3xl font-semibold tracking-tight text-primary md:text-4xl">
           {title}
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">依照你的需求，探索真實公開物件。</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          <Link
+            className="inline-flex min-h-11 items-center font-semibold text-primary"
+            to={mode === "sale" ? "/rent" : "/buy"}
+            search={{ city: search.city, district: search.district, q: search.q }}
+          >
+            切換至{mode === "sale" ? "租屋" : "買屋"} →
+          </Link>
+        </p>
         <SaveSearch search={search} mode={mode} />
       </div>
 
