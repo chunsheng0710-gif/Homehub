@@ -61,6 +61,19 @@ function view(id: string) {
 }
 
 describe("founder HQ interface", () => {
+  it("calculates the confirmed share of eligible inquiries", async () => {
+    m.overview.mockResolvedValue({
+      ...overview,
+      viewing: { inquiries: 8, requested: 4, confirmed: 1 },
+    });
+    render(view(a));
+    const panel = await screen.findByRole("region", { name: "看房轉換漏斗" });
+    expect(within(panel).getByText(/12\.5%/)).toBeInTheDocument();
+    expect(within(panel).getByRole("progressbar", { name: "目前已確認" })).toHaveAttribute(
+      "value",
+      "1",
+    );
+  });
   it("never loads overview for an ordinary administrator", async () => {
     m.access.mockResolvedValue({ ownerId: b, allowed: false });
     render(view(b));

@@ -145,6 +145,11 @@ try {
   await clickAction(consumer, "接受改期");
   const calendar = consumer.getByRole("region", { name: "看房行事曆" });
   await visible(calendar.getByText(/上午 09:00/));
+  await calendar.getByText("按日期查看", { exact: true }).click();
+  if (!(await calendar.getByLabel("回到本月").innerText()).includes(tomorrow.slice(0, 7)))
+    await calendar.getByLabel("下個月").click();
+  await calendar.getByRole("button", { name: tomorrow + "，1 筆" }).click();
+  await visible(calendar.getByText(/清除日期篩選/));
   await calendar.getByLabel("只看已確認").check();
   await visible(calendar.getByText("已確認看房", { exact: true }));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

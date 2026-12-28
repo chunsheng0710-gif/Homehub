@@ -28,6 +28,11 @@ export const founderOverview = z
     admins: count,
     pendingApplications: count,
     publishedListings: count,
+    viewing: z
+      .object({ inquiries: count, requested: count, confirmed: count })
+      .strict()
+      .refine((v) => v.confirmed <= v.requested && v.requested <= v.inquiries)
+      .optional(),
     audit: z
       .array(
         z.object({

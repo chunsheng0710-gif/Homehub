@@ -204,6 +204,44 @@ function FounderPanel({
                 <p>目前沒有可計算的會員比例。</p>
               )}
             </div>
+            {data.viewing && (
+              <section aria-label="看房轉換漏斗" className="av-surface space-y-3 p-4">
+                <h4 className="font-semibold">從詢問到確認看房</h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  依未撤回的詢問案件統計，包含已結案案件。每筆詢問只計一次，已確認不代表實際到場。
+                </p>
+                {!data.viewing.inquiries ? (
+                  <p>尚無詢問，暫無轉換率。</p>
+                ) : (
+                  <>
+                    {(
+                      [
+                        ["全部詢問", data.viewing.inquiries],
+                        ["曾提出看房", data.viewing.requested],
+                        ["目前已確認", data.viewing.confirmed],
+                      ] as const
+                    ).map(([label, n]) => (
+                      <div key={label} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span>{label}</span>
+                          <strong>{n} 件</strong>
+                        </div>
+                        <progress
+                          max={data.viewing?.inquiries}
+                          value={n}
+                          className="h-3 w-full"
+                          aria-label={label}
+                        />
+                      </div>
+                    ))}
+                    <p className="font-semibold text-primary">
+                      詢問中已確認看房的比例{" "}
+                      {((100 * data.viewing.confirmed) / data.viewing.inquiries).toFixed(1)}%
+                    </p>
+                  </>
+                )}
+              </section>
+            )}
           </section>
           <FounderMemberDirectory userId={userId} search={search} setSearch={setSearch} />
           <form

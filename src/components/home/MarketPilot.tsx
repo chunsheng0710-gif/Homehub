@@ -103,11 +103,11 @@ export function MarketPilot({ initialDistrict = "西屯區" }: { initialDistrict
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。
-              單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
+              資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。 依政府資料開放授權條款第 1
+              版彙整。年度按成交日歸類，單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
             </p>
-            <a className="text-sm underline" href="https://data.gov.tw/dataset/77051">
-              資料來源：內政部實價登錄公開資料
+            <a className="text-sm underline" href="https://data.gov.tw/dataset/18703">
+              資料來源：內政部地政司・2025 年第三季發布之實價批次資料
             </a>
           </>
         ))}

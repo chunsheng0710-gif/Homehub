@@ -178,7 +178,13 @@ export function ListingDashboard({ userId }: { userId: string }) {
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
           {row.status !== "published" && (
-            <Button variant="outline" onClick={() => setPhotoListing(row.id)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                declare("");
+                setPhotoListing(row.id);
+              }}
+            >
               管理照片
             </Button>
           )}
@@ -186,7 +192,10 @@ export function ListingDashboard({ userId }: { userId: string }) {
             <Button
               variant="outline"
               disabled={busy || editor !== undefined}
-              onClick={() => setEditor(row.id)}
+              onClick={() => {
+                declare("");
+                setEditor(row.id);
+              }}
             >
               編輯物件
             </Button>

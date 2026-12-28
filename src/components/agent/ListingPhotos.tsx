@@ -47,6 +47,9 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
   return (
     <section className="space-y-3 rounded-xl border p-4">
       <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
+      <p className="rounded-xl bg-secondary p-3 text-sm leading-relaxed">
+        請只使用自行拍攝或取得本平台刊登授權的照片、格局圖。請先遮蔽門牌、車牌和個資，並保留原始檔或授權證明。請勿從其他房產網站擷取圖片或刪除浮水印後使用。
+      </p>
       <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
       <label className="block">
         照片上傳暫停：等待伺服器解碼安全驗收

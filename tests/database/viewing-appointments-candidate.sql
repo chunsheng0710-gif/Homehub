@@ -122,4 +122,18 @@ BEGIN
 END $test$;
 RESET ROLE;
 DO $test$ BEGIN IF (SELECT count(*) FROM public.listing_rights_receipts)<>1 THEN RAISE EXCEPTION 'Missing receipt'; END IF; IF EXISTS(SELECT 1 FROM public.viewing_slot_reservations) THEN RAISE EXCEPTION 'Leaked slot'; END IF; END $test$;
+INSERT INTO public.platform_founder(user_id) VALUES ('93000000-0000-4000-8000-000000000004');
+SET LOCAL ROLE authenticated;
+DO $test$ DECLARE f uuid:='93000000-0000-4000-8000-000000000004'; stats jsonb;
+BEGIN
+ PERFORM set_config('request.jwt.claims','{"aal":"aal2"}',true);
+ BEGIN PERFORM public.founder_viewing_overview(auth.uid()); RAISE EXCEPTION 'Agent gained founder data'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('request.jwt.claim.sub',f::text,true);
+ PERFORM set_config('request.jwt.claims','{"aal":"aal1"}',true);
+ BEGIN PERFORM public.founder_viewing_overview(f); RAISE EXCEPTION 'MFA missing'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ PERFORM set_config('request.jwt.claims','{"aal":"aal2"}',true);
+ stats:=public.founder_viewing_overview(f)->'viewing';
+ IF stats IS DISTINCT FROM '{"inquiries":2,"requested":2,"confirmed":0}'::jsonb THEN RAISE EXCEPTION 'Incorrect funnel %',stats; END IF;
+END $test$;
+RESET ROLE;
 ROLLBACK;

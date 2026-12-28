@@ -359,7 +359,10 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(200, true);
       return true;
     }
-    if (listingFixture && ["save_listing_draft", "set_listing_publication"].includes(name)) {
+    if (
+      listingFixture &&
+      ["save_listing_draft", "set_listing_publication", "publish_authorized_listing"].includes(name)
+    ) {
       const existing = privateListings.find((row) => row.id === input._listing_id);
       if (
         !agentIds.includes(id) ||
@@ -384,6 +387,21 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         if (!existing) privateListings.push(row);
         send(200, row.id);
       } else {
+        if (name === "publish_authorized_listing") {
+          if (
+            input._rights !== "listing-rights-v1" ||
+            input._expected !== id ||
+            input._version !== existing?.updated_at ||
+            existing?.status === "published"
+          ) {
+            send(403, { message: "listing rights required" });
+            return true;
+          }
+          input._publish = true;
+        } else if (input._publish !== false) {
+          send(403, { message: "old publish disabled" });
+          return true;
+        }
         if (
           !existing ||
           (input._publish &&
@@ -693,12 +711,16 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(200, { ownerId: id, members });
       return true;
     }
-    if (name === "platform_founder_overview" || name === "manage_platform_admin") {
+    if (
+      name === "platform_founder_overview" ||
+      name === "founder_viewing_overview" ||
+      name === "manage_platform_admin"
+    ) {
       if (id !== authorizedFounder) {
         send(403, { message: "founder required" });
         return true;
       }
-      if (name === "platform_founder_overview") {
+      if (name === "platform_founder_overview" || name === "founder_viewing_overview") {
         send(200, {
           ownerId: id,
           members: ids.length,
@@ -706,6 +728,17 @@ export async function memberMock(req, url, send, rows, hidden, res) {
           agents: 0,
           admins: admins.size,
           pendingApplications: 0,
+          ...(name === "founder_viewing_overview"
+            ? {
+                viewing: {
+                  inquiries: inquiries.filter((i) => i.status !== "withdrawn").length,
+                  requested: inquiries.filter((i) => i.status !== "withdrawn" && i.booking).length,
+                  confirmed: inquiries.filter(
+                    (i) => i.status !== "withdrawn" && i.booking?.status === "confirmed",
+                  ).length,
+                },
+              }
+            : {}),
           publishedListings: rows.filter((r) => !hidden.has(r.id)).length,
           audit: [...audit].reverse().slice(0, 50),
         });

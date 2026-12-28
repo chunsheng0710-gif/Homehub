@@ -185,7 +185,11 @@ try {
     await page.getByLabel("坪數").fill("20");
     await button("儲存物件").click();
     const card = page.locator("article").filter({ hasText: "CI lifecycle " + mode });
-    await card.getByRole("button", { name: "上架", exact: true }).click();
+    const publish = card.getByRole("button", { name: "上架", exact: true });
+    await publish.waitFor();
+    assert.ok(await publish.isDisabled());
+    await card.getByLabel(/我已取得本物件刊登委託/).check();
+    await publish.click();
     await card.getByRole("button", { name: "下架", exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
@@ -196,6 +200,19 @@ try {
   await page.getByLabel("物件標題").fill("CI lifecycle edited");
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
+  const publishWithRights = async (listingId) => {
+    const response = await fetch(api + "/rest/v1/property_listings?id=eq." + listingId, {
+      headers: { Authorization: "Bearer " + listingOwner.access_token },
+    });
+    const [row] = await response.json();
+    assert.ok(row.updated_at);
+    return rpc(listingOwner, "publish_authorized_listing", {
+      _expected: listingOwner.user.id,
+      _listing_id: listingId,
+      _version: row.updated_at,
+      _rights: "listing-rights-v1",
+    });
+  };
   const quotaIds = [];
   for (let n = 0; n < 14; n++) {
     const response = await rpc(listingOwner, "save_listing_draft", {
@@ -211,15 +228,17 @@ try {
     assert.equal(response.status, 200);
     const listingId = await response.json();
     quotaIds.push(listingId);
-    assert.equal(
-      (
-        await rpc(listingOwner, "set_listing_publication", {
-          _listing_id: listingId,
-          _publish: true,
-        })
-      ).status,
-      200,
-    );
+    if (n === 0)
+      assert.equal(
+        (
+          await rpc(listingOwner, "set_listing_publication", {
+            _listing_id: listingId,
+            _publish: true,
+          })
+        ).status,
+        403,
+      );
+    assert.equal((await publishWithRights(listingId)).status, 200);
   }
   const overflow = await rpc(listingOwner, "save_listing_draft", {
     _listing_id: null,
@@ -232,18 +251,11 @@ try {
     _exact_address: "Synthetic overflow address",
   });
   assert.equal(overflow.status, 200);
-  assert.equal(
-    (
-      await rpc(listingOwner, "set_listing_publication", {
-        _listing_id: await overflow.json(),
-        _publish: true,
-      })
-    ).status,
-    403,
-  );
+  assert.equal((await publishWithRights(await overflow.json())).status, 403);
   await page.reload();
   await page.getByText(/可用額度 15 件｜剩餘 0 件/).waitFor();
   const edited = page.locator("article").filter({ hasText: "CI lifecycle edited" });
+  await edited.getByLabel(/我已取得本物件刊登委託/).check();
   assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isDisabled());
   await page
     .locator("article")
@@ -251,6 +263,7 @@ try {
     .getByRole("button", { name: "下架", exact: true })
     .click();
   await page.getByText(/可用額度 15 件｜剩餘 1 件/).waitFor();
+  await edited.getByLabel(/我已取得本物件刊登委託/).check();
   assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isEnabled());
   for (const listingId of quotaIds.slice(0, 13)) {
     assert.equal(
@@ -269,6 +282,7 @@ try {
   await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
   await page.reload();
   await page.getByText(/目前沒有有效刊登優惠/).waitFor();
+  await edited.getByLabel(/我已取得本物件刊登委託/).check();
   assert.ok(
     await page
       .locator("article")

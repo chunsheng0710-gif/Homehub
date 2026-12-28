@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -27,9 +28,15 @@ export const getFounderOverview = createServerFn({ method: "POST" })
   .inputValidator((input) => founderOwner.parse(input))
   .handler(async ({ context, data }) => {
     requireFounderSession(data.expectedOwner, context.userId, true);
-    const result = await context.supabase.rpc("platform_founder_overview", {
-      _expected: context.userId,
-    });
+    const rpc: SupabaseClient = context.supabase;
+    const result = await rpc.rpc(
+      import.meta.env["VITE_VIEWING_WORKFLOW"] === "1"
+        ? "founder_viewing_overview"
+        : "platform_founder_overview",
+      {
+        _expected: context.userId,
+      },
+    );
     if (result.error) throw new Error("無法讀取創辦人後台");
     const overview = founderOverview.parse(result.data);
     requireFounderSession(context.userId, overview.ownerId, true);

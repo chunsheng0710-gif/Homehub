@@ -98,3 +98,18 @@ END $$;
 REVOKE ALL ON FUNCTION public.cancel_unlisted_viewings() FROM PUBLIC,anon,authenticated,service_role;
 CREATE TRIGGER cancel_on_unlist AFTER UPDATE OF status ON public.property_listings
  FOR EACH ROW WHEN (OLD.status='published' AND NEW.status<>'published') EXECUTE FUNCTION public.cancel_unlisted_viewings();
+
+-- Same signed founder and AAL2 gate as the existing overview. Aggregate current states only.
+CREATE FUNCTION public.founder_viewing_overview(_expected uuid) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path='' AS $$
+DECLARE overview jsonb; funnel jsonb;
+BEGIN
+ overview:=public.platform_founder_overview(_expected);
+ SELECT jsonb_build_object('inquiries',count(*),'requested',count(a.inquiry_id),
+ 'confirmed',count(*) FILTER(WHERE a.status='confirmed')) INTO funnel
+ FROM public.listing_inquiries i LEFT JOIN public.viewing_appointments a ON a.inquiry_id=i.id
+ WHERE i.status<>'withdrawn';
+ RETURN overview||jsonb_build_object('viewing',funnel);
+END $$;
+REVOKE ALL ON FUNCTION public.founder_viewing_overview(uuid) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.founder_viewing_overview(uuid) TO authenticated;

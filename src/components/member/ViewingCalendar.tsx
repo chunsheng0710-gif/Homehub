@@ -28,12 +28,22 @@ export function ViewingCalendar({
   entries: { id: string; booking?: Booking | undefined }[];
   scope: InquiryScope;
 }) {
+  const [selected, setSelected] = useState("");
+  const [month, setMonth] = useState(() => taiwanDate(new Date()).slice(0, 7));
   const [only, setOnly] = useState(false);
   const bookings = entries
     .flatMap((e) => (e.booking ? [{ id: e.id, ...e.booking }] : []))
     .sort((a, b) => a.day.localeCompare(b.day) || a.slot - b.slot);
   if (!bookings.length) return null;
-  const shown = bookings.filter((b) => !only || b.status === "confirmed");
+  const matching = bookings.filter((b) => !only || b.status === "confirmed");
+  const shown = matching.filter((b) => !selected || b.day === selected);
+  const first = new Date(month + "-01T00:00:00Z");
+  const shift = (delta: number) =>
+    new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + delta, 1))
+      .toISOString()
+      .slice(0, 7);
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const today = taiwanDate(new Date());
   return (
     <section
       aria-label="看房行事曆"
@@ -44,7 +54,57 @@ export function ViewingCalendar({
         <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />
         只看已確認
       </label>
-      {!shown.length && <p>目前沒有已確認的看房。</p>}
+      <details className="rounded-xl bg-white/10 p-2">
+        <summary className="cursor-pointer p-2">按日期查看</summary>
+        <div className="flex items-center justify-between">
+          {([-1, 0, 1] as const).map((offset) => (
+            <button
+              type="button"
+              key={offset}
+              className="min-h-11 px-2 text-sm"
+              aria-label={offset === 0 ? "回到本月" : offset < 0 ? "上個月" : "下個月"}
+              onClick={() => {
+                setMonth(offset === 0 ? today.slice(0, 7) : shift(offset));
+                setSelected("");
+              }}
+            >
+              {offset === 0 ? month : offset < 0 ? "‹" : "›"}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-7 text-center text-sm">
+          {Array.from("日一二三四五六").map((w) => (
+            <span key={w}>{w}</span>
+          ))}
+          {Array.from({ length: first.getUTCDay() }, (_, i) => (
+            <span aria-hidden="true" key={"blank" + i} />
+          ))}
+          {Array.from({ length: last }, (_, i) => {
+            const date = month + "-" + String(i + 1).padStart(2, "0");
+            const count = matching.filter((b) => b.day === date).length;
+            return (
+              <button
+                type="button"
+                key={date}
+                disabled={!count}
+                aria-current={date === today ? "date" : undefined}
+                aria-pressed={selected === date}
+                aria-label={date + "，" + count + " 筆"}
+                className="min-h-10 rounded-lg font-semibold text-sky disabled:font-normal disabled:text-white/60 aria-pressed:bg-white aria-pressed:text-primary aria-current:underline"
+                onClick={() => setSelected(selected === date ? "" : date)}
+              >
+                {i + 1}
+              </button>
+            );
+          })}
+        </div>
+      </details>
+      {selected && (
+        <button type="button" className="min-h-11 underline" onClick={() => setSelected("")}>
+          清除日期篩選 · {selected}
+        </button>
+      )}
+      {!shown.length && <p>{selected ? "這一天沒有符合的看房。" : "目前沒有已確認的看房。"}</p>}
       {shown.map((b) => (
         <a
           href={"#" + scope + "-" + b.id}

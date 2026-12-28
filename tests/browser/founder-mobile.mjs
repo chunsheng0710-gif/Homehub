@@ -38,6 +38,7 @@ try {
   const metrics = page.getByRole("region", { name: "營運統計" });
   await metrics.waitFor({ timeout: 45000 });
   await metrics.getByRole("heading", { name: "正常會員占比" }).waitFor();
+  await metrics.getByRole("region", { name: "看房轉換漏斗" }).waitFor();
   const updated = metrics.locator("time");
   const firstUpdate = await updated.getAttribute("datetime");
   assert.ok(Number.isFinite(Date.parse(firstUpdate)));

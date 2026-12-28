@@ -30,7 +30,7 @@ export function HeroSearch() {
           下一個家
         </h1>
         <p className="mt-3 max-w-lg text-sm leading-relaxed text-primary-foreground/90 md:text-base">
-          從地區和預算出發，搜尋全台 22 縣市的出售與出租物件。
+          選擇縣市、行政區或輸入關鍵字，探索全台 22 縣市的出售與出租物件。
         </p>
         <form
           onSubmit={(e) => {

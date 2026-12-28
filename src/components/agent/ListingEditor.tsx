@@ -105,7 +105,10 @@ function DraftForm({
       },
     });
     if (!parsed.success) {
-      setError("請確認必填欄位、價格、坪數、樓層及地址格式。");
+      setError(
+        parsed.error.issues.find((issue) => issue.message.includes("外站連結"))?.message ??
+          "請確認必填欄位、價格、坪數、樓層及地址格式。",
+      );
       return;
     }
     setBusy(true);

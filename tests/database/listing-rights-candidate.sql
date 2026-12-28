@@ -4,6 +4,7 @@ CREATE TABLE public.listing_rights_receipts(
  listing_id uuid NOT NULL,
  agent_id uuid NOT NULL,
  listing_version timestamptz NOT NULL,
+ photo_ids uuid[] NOT NULL,
  declaration text NOT NULL CHECK(declaration='listing-rights-v1'),
  declared_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
@@ -29,12 +30,12 @@ BEGIN
  SELECT * INTO row_data FROM public.property_listings WHERE id=_listing_id AND agent_id=_expected FOR UPDATE;
  IF NOT FOUND OR row_data.updated_at IS DISTINCT FROM _version OR row_data.status='published' THEN
  RAISE EXCEPTION 'Stale listing' USING ERRCODE='22023'; END IF;
- IF normalize(concat_ws(' ',row_data.title,row_data.street_label,row_data.description),NFKC)
- ~* '(https?://|www[.]|591[.]com[.]tw|leju[.]com[.]tw|taiwanhouse[.]com[.]tw|maps[.]app[.]goo[.]gl|[12][0-9][.][0-9]{4,}[,， ]+1[12][0-9][.][0-9]{4,})'
+ IF translate(normalize(concat_ws(' ',row_data.title,row_data.street_label,row_data.description),NFKC),chr(8203)||chr(8204)||chr(8205)||chr(65279),'')
+ ~* '(https?://|www[.]|591[.]com[.]tw|leju[.]com[.]tw|taiwanhouse[.]com[.]tw|maps[.]app[.]goo[.]gl|[12][0-9][.][0-9]{4,}[,，[:space:]]+1[12][0-9][.][0-9]{4,}|1[12][0-9][.][0-9]{4,}[,，[:space:]]+[12][0-9][.][0-9]{4,})'
  THEN RAISE EXCEPTION 'External source or precise coordinates' USING ERRCODE='22023'; END IF;
  PERFORM public.apply_listing_publication_private(_listing_id,true);
- INSERT INTO public.listing_rights_receipts(listing_id,agent_id,listing_version,declaration)
- VALUES(_listing_id,_expected,_version,_rights);
+ INSERT INTO public.listing_rights_receipts(listing_id,agent_id,listing_version,declaration,photo_ids)
+ VALUES(_listing_id,_expected,_version,_rights,ARRAY(SELECT id FROM public.listing_photos WHERE listing_id=_listing_id AND ready ORDER BY id));
  RETURN true;
 END $$;
 REVOKE ALL ON FUNCTION public.set_listing_publication(uuid,boolean),public.publish_authorized_listing(uuid,uuid,timestamptz,text) FROM PUBLIC,anon,authenticated,service_role;
