@@ -24,7 +24,12 @@ function Slides({
     const el = ref.current;
     if (!el) return;
     const n = Math.max(0, Math.min(images.length - 1, i));
-    el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
+    el.scrollTo({
+      left: n * el.clientWidth,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
   };
   return (
     <div className="relative size-full">
@@ -52,16 +57,16 @@ function Slides({
                   width={1200}
                   height={900}
                   loading={i === 0 ? "eager" : "lazy"}
-                  className="size-full object-cover"
+                  decoding="async"
+                  onLoad={(e) => e.currentTarget.classList.add("av-loaded")}
+                  className="av-progressive size-full object-cover"
                 />
               </button>
             ) : (
-              <img
+              <ZoomImage
                 src={src}
-                alt={`${title} 第 ${i + 1} 張${sample ? "（範例照片）" : ""}`}
-                width={1200}
-                height={900}
-                className={full ? "size-full object-contain" : "size-full object-cover"}
+                alt={title + " 第 " + (i + 1) + " 張" + (sample ? "（範例照片）" : "")}
+                active={full === true && i === index}
               />
             )}
           </div>
@@ -136,7 +141,9 @@ export function PhotoGallery({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="h-dvh max-w-none border-0 !bg-black p-0 sm:rounded-none [&>button:last-child]:hidden">
           <DialogTitle className="sr-only">{title} 照片</DialogTitle>
-          <DialogDescription className="sr-only">左右滑動瀏覽照片</DialogDescription>
+          <DialogDescription className="sr-only">
+            左右滑動瀏覽照片，雙指縮放或使用放大按鈕
+          </DialogDescription>
           <FullView images={images} title={title} start={fullIndex} sample={sample} />
           <button
             type="button"
@@ -164,15 +171,79 @@ function FullView({
   sample: boolean;
 }) {
   const [i, setI] = useState(start);
+  const initialized = useRef(false);
   return (
     <div
       className="size-full"
       ref={(el) => {
         const s = el?.firstElementChild?.firstElementChild as HTMLDivElement | undefined;
-        if (s && start && s.scrollLeft === 0) s.scrollLeft = start * s.clientWidth;
+        if (s && !initialized.current) {
+          initialized.current = true;
+          s.scrollLeft = start * s.clientWidth;
+        }
       }}
     >
       <Slides images={images} title={title} index={i} onIndex={setI} full sample={sample} />
+    </div>
+  );
+}
+
+function ZoomImage({ src, alt, active }: { src: string; alt: string; active: boolean }) {
+  const [scale, setScale] = useState(1);
+  const gesture = useRef<{ distance: number; scale: number } | null>(null);
+  const zoom = active ? scale : 1;
+  const distance = (touches: React.TouchList) =>
+    Math.hypot(
+      touches[0]!.clientX - touches[1]!.clientX,
+      touches[0]!.clientY - touches[1]!.clientY,
+    );
+  return (
+    <div className="size-full overflow-auto">
+      <img
+        src={src}
+        alt={alt}
+        decoding="async"
+        loading={active ? "eager" : "lazy"}
+        draggable={false}
+        style={{
+          width: zoom * 100 + "%",
+          height: zoom * 100 + "%",
+          maxWidth: "none",
+          touchAction: "pan-x pan-y",
+        }}
+        className="object-contain"
+        onTouchStart={(e) => {
+          if (e.touches.length === 2)
+            gesture.current = { distance: Math.max(1, distance(e.touches)), scale: zoom };
+        }}
+        onTouchMove={(e) => {
+          if (gesture.current && e.touches.length === 2)
+            setScale(
+              Math.max(
+                1,
+                Math.min(
+                  4,
+                  (gesture.current.scale * distance(e.touches)) / gesture.current.distance,
+                ),
+              ),
+            );
+        }}
+        onTouchEnd={() => {
+          gesture.current = null;
+        }}
+        onTouchCancel={() => {
+          gesture.current = null;
+        }}
+      />
+      {active && (
+        <button
+          type="button"
+          className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 min-h-11 rounded-full bg-black/70 px-4 text-sm text-white"
+          onClick={() => setScale(zoom > 1 ? 1 : 2)}
+        >
+          {zoom > 1 ? "還原照片" : "放大照片"}
+        </button>
+      )}
     </div>
   );
 }

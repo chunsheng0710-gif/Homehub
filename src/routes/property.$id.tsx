@@ -98,7 +98,17 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           </details>
         )}
       <ListingShare key={l.id} listingId={l.id} />
-      <ListingInquiry listingId={l.id} />
+      <div id="contact-agent" className="scroll-mt-24">
+        <ListingInquiry listingId={l.id} />
+      </div>
+      <div className="av-contact-rail md:hidden">
+        <a
+          href="#contact-agent"
+          className="flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground"
+        >
+          聯絡房仲・預約看房
+        </a>
+      </div>
       <p className="text-sm text-muted-foreground">完整地址與聯絡資訊暫不公開。</p>
     </main>
   );

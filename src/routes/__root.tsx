@@ -1,3 +1,4 @@
+import { AppStatus } from "@/components/layout/AppStatus";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -82,6 +83,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "ARELVONI 寓序里" },
+      { name: "theme-color", content: "#0B1B32" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "寓序里" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black" },
+      { name: "mobile-web-app-capable", content: "yes" },
       { name: "description", content: "從台中出發的買屋、租屋找房平台。" },
       { property: "og:title", content: "ARELVONI 寓序里" },
       { property: "og:description", content: "從台中出發的買屋、租屋找房平台。" },
@@ -89,6 +95,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/app-180.png" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -162,6 +170,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <AppStatus />
         <SiteHeader />
         <SampleDisclaimer />
         <AuthLinkNotice />

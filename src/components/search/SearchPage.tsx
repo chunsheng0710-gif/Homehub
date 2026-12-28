@@ -132,9 +132,14 @@ export function SearchPage({
               </button>
             </div>
           ) : loading ? (
-            <p role="status" className="py-8 text-center">
-              正在確認公開物件…
-            </p>
+            <div role="status" className="space-y-4 py-3">
+              <p className="text-center text-sm text-muted-foreground">正在確認公開物件…</p>
+              <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
+                {[0, 1].map((n) => (
+                  <div className="av-skeleton aspect-[5/3] rounded-2xl" key={n} />
+                ))}
+              </div>
+            </div>
           ) : listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
               <PublicListingGrid listings={listings} />

@@ -70,6 +70,18 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
             onChange={(e) => setRatio(e.target.value)}
           />
         </label>
+        <label className="flex flex-col justify-center gap-2 text-sm">
+          <span>調整貸款比例 · {Number.isFinite(loanRatio) ? loanRatio : 0}%</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={Number.isFinite(loanRatio) ? loanRatio : 0}
+            onChange={(e) => setRatio(e.target.value)}
+            className="min-h-11 w-full accent-sky-deep"
+          />
+        </label>
         <label className="space-y-1 text-sm">
           <span>年利率（%）</span>
           <input

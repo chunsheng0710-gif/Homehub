@@ -40,7 +40,9 @@ export function PublicListingPhotos({
           src={base + "/" + ids[0] + "/thumb"}
           alt={title}
           loading="lazy"
-          className="aspect-[16/11] w-full object-cover"
+          decoding="async"
+          onLoad={(e) => e.currentTarget.classList.add("av-loaded")}
+          className="av-progressive aspect-[16/11] w-full object-cover"
         />
       );
     return (
@@ -52,6 +54,17 @@ export function PublicListingPhotos({
       />
     );
   }
+  if (query.isPending && uuid.test(listingId))
+    return <div aria-label="照片載入中" className="av-skeleton aspect-[5/2] rounded-xl" />;
+  if (query.isError)
+    return (
+      <div className="av-photo-empty grid place-items-center text-sm">
+        暫時無法載入照片
+        <button type="button" className="min-h-11 underline" onClick={() => void query.refetch()}>
+          重試照片
+        </button>
+      </div>
+    );
   return (
     <div
       className={

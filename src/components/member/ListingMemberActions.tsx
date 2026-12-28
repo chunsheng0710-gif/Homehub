@@ -27,13 +27,15 @@ function MemberActions({ userId, listingId }: { userId: string; listingId: strin
         variant="outline"
         aria-pressed={saved}
         disabled={busy || !data}
-        onClick={() =>
+        onClick={() => {
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+            navigator.vibrate?.(8);
           void run(
             () =>
               changeMemberFavorite({ data: { expectedOwner: userId, listingId, save: !saved } }),
             saved ? "已取消收藏" : "已收藏物件",
-          )
-        }
+          );
+        }}
       >
         <Heart className={saved ? "fill-current" : ""} />
         {saved ? "取消收藏" : "收藏物件"}

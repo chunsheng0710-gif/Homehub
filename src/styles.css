@@ -240,3 +240,50 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ARELVONI 5.0 */
+.dark {
+  --background: oklch(.165 .029 253);
+  --card: oklch(.22 .035 253);
+  --popover: var(--card);
+  --secondary: oklch(.27 .04 253);
+  --primary: oklch(.91 .045 236);
+  --primary-foreground: oklch(.17 .04 253);
+  --sky-soft: oklch(.27 .05 248);
+  --sky-deep: oklch(.8 .105 232);
+  --input: oklch(.48 .04 253);
+}
+.dark .av-hero, .dark .av-surface .bg-primary, .dark [aria-label="看房行事曆"] {
+  --primary: oklch(.245 .045 253);
+  --primary-foreground: oklch(.99 0 0);
+}
+.dark .av-hero-form { --primary: oklch(.9 .045 236); --primary-foreground: oklch(.17 .04 253); color: var(--foreground); }
+.dark .av-hero-form button[type="submit"] { color: oklch(.99 0 0); }
+.av-tabbar { background: color-mix(in oklch, var(--background) 89%, transparent); backdrop-filter: blur(18px) saturate(145%); -webkit-backdrop-filter: blur(18px) saturate(145%); }
+.av-contact-rail { position: fixed; z-index: 35; inset-inline: 0; bottom: calc(4rem + env(safe-area-inset-bottom)); padding: .5rem 1.25rem; background: var(--background); border-top: 1px solid var(--border); }
+#contact-agent { padding-bottom: 5rem; }
+html { scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom)); }
+body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+.av-skeleton { background: linear-gradient(102deg,var(--secondary) 25%,var(--card) 45%,var(--secondary) 65%); background-size: 250% 100%; }
+@media (display-mode: standalone) {
+  .av-install { display: none; }
+  html { background: oklch(.22 .04 253); }
+  body { min-height: 100dvh; }
+}
+@keyframes av-reveal { from { opacity: .45; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes av-sheen { to { background-position: -175% 0; } }
+@keyframes av-save { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: no-preference) {
+  .av-skeleton { animation: av-sheen 1.45s ease-in-out 3; }
+  .av-loaded, .av-page-heading, main > main { animation: av-reveal .2s ease-out; }
+  .av-tabbar a, button:not(:disabled) { transition: background-color .15s, color .15s, scale .15s; }
+  .av-tabbar a:active, button:not(:disabled):active { scale: .975; }
+  button[aria-pressed="true"] .lucide-heart { animation: av-save .23s ease-out; }
+}
+@media (prefers-reduced-transparency: reduce), (update: slow) {
+  .av-tabbar { background: var(--background); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .av-skeleton, .av-loaded { animation: none; }
+}
+@media (max-width: 767px) {
+  body:has(#contact-agent) footer { padding-bottom: calc(9rem + env(safe-area-inset-bottom)); }
+}

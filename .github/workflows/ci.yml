@@ -133,3 +133,5 @@ jobs:
           done
           curl -fsS http://127.0.0.1:5174/ >/dev/null
           node /tmp/homehub-browser/csp-production.mjs
+          cp tests/browser/pwa-mobile.mjs /tmp/homehub-browser/
+          node /tmp/homehub-browser/pwa-mobile.mjs
