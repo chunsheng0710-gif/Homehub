@@ -21,7 +21,12 @@ try {
     const session = await (
       await fetch(api + "/__test/session?member=" + member + "&aal=" + aal)
     ).json();
-    await page.goto(base + "/buy");
+    await page.route(
+      base + "/__fixture-login",
+      (route) => route.fulfill({ contentType: "text/html", body: "<title>fixture</title>" }),
+      { times: 1 },
+    );
+    await page.goto(base + "/__fixture-login");
     await page.evaluate(
       (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
       session,

@@ -102,7 +102,14 @@ export function ListingDashboard({
           {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
         </Button>
         {editor === undefined && (
-          <Button className="min-h-11 rounded-xl" onClick={() => setEditor(null)}>
+          <Button
+            className="min-h-11 rounded-xl"
+            disabled={!!photoListing || busy}
+            onClick={() => {
+              declare("");
+              setEditor(null);
+            }}
+          >
             新增物件
           </Button>
         )}
@@ -113,7 +120,10 @@ export function ListingDashboard({
           key={editor ?? "new"}
           userId={userId}
           listingId={editor}
-          onClose={closeEditor}
+          onClose={() => {
+            closeEditor();
+            void client.invalidateQueries({ queryKey: key });
+          }}
           onSaved={async () => {
             closeEditor();
             await client.invalidateQueries({ queryKey: key });
@@ -199,7 +209,7 @@ export function ListingDashboard({
           {row.status !== "published" && (
             <Button
               variant="outline"
-              disabled={photoBusy}
+              disabled={photoBusy || busy || editor !== undefined}
               onClick={() => {
                 declare("");
                 setPhotoListing(row.id);
@@ -211,7 +221,7 @@ export function ListingDashboard({
           {row.status !== "published" && (
             <Button
               variant="outline"
-              disabled={busy || editor !== undefined}
+              disabled={busy || !!photoListing || editor !== undefined}
               onClick={() => {
                 declare("");
                 setEditor(row.id);

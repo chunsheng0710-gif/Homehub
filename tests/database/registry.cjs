@@ -45,6 +45,8 @@ const check = (id, action, permit = "CI-L", employment = true, until = "2099-12-
   await assert.rejects(q("select review_agent_application($1,'approved',null)", [app]));
   await assert.rejects(check(app, "approved", "CI-L", false));
   await assert.rejects(check(app, "approved", "CI-L", true, "2001-01-01"));
+  await assert.rejects(check(app, "approved", "01234567"));
+  await assert.rejects(q("select review_agent_application($1,'needs_revision',$2)", [app, "\t\n"]));
   await check(app, "record");
   const rev = (await q("select updated_at::text rev from agent_applications where id=$1", [app]))[0]
     .rev;

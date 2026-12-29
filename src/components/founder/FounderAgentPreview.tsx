@@ -58,7 +58,12 @@ function PreviewDashboard({ userId }: { userId: string }) {
           <p className="text-sm">第一張為封面。正式照片上傳仍受雙重安全鎖限制。</p>
           <label className="block">
             照片上傳（預覽停用）
-            <input type="file" accept={MOBILE_PHOTO_ACCEPT} disabled />
+            <input
+              className="block w-full min-w-0 max-w-full"
+              type="file"
+              accept={MOBILE_PHOTO_ACCEPT}
+              disabled
+            />
           </label>
         </section>
       )}

@@ -51,7 +51,17 @@ try {
   await control("/__test/listing-fixture");
   await login("agent");
   page.setDefaultTimeout(20000);
-  await button("管理照片").click();
+  await page.goto(base + "/account");
+  await page.getByRole("link", { name: "刊登物件", exact: true }).click();
+  await button("上傳照片").click();
+  assert.equal(await page.getByLabel("從相簿選取").count(), 0);
+  await page.getByLabel("物件標題").fill("CI inline");
+  await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
+  await page.getByLabel("行政區").selectOption("西屯區");
+  await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
+  await page.getByLabel("總價（萬元）").fill("1280.5001");
+  await page.getByLabel("坪數").fill("20");
+  await button("上傳照片").click();
   const input = page.getByLabel("從相簿選取");
   await input.waitFor();
   assert.ok(await input.isEnabled());
@@ -64,8 +74,7 @@ try {
   await page.getByAltText("物件照片預覽").evaluate((e) => e.decode());
   await button("收起縮圖").click();
   console.log("PASS private thumbnail");
-  const id = "51000000-0000-4000-8000-000000000001";
-  const endpoint = base + "/api/listing-photos/" + id;
+
   const auth = async (m) => ({
     Authorization:
       "Bearer " + (await (await fetch(api + "/__test/session?member=" + m)).json()).access_token,
@@ -75,6 +84,18 @@ try {
     b = await auth("otherAgent");
   const inventory = async (headers) =>
     (await fetch(api + "/rest/v1/listing_photos?order=position", { headers })).json();
+  const drafts = async () =>
+    (
+      await fetch(api + "/rest/v1/property_listings?select=id,status,price_twd,title", {
+        headers: a,
+      })
+    ).json();
+  const listings = await drafts();
+  assert.equal(listings.length, 1);
+  const [{ id, status, price_twd }] = listings;
+  assert.equal(status, "draft");
+  assert.equal(price_twd, 12805001);
+  const endpoint = base + "/api/listing-photos/" + id;
   const rows = await inventory(a);
   assert.equal(rows.length, 3);
   assert.deepEqual(await inventory(b), []);
@@ -86,7 +107,26 @@ try {
   await button("設為封面").nth(2).click();
   await button("重新整理照片").click();
   assert.equal((await inventory(a))[0].id, rows[2].id);
-  await button("關閉照片管理").click();
+  assert.equal(await page.getByLabel("物件標題").inputValue(), "CI inline");
+  await button("儲存物件").click();
+  await button("編輯物件").click();
+  await page.getByLabel("物件標題").fill("CI revised");
+  await page
+    .getByRole("region", { name: "物件照片", exact: true })
+    .getByRole("button", { name: "管理照片" })
+    .click();
+  await page.getByText("物件照片（3/30）").waitFor();
+  assert.equal(await page.getByLabel("物件標題").inputValue(), "CI revised");
+  await button("收合照片").click();
+  await button("儲存物件").click();
+  await page.getByRole("heading", { name: "CI revised" }).waitFor();
+  assert.deepEqual(await drafts(), [
+    { id, status: "draft", price_twd: 12805001, title: "CI revised" },
+  ]);
+  console.log(
+    "PASS account -> inline upload, same draft on edit, unsaved title preserved, no duplicate",
+  );
+
   await page.evaluate(() => localStorage.clear());
   await page.goto(base + "/agent");
   await page.getByText("請先登入房仲帳號").waitFor();

@@ -1,5 +1,7 @@
 import { listingPriceTwd, priceInput } from "@/lib/listing-price";
-import { useState, type FormEvent } from "react";
+import { ListingPhotos } from "./ListingPhotos";
+import { readDraftInput } from "@/lib/listing-draft";
+import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { normalizeCity, normalizeDistrict } from "@/lib/location";
@@ -75,15 +77,20 @@ function DraftForm({
   const [district, setDistrict] = useState(normalizeDistrict(initial?.district ?? ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (preview || busy) return;
-    const data = new FormData(event.currentTarget);
+  const [draftId, setDraftId] = useState(listingId);
+  const [photosOpen, setPhotosOpen] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const saving = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
+  const locked = preview || busy || photoBusy;
+  async function save(openPhotos: boolean) {
+    if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
+    const data = new FormData(form.current);
     const str = (key: string) => String(data.get(key) ?? "");
     const num = (key: string) => (str(key).trim() === "" ? NaN : Number(str(key)));
     const optional = (key: string) => (str(key).trim() === "" ? null : num(key));
     const parsed = saveDraftInput.safeParse({
-      listingId,
+      listingId: draftId,
       expectedOwner: userId,
       exactAddress: str("exact_address"),
       fields: {
@@ -112,22 +119,61 @@ function DraftForm({
       );
       return;
     }
+    saving.current = true;
     setBusy(true);
     setError("");
     try {
       const result = await saveDraft({ data: parsed.data });
       assertSessionOwner(userId, result.ownerId);
-      await onSaved();
+      const saved = readDraftInput.parse({ listingId: result.listingId }).listingId;
+      if (draftId && saved !== draftId) throw new Error("草稿不符");
+      setDraftId(saved);
+      if (openPhotos) setPhotosOpen(true);
+      else await onSaved();
     } catch {
       setError("儲存失敗，請確認房仲資格及物件狀態。");
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }
   const inputClass = "min-h-11 w-full rounded-lg border border-border bg-background px-3";
   return (
-    <form onSubmit={(event) => void submit(event)} className="space-y-4 rounded-xl border p-4">
+    <form
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save(false);
+      }}
+      className="space-y-4 rounded-xl border p-4"
+    >
       <h2 className="text-xl font-bold">{listingId ? "編輯物件" : "新增物件草稿"}</h2>
+      {!preview && (
+        <section aria-label="物件照片" className="rounded-xl bg-secondary p-3 space-y-3">
+          <h3 className="font-bold">物件照片</h3>
+          <p className="text-sm leading-relaxed" role="status">
+            {!draftId
+              ? "請先填完下方必填欄位。點選上傳照片會先儲存私人草稿，不會公開。"
+              : "照片會直接存入這筆物件。文字修改請按「儲存物件」。"}
+          </p>
+          <Button
+            type="button"
+            className="w-full min-h-12 rounded-xl"
+            disabled={locked}
+            aria-expanded={photosOpen}
+            onClick={() => {
+              if (!draftId) void save(true);
+              else setPhotosOpen(!photosOpen);
+            }}
+          >
+            {photosOpen ? "收合照片" : draftId ? "管理照片" : "上傳照片"}
+          </Button>
+          {!draftId && error && <p role="alert">{error}</p>}
+          {photosOpen && draftId && (
+            <ListingPhotos userId={userId} listingId={draftId} onBusy={setPhotoBusy} />
+          )}
+        </section>
+      )}
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1">
           交易類型
@@ -271,12 +317,22 @@ function DraftForm({
         </label>
       </fieldset>
       {error && <p role="alert">{error}</p>}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={preview || busy}>
+      {!preview && !draftId && (
+        <Button
+          type="button"
+          disabled={locked}
+          className="w-full min-h-11"
+          onClick={() => void save(true)}
+        >
+          儲存私人草稿並上傳照片
+        </Button>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={locked}>
           {preview ? "儲存物件（預覽停用）" : busy ? "儲存中…" : "儲存物件"}
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
-          取消
+        <Button type="button" variant="outline" disabled={busy || photoBusy} onClick={onClose}>
+          {draftId && !listingId ? "返回草稿清單" : "取消"}
         </Button>
       </div>
     </form>

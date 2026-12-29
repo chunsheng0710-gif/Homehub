@@ -21,7 +21,12 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   async function login(member) {
     const session = await (await fetch(api + "/__test/session?member=" + member)).json();
-    await page.goto(base + "/buy");
+    await page.route(
+      base + "/__fixture-login",
+      (route) => route.fulfill({ contentType: "text/html", body: "<title>fixture</title>" }),
+      { times: 1 },
+    );
+    await page.goto(base + "/__fixture-login");
     await page.evaluate(
       (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
       session,
@@ -326,6 +331,31 @@ try {
   ]) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }
+  const company = await page.getByLabel("仲介公司名稱").elementHandle();
+  await company.evaluate((e) => {
+    e.focus();
+    e.setSelectionRange(2, 2);
+  });
+  const refresh = page.waitForResponse(
+    (r) =>
+      r.request().resourceType() === "fetch" &&
+      r.url().startsWith(base + "/") &&
+      r.request().method() === "GET",
+    { timeout: 10000 },
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await refresh;
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(
+    await company.evaluate((e) => [
+      e.isConnected,
+      document.activeElement === e,
+      e.selectionStart,
+      e.value,
+    ]),
+    [true, true, 2, "CI brokerage qualification"],
+  );
+  console.log("PASS: applicant focus, cursor and form after visibility refresh");
   await button("送出資格申請").click();
   await page.getByText("申請狀態：審核中", { exact: true }).waitFor();
   assert.equal(await button("送出資格申請").count(), 0);

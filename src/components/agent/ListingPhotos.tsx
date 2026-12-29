@@ -72,7 +72,10 @@ export function ListingPhotos({
   if (query.isError)
     return (
       <p role="alert">
-        無法讀取照片。<Button onClick={() => void query.refetch()}>重試</Button>
+        無法讀取照片。
+        <Button type="button" onClick={() => void query.refetch()}>
+          重試
+        </Button>
       </p>
     );
   const { photos, canUpload } = query.data;
@@ -166,6 +169,7 @@ export function ListingPhotos({
       </div>
       {progress && <p role="status">{progress}</p>}
       <Button
+        type="button"
         variant="outline"
         disabled={busy || query.isFetching}
         onClick={() => void query.refetch()}
@@ -178,6 +182,7 @@ export function ListingPhotos({
           {photo.thumbnail_path && <PrivatePreview path={photo.thumbnail_path} />}
           <p>{index === 0 ? "封面" : "照片 " + (index + 1)}</p>
           <Button
+            type="button"
             variant="outline"
             disabled={busy}
             onClick={() =>
@@ -198,6 +203,7 @@ export function ListingPhotos({
             下載最佳化照片
           </Button>
           <Button
+            type="button"
             disabled={busy || index === 0 || ready.length !== photos.length}
             onClick={() =>
               void act(() =>
@@ -213,6 +219,7 @@ export function ListingPhotos({
             設為封面
           </Button>
           <Button
+            type="button"
             disabled={busy || index === 0 || ready.length !== photos.length}
             onClick={() =>
               void act(() => {
@@ -225,6 +232,7 @@ export function ListingPhotos({
             向前移動
           </Button>
           <Button
+            type="button"
             variant="outline"
             disabled={busy}
             onClick={() => {
@@ -277,6 +285,7 @@ function PrivatePreview({ path }: { path: string }) {
   return (
     <div>
       <Button
+        type="button"
         variant="outline"
         aria-expanded={open}
         onClick={() => {

@@ -75,7 +75,7 @@ begin
  end if;
  if _decision is null or _decision not in ('record','approved','rejected','needs_revision') then raise exception 'Invalid action'; end if;
  if _decision in ('record','approved') or nullif(btrim(_evidence),'') is not null then
-   if nullif(btrim(_evidence),'') is null or (_permit and (nullif(btrim(_license),'') is null or
+   if _evidence is null or _evidence !~ '[^[:space:]]' or (_permit and (nullif(btrim(_license),'') is null or btrim(_license) ~ '^[0-9]{8}$' or
      (a.brokerage_license_number is not null and btrim(_license)<>btrim(a.brokerage_license_number)))) then
      raise exception 'Official reference or license mismatch' using errcode='22023';
    end if;
@@ -109,7 +109,7 @@ BEGIN
     RAISE EXCEPTION 'Invalid review status' USING ERRCODE = '22023';
   END IF;
 
-  IF _new_status IN ('rejected', 'needs_revision') AND NULLIF(btrim(_note), '') IS NULL THEN
+  IF _new_status IN ('rejected', 'needs_revision') AND coalesce(_note,'') !~ '[^[:space:]]' THEN
     RAISE EXCEPTION 'A review note is required' USING ERRCODE = '22023';
   END IF;
 
