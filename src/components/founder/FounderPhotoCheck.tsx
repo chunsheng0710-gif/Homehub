@@ -1,6 +1,13 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { isCleanJpeg, MAX_PHOTO_BYTES, preparePhoto, sourceDimensions } from "@/lib/listing-photo";
+import {
+  photoIssue,
+  PhotoError,
+  isCleanJpeg,
+  MAX_PHOTO_BYTES,
+  preparePhoto,
+  sourceDimensions,
+} from "@/lib/listing-photo";
 
 type Result = { width: number; height: number; before: number; after: number };
 
@@ -8,22 +15,23 @@ export function FounderPhotoCheck() {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [stage, setStage] = useState("");
   async function check(file: File) {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
     setResult(null);
-    setError(false);
+    setError("");
     try {
-      const output = await preparePhoto(file);
+      const output = await preparePhoto(file, undefined, setStage);
       const bytes = new Uint8Array(await output.arrayBuffer());
       const size = sourceDimensions(bytes);
       if (!size || !isCleanJpeg(bytes) || bytes.length > MAX_PHOTO_BYTES)
-        throw new Error("Invalid result");
+        throw new PhotoError("輸出驗證失敗，未儲存圖片。");
       setResult({ width: size[0], height: size[1], before: file.size, after: bytes.length });
-    } catch {
-      setError(true);
+    } catch (reason) {
+      setError(photoIssue(reason));
     } finally {
       pending.current = false;
       setBusy(false);
@@ -39,7 +47,7 @@ export function FounderPhotoCheck() {
         選擇測試照片
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
           disabled={busy}
           className="mt-2 block w-full min-w-0 text-sm"
           onChange={(event) => {
@@ -49,9 +57,11 @@ export function FounderPhotoCheck() {
           }}
         />
       </label>
-      <p className="text-xs text-muted-foreground">請使用非敏感照片。HEIC／RAW 尚未支援。</p>
-      {busy && <p role="status">正在本機處理照片…</p>}
-      {error && <p role="alert">照片驗收未通過。請改用 JPEG、PNG 或 WebP，或回報此訊息。</p>}
+      <p className="text-xs text-muted-foreground">
+        請使用非敏感照片。HEIC／HEIF 僅檢查格式，請先轉為 JPEG。
+      </p>
+      {busy && <p role="status">本機處理中 · {stage}…</p>}
+      {error && <p role="alert">{error}</p>}
       {result && (
         <div role="status" className="space-y-1 rounded-lg border p-3 text-sm">
           <p className="font-semibold">本機照片驗收通過</p>
@@ -71,7 +81,7 @@ export function FounderPhotoCheck() {
           disabled={busy}
           onClick={() => {
             setResult(null);
-            setError(false);
+            setError("");
           }}
         >
           清除測試結果

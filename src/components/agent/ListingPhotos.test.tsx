@@ -13,6 +13,7 @@ vi.mock("@/lib/listing-photo.functions", () => ({
 }));
 vi.mock("@/lib/listing-photo", () => ({
   MOBILE_PHOTO_ACCEPT: "image/jpeg,image/png,image/webp",
+  photoIssue: () => "圖片解碼失敗",
   preparePhoto: prepare,
 }));
 
@@ -32,6 +33,12 @@ it("uses only processed bytes, stops on ambiguous upload and refreshes the decla
     const file = new File(["original"], "private.png", { type: "image/png" });
     fireEvent.change(input, { target: { files: Array(31).fill(file) } });
     expect(prepare).not.toHaveBeenCalled();
+    prepare.mockRejectedValueOnce(new Error());
+    fireEvent.change(input, { target: { files: [file] } });
+    await view.findByText(/第 1 張無法處理。圖片解碼失敗/);
+    await waitFor(() => expect(busy).toHaveBeenLastCalledWith(false));
+    expect(upload).not.toHaveBeenCalled();
+    prepare.mockReset();
     prepare.mockResolvedValue(new Blob(["clean"], { type: "image/jpeg" }));
     upload.mockResolvedValueOnce({ ownerId: "owner" }).mockRejectedValueOnce(new Error());
     fireEvent.change(input, { target: { files: [file, file, file] } });

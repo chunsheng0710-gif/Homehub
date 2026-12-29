@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { MOBILE_PHOTO_ACCEPT, preparePhoto } from "@/lib/listing-photo";
+import { MOBILE_PHOTO_ACCEPT, photoIssue, preparePhoto } from "@/lib/listing-photo";
 import { getPhotos, uploadPhoto, deletePhoto, reorderPhotos } from "@/lib/listing-photo.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
@@ -88,16 +88,18 @@ export function ListingPhotos({
     }
     void act(async () => {
       let uploaded = 0;
-      const skipped: number[] = [];
+      const skipped: string[] = [];
       for (const [index, file] of files.entries()) {
         if (!mounted.current) return;
         const step = index + 1 + " / " + files.length;
         setProgress("正在壓縮 " + step);
         let blob: Blob;
         try {
-          blob = await preparePhoto(file);
-        } catch {
-          skipped.push(index + 1);
+          blob = await preparePhoto(file, undefined, (phase) => {
+            if (mounted.current) setProgress(step + " · " + phase);
+          });
+        } catch (reason) {
+          skipped.push("第 " + (index + 1) + " 張無法處理。" + photoIssue(reason));
           continue;
         }
         if (!mounted.current) return;
@@ -116,18 +118,13 @@ export function ListingPhotos({
             "第 " +
               (index + 1) +
               " 張未能確認，已停止。請先重新整理照片清單，確認網路與名額後再選取缺少的照片。" +
-              (skipped.length ? "另有 " + skipped.length + " 張無法解碼。" : ""),
+              skipped.join(" "),
           );
           return;
         }
       }
       setProgress("已上傳 " + uploaded + " / " + files.length + " 張");
-      if (skipped.length)
-        setError(
-          "第 " +
-            skipped.join("、") +
-            " 張無法處理。請確認格式、大小及解析度，HEIC／HEIF 請轉為 JPEG。",
-        );
+      if (skipped.length) setError(skipped.join(" "));
     });
   }
   const ready = photos.filter((p) => p.ready);

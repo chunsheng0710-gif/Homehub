@@ -30,7 +30,7 @@ for (const [name, engine] of [
       deviceScaleFactor: 3,
       serviceWorkers: "block",
     });
-    await context.route("**/*", (route) => {
+    await context.route(/^https?:/, (route) => {
       const url = route.request().url();
       if (url === origin + "/")
         return route.fulfill({
@@ -105,6 +105,59 @@ for (const [name, engine] of [
       if (filename === "mobile-alpha.png") assert(result.corner.every((v) => v >= 245));
       console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
     }
+    // Fail both preferred APIs, then verify the exact same JPEG gate on fallback.
+    const fallback = await page.evaluate(async (encoded) => {
+      const { preparePhoto, sourceDimensions, isCleanJpeg, normalizeCanvasJpeg } =
+        await import("/photo-module.js");
+      const original = window.createImageBitmap;
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      const dataUrl = HTMLCanvasElement.prototype.toDataURL;
+      const file = new File(
+        [Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))],
+        "mobile.png",
+        { type: "image/png" },
+      );
+      try {
+        window.createImageBitmap = async () => {
+          throw new Error("unsupported");
+        };
+        HTMLCanvasElement.prototype.toBlob = (cb) => cb(null);
+        const stages = [];
+        const blob = await preparePhoto(file, undefined, (stage) => stages.push(stage));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const padded = Uint8Array.from([255, 216, 255, 255, 225, 0, 4, 1, 2, ...bytes.slice(2)]);
+        const normalized = normalizeCanvasJpeg(padded);
+        const trailing = new Uint8Array(bytes.length + 1);
+        trailing.set(bytes);
+        HTMLCanvasElement.prototype.toDataURL = () => "data:image/jpeg;base64,AAAA";
+        let message = "";
+        try {
+          await preparePhoto(file);
+        } catch (error) {
+          message = error.message;
+        }
+        return {
+          clean: isCleanJpeg(bytes),
+          size: sourceDimensions(bytes),
+          stages,
+          stripped: normalized?.length === bytes.length && isCleanJpeg(normalized),
+          rejected: normalizeCanvasJpeg(trailing) === null,
+          message,
+        };
+      } finally {
+        window.createImageBitmap = original;
+        HTMLCanvasElement.prototype.toBlob = encode;
+        HTMLCanvasElement.prototype.toDataURL = dataUrl;
+      }
+    }, readFileSync("tests/generated-photos/mobile-alpha.png").toString("base64"));
+    assert.ok(fallback.clean && fallback.stripped && fallback.rejected);
+    assert.deepEqual(fallback.size, [1280, 960]);
+    assert.ok(fallback.stages.includes("使用相容模式解碼"));
+    assert.ok(fallback.stages.includes("使用相容模式編碼 JPEG"));
+    assert.match(fallback.message, /JPEG 安全檢查失敗/);
+    console.log(
+      "PASS " + name + " fallback decode + encode, padding cleanup and unsafe output rejection",
+    );
     // Actual bounded Python decoder, reached only by this offline browser harness.
     await page.exposeFunction("decodeFixtureHeif", (input) => {
       const result = spawnSync(

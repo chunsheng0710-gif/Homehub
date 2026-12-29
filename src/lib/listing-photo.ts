@@ -72,6 +72,9 @@ export function normalizeCanvasJpeg(bytes: Uint8Array): Uint8Array | null {
   let written = 2;
   while (offset + 4 <= bytes.length) {
     if (bytes[offset] !== 255) return null;
+    // Some encoders pad between segments with FF fill bytes. Never edit scan data.
+    while (offset + 4 <= bytes.length && bytes[offset + 1] === 255) offset++;
+    if (offset + 4 > bytes.length) return null;
     const marker = bytes[offset + 1]!;
     const length = (bytes[offset + 2]! << 8) | bytes[offset + 3]!;
     const end = offset + 2 + length;
@@ -107,6 +110,7 @@ export function sourceDimensions(b: Uint8Array): [number, number] | null {
     let i = 2;
     while (i + 8 < b.length) {
       if (b[i++] !== 255) return null;
+      while (i + 7 < b.length && b[i] === 255) i++;
       const marker = b[i++];
       const size = (b[i]! << 8) | b[i + 1]!;
       if (size < 2 || i + size > b.length) return null;
@@ -148,62 +152,218 @@ export function safeSourceDimensions(dimensions: [number, number] | null): boole
   );
 }
 
+export class PhotoError extends Error {}
+export function photoIssue(error: unknown) {
+  return error instanceof PhotoError
+    ? error.message
+    : "照片處理中斷。請確認檔案已下載到手機，再重試。";
+}
+
+function deadline<T>(work: Promise<T>, message: string, discard?: (late: T) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let expired = false;
+    const timer = setTimeout(() => {
+      expired = true;
+      reject(new PhotoError(message));
+    }, 15000);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        if (expired) discard?.(value);
+        else resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+async function read(blob: Blob) {
+  try {
+    return new Uint8Array(await deadline(blob.arrayBuffer(), "讀取逾時。請先將照片下載到手機。"));
+  } catch (error) {
+    if (error instanceof PhotoError) throw error;
+    throw new PhotoError("檔案讀取失敗。請先將照片下載到手機。");
+  }
+}
+
+function draw(
+  canvas: HTMLCanvasElement,
+  source: ImageBitmap | HTMLImageElement,
+  width: number,
+  height: number,
+  edge: number,
+) {
+  if (!safeSourceDimensions([width, height]))
+    throw new PhotoError("解碼後尺寸無效或超過 4,000 萬像素。");
+  const scale = Math.min(1, edge / Math.max(width, height));
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new PhotoError("Canvas 建立失敗。請關閉其他分頁再試。");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+}
+
+async function renderPhoto(
+  source: Blob,
+  canvas: HTMLCanvasElement,
+  edge: number,
+  stage: (message: string) => void,
+) {
+  if (typeof createImageBitmap === "function") {
+    stage("解碼圖片");
+    try {
+      const bitmap = await deadline(
+        createImageBitmap(source),
+        "圖片解碼逾時。請縮小照片後再試。",
+        (late) => late.close?.(),
+      );
+      try {
+        draw(canvas, bitmap, bitmap.width, bitmap.height, edge);
+        return;
+      } finally {
+        bitmap.close?.();
+      }
+    } catch (error) {
+      if (error instanceof PhotoError) throw error;
+      canvas.width = canvas.height = 0;
+    }
+  }
+  stage("使用相容模式解碼");
+  const image = new Image();
+  const url = URL.createObjectURL(source);
+  try {
+    await deadline(
+      new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () =>
+          reject(new PhotoError("圖片解碼失敗。請將照片另存為 JPEG 或 PNG 再試。"));
+        image.src = url;
+      }),
+      "相容模式解碼逾時。請縮小照片後再試。",
+    );
+    draw(canvas, image, image.naturalWidth, image.naturalHeight, edge);
+  } catch (error) {
+    if (error instanceof PhotoError) throw error;
+    throw new PhotoError("Canvas 繪製失敗。請縮小照片或關閉其他分頁。");
+  } finally {
+    image.onload = image.onerror = null;
+    image.removeAttribute("src");
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function encode(canvas: HTMLCanvasElement, stage: (message: string) => void) {
+  let failure = "JPEG 編碼失敗。請關閉其他分頁再試。";
+  for (const quality of [0.85, 0.75, 0.65, 0.5]) {
+    stage("編碼 JPEG");
+    let blob: Blob | null = null;
+    try {
+      blob = await deadline(
+        new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality)),
+        "JPEG 編碼逾時。請縮小照片後再試。",
+      );
+    } catch (error) {
+      if (error instanceof PhotoError) throw error;
+    }
+    let bytes: Uint8Array;
+    if (blob?.type === "image/jpeg" && blob.size) {
+      if (blob.size > MAX_PHOTO_BYTES) {
+        failure = "壓縮後仍超過 3 MB。請縮小照片。";
+        continue;
+      }
+      bytes = await read(blob);
+    } else {
+      // Bound the extra base64 allocation on devices where toBlob returns null.
+      if (canvas.width * canvas.height > 3200000) break;
+      stage("使用相容模式編碼 JPEG");
+      try {
+        const url = canvas.toDataURL("image/jpeg", quality);
+        const prefix = "data:image/jpeg;base64,";
+        if (!url.startsWith(prefix)) break;
+        if (url.length - prefix.length > (4 * MAX_PHOTO_BYTES) / 3) {
+          failure = "壓縮後仍超過 3 MB。請縮小照片。";
+          continue;
+        }
+        bytes = Uint8Array.from(atob(url.slice(prefix.length)), (c) => c.charCodeAt(0));
+      } catch {
+        break;
+      }
+    }
+    stage("檢查 JPEG 結構與中繼資料");
+    const clean = normalizeCanvasJpeg(bytes);
+    if (!clean) {
+      failure = "JPEG 安全檢查失敗。瀏覽器輸出不符合安全格式，請改用其他照片。";
+      continue;
+    }
+    const size = sourceDimensions(clean);
+    if (!size || size[0] !== canvas.width || size[1] !== canvas.height) {
+      failure = "JPEG 尺寸驗證失敗。請重新匯出照片。";
+      continue;
+    }
+    return new Blob([new Uint8Array(clean)], { type: "image/jpeg" });
+  }
+  throw new PhotoError(failure);
+}
+
 // Candidate decoder injection is explicit; production callers supply no decoder.
 export async function preparePhoto(
   file: File,
   decodeHeif?: (source: Blob) => Promise<Blob>,
+  stage: (message: string) => void = () => {},
 ): Promise<Blob> {
+  stage("檢查檔案格式");
   // No production HEIF decoder is enabled until device and runtime acceptance.
   if (/^image\/(heic|heif)(-sequence)?$/i.test(file.type) || /\.(heic|heif)$/i.test(file.name)) {
-    if (!decodeHeif) throw new Error("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
-    if (file.size < 12 || file.size > 16 * 1024 * 1024) throw new Error("HEIC 尺寸超限");
+    if (!decodeHeif) throw new PhotoError("目前尚未支援 HEIC／HEIF，請先轉為 JPEG、PNG 或 WebP");
+    if (file.size < 12 || file.size > 16 * 1024 * 1024) throw new PhotoError("HEIC 尺寸超限");
     const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    if (String.fromCharCode(...header.slice(4, 8)) !== "ftyp") throw new Error("HEIC 格式不符");
+    if (String.fromCharCode(...header.slice(4, 8)) !== "ftyp")
+      throw new PhotoError("HEIC 格式不符");
     const converted = await decodeHeif(file);
     if (converted.type !== "image/jpeg" || converted.size > MAX_PHOTO_BYTES)
-      throw new Error("HEIC 轉換結果不符");
+      throw new PhotoError("HEIC 轉換結果不符");
     const bytes = new Uint8Array(await converted.arrayBuffer());
-    if (!isCleanJpeg(bytes)) throw new Error("HEIC 轉換結果不安全");
+    if (!isCleanJpeg(bytes)) throw new PhotoError("HEIC 轉換結果不安全");
     return converted;
   }
   const declared = file.type.toLowerCase();
   const generic = declared === "" || declared === "application/octet-stream";
   const mime = declared === "image/jpg" ? "image/jpeg" : declared;
-  if (file.size > ORIGINAL_PHOTO_BYTES || (!generic && !PHOTO_TYPES.includes(mime)))
-    throw new Error("照片格式不支援或超過150MB");
-  const header = new Uint8Array(await file.slice(0, 1024 * 1024).arrayBuffer());
+  if (!file.size) throw new PhotoError("照片是空檔案，請重新選取。");
+  if (file.size > ORIGINAL_PHOTO_BYTES) throw new PhotoError("原始照片超過150MB。");
+  if (!generic && !PHOTO_TYPES.includes(mime))
+    throw new PhotoError("照片格式不支援，請選 JPEG、PNG 或 WebP。");
+  const header = await read(file.slice(0, 1024 * 1024));
   const detected = detectImage(header, ORIGINAL_PHOTO_BYTES);
-  if (!detected || (!generic && detected !== mime)) throw new Error("圖片格式不符");
+  if (!detected || (!generic && detected !== mime))
+    throw new PhotoError("圖片格式不符。請確認檔案完整，且未更改副檔名。");
   const dimensions = sourceDimensions(header);
-  if (!safeSourceDimensions(dimensions)) throw new Error("圖片超過目前安全解碼限制");
-  const bitmap = await createImageBitmap(file.slice(0, file.size, detected));
-  try {
-    if (!safeSourceDimensions([bitmap.width, bitmap.height])) throw new Error("圖片尺寸過大");
-    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("無法處理圖片");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.85, 0.75, 0.65, 0.5]) {
-      const blob = await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob(
-          (value) => (value ? resolve(value) : reject(new Error("圖片轉換失敗"))),
-          "image/jpeg",
-          quality,
-        ),
-      );
-      if (blob.type !== "image/jpeg" || blob.size > MAX_PHOTO_BYTES) continue;
-      const clean = normalizeCanvasJpeg(new Uint8Array(await blob.arrayBuffer()));
-      const size = clean && sourceDimensions(clean);
-      if (clean && size && size[0] === canvas.width && size[1] === canvas.height)
-        return new Blob([new Uint8Array(clean)], { type: "image/jpeg" });
+  if (!dimensions) throw new PhotoError("無法讀取圖片尺寸。請重新匯出 JPEG 或 PNG。");
+  if (!safeSourceDimensions(dimensions))
+    throw new PhotoError("圖片超過目前安全解碼限制（4,000 萬像素）或尺寸無效。");
+  const source = file.slice(0, file.size, detected);
+  const canvas = document.createElement("canvas");
+  for (const edge of [2560, 1600]) {
+    try {
+      await renderPhoto(source, canvas, edge, stage);
+      return await encode(canvas, stage);
+    } catch (error) {
+      if (
+        edge === 1600 ||
+        Math.max(...dimensions) <= 1600 ||
+        !(error instanceof PhotoError) ||
+        !/^Canvas |^JPEG 編碼失敗|^壓縮後/.test(error.message)
+      )
+        throw error;
+      stage("縮小圖片後重試");
+    } finally {
+      canvas.width = canvas.height = 0;
     }
-    throw new Error("無法安全壓縮圖片");
-  } finally {
-    bitmap.close();
   }
+  throw new PhotoError("無法安全壓縮圖片");
 }
