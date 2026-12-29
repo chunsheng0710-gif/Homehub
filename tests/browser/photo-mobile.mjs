@@ -105,6 +105,42 @@ for (const [name, engine] of [
       if (filename === "mobile-alpha.png") assert(result.corner.every((v) => v >= 245));
       console.log("PASS " + name + " 390px " + filename + " clean JPEG and correct geometry");
     }
+    // A phone may encode unsupported JPEG markers. Only fresh pixels may be used.
+    const rebuilt = await page.evaluate(async (encoded) => {
+      const { preparePhoto, isCleanJpeg, sourceDimensions } = await import("/photo-module.js");
+      const file = new File([Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))], "phone.png", {
+        type: "image/png",
+      });
+      const original = HTMLCanvasElement.prototype.toBlob;
+      const stages = [];
+      try {
+        HTMLCanvasElement.prototype.toBlob = function (cb, type, q) {
+          original.call(
+            this,
+            (b) =>
+              cb(
+                new Blob([new Uint8Array([255, 216, 255, 238, 0, 6, 1, 2, 3, 4]), b.slice(2)], {
+                  type,
+                }),
+              ),
+            type,
+            q,
+          );
+        };
+        const blob = await preparePhoto(file, undefined, (s) => stages.push(s));
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const decoded = await createImageBitmap(blob);
+        const dimensions = [decoded.width, decoded.height];
+        decoded.close();
+        return { clean: isCleanJpeg(bytes), dimensions, header: sourceDimensions(bytes), stages };
+      } finally {
+        HTMLCanvasElement.prototype.toBlob = original;
+      }
+    }, readFileSync("tests/generated-photos/mobile-alpha.png").toString("base64"));
+    assert.ok(rebuilt.clean && rebuilt.stages.includes("從畫布像素重新編碼 JPEG"));
+    assert.deepEqual(rebuilt.dimensions, [1280, 960]);
+    assert.deepEqual(rebuilt.header, rebuilt.dimensions);
+    console.log("PASS " + name + " independent baseline pixel encoder");
     // Fail both preferred APIs, then verify the exact same JPEG gate on fallback.
     const fallback = await page.evaluate(async (encoded) => {
       const { preparePhoto, sourceDimensions, isCleanJpeg, normalizeCanvasJpeg } =

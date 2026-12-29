@@ -61,7 +61,11 @@ export function FounderPhotoCheck() {
         請使用非敏感照片。HEIC／HEIF 僅檢查格式，請先轉為 JPEG。
       </p>
       {busy && <p role="status">本機處理中 · {stage}…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          照片驗收未通過。{stage} · {error}
+        </p>
+      )}
       {result && (
         <div role="status" className="space-y-1 rounded-lg border p-3 text-sm">
           <p className="font-semibold">本機照片驗收通過</p>

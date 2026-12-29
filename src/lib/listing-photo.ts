@@ -257,6 +257,27 @@ async function renderPhoto(
   }
 }
 
+// Never repair unsupported scan data. Discard it and encode only freshly drawn pixels.
+async function baselineFromPixels(canvas: HTMLCanvasElement, stage: (message: string) => void) {
+  if (Math.max(canvas.width, canvas.height) > 1600)
+    throw new PhotoError("JPEG 編碼失敗。需縮小後重新編碼。");
+  stage("從畫布像素重新編碼 JPEG");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new PhotoError("Canvas 建立失敗。請關閉其他分頁再試。");
+  try {
+    const { encodePixels } = await deadline(
+      import("./vendor/jpeg-encoder.js"),
+      "相容編碼器載入逾時。請檢查連線。",
+    );
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return await deadline(encodePixels(pixels, MAX_PHOTO_BYTES), "像素重新編碼逾時。請縮小圖片。");
+  } catch (error) {
+    if (error instanceof PhotoError) throw error;
+    if (error instanceof RangeError) throw new PhotoError("壓縮後仍超過 3 MB。請縮小圖片。");
+    throw new PhotoError("像素重新編碼失敗。請重新整理或關閉其他分頁。");
+  }
+}
+
 async function encode(canvas: HTMLCanvasElement, stage: (message: string) => void) {
   let failure = "JPEG 編碼失敗。請關閉其他分頁再試。";
   for (const quality of [0.85, 0.75, 0.65, 0.5]) {
@@ -295,7 +316,13 @@ async function encode(canvas: HTMLCanvasElement, stage: (message: string) => voi
       }
     }
     stage("檢查 JPEG 結構與中繼資料");
-    const clean = normalizeCanvasJpeg(bytes);
+    let clean = normalizeCanvasJpeg(bytes);
+    if (!clean && detectImage(bytes) === "image/jpeg") {
+      const fresh = await baselineFromPixels(canvas, stage);
+      stage("驗證重新編碼的 JPEG");
+      if (!isCleanJpeg(fresh)) throw new PhotoError("重新編碼後的 JPEG 安全檢查失敗，已停止上傳。");
+      clean = fresh;
+    }
     if (!clean) {
       failure = "JPEG 安全檢查失敗。瀏覽器輸出不符合安全格式，請改用其他照片。";
       continue;
