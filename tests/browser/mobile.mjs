@@ -99,6 +99,24 @@ try {
   console.log(
     "PASS: ARELVONI homepage branding, listing exposure, buy/rent switch and 390px layout",
   );
+  await control("/__test/offline");
+  await page.reload();
+  await visible(page.getByText("暫時無法取得公開物件", { exact: true }));
+  assert.equal(await page.locator(".home-card").count(), 0);
+  await control("/__test/reset");
+  await page.getByRole("button", { name: "重新載入", exact: true }).click();
+  await visible(firstSpotlight.getByText("100萬", { exact: true }));
+  await control("/__test/hide?id=12345678-1234-4234-8234-000000000025");
+  await page.reload();
+  await visible(firstSpotlight.getByText("100萬", { exact: true }));
+  await page.locator(".home-search").getByRole("button", { name: "租屋", exact: true }).click();
+  await visible(page.getByText("目前沒有公開出租物件"));
+  assert.equal(await page.locator(".home-track").count(), 0);
+  assert.equal(await page.getByText("CI 合成出租物件", { exact: true }).count(), 0);
+  await control("/__test/reset");
+  await page.reload();
+  await visible(firstSpotlight.getByText("100萬", { exact: true }));
+  console.log("PASS: home hides unavailable listings and recovers after retry");
   await page.getByRole("button", { name: "想住在哪裡？" }).click();
   const sheet = page.getByRole("dialog", { name: "找一個喜歡的地方" });
   await visible(sheet);
