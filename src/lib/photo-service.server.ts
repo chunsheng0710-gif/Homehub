@@ -3,6 +3,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requirePhotoUploadVerified } from "@/lib/photo-runtime.server";
 
+import { incident } from "./photo-health.server";
 const reservation = z.object({
   id: z.string().uuid(),
   object_path: z.string(),
@@ -14,23 +15,43 @@ export function photoService(owner: string, listing: string) {
   async function call(mime: string | null, finish: string | null) {
     requirePhotoUploadVerified("raster");
     const db: SupabaseClient = supabaseAdmin;
-    const { data, error } = await db.rpc("listing_photo_service_v1", {
+    const { data, error, status } = await db.rpc("listing_photo_service_v1", {
       _owner: owner,
       _listing: listing,
       _mime: mime,
       _finish: finish,
     });
-    if (error) throw new Error("Photo authorization failed");
+    if (error)
+      throw new Error(
+        error.message === "Editable listing required"
+          ? "listing"
+          : error.code === "42501" || status === 401 || status === 403
+            ? "authorization"
+            : "database",
+      );
     return data;
   }
+  async function check() {
+    try {
+      requirePhotoUploadVerified("raster");
+    } catch {
+      return incident("runtime");
+    }
+    if (process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim().startsWith("sb_publishable_"))
+      return incident("authorization");
+    try {
+      return (await call(null, null)) === true ? ("ready" as const) : incident("database");
+    } catch (error) {
+      return incident(
+        error instanceof Error && (error.message === "authorization" || error.message === "listing")
+          ? error.message
+          : "database",
+      );
+    }
+  }
   return {
-    available: async () => {
-      try {
-        return (await call(null, null)) === true;
-      } catch {
-        return false;
-      }
-    },
+    check,
+    available: async () => (await check()) === "ready",
     reserve: async (mime: string) => {
       const row = reservation.parse(await call(mime, null));
       const base = listing + "/" + row.id;

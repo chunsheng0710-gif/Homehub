@@ -95,7 +95,7 @@ function AccountContent({ userId }: { userId: string }) {
       {data.profile.status === "active" && (
         <section
           aria-label="房仲刊登服務"
-          className="mt-5 grid gap-3 rounded-2xl bg-primary p-4 text-primary-foreground"
+          className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-primary p-4 text-primary-foreground"
         >
           {data.roles.includes("agent") && data.agentApplication?.status === "approved" ? (
             <>
@@ -112,7 +112,7 @@ function AccountContent({ userId }: { userId: string }) {
             </>
           ) : (
             <a
-              className="grid min-h-11 place-items-center font-semibold"
+              className="grid sm:col-span-2 min-h-11 place-items-center font-semibold"
               href="#account-qualification"
             >
               {data.agentApplication?.status === "pending"
@@ -128,10 +128,13 @@ function AccountContent({ userId }: { userId: string }) {
       )}
       {data.profile.status === "active" && (
         <nav aria-label="會員中心快速導覽" className="av-quick-nav mt-4">
-          <a href="#account-security">帳號安全</a>
           <a href="#account-search">找房中心</a>
           <a href="#account-inquiries">物件詢問</a>
-          <a href="#account-qualification">房仲申請</a>
+          {data.roles.includes("agent") && <a href="#agent-contacts">房仲詢問</a>}
+          <a href="#account-security">帳號安全</a>
+          <a href="#account-qualification">
+            {data.roles.includes("agent") ? "房仲資格" : "房仲申請"}
+          </a>
         </nav>
       )}
 
@@ -197,7 +200,9 @@ function AccountContent({ userId }: { userId: string }) {
         </div>
       )}
       {data.profile.status === "active" && data.roles.includes("agent") && (
-        <InquiryWorkspace userId={userId} scope="agent" />
+        <section id="agent-contacts" className="av-anchor" aria-label="房仲工作區">
+          <InquiryWorkspace userId={userId} scope="agent" />
+        </section>
       )}
       {data.profile.status === "active" && data.roles.includes("agent") && (
         <OwnSubscriptions key={userId} userId={userId} />
@@ -209,13 +214,17 @@ function AccountContent({ userId }: { userId: string }) {
             <Briefcase className="size-5" />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-primary">申請成為房仲</h2>
+            <h2 className="text-lg font-semibold text-primary">
+              {data.roles.includes("agent") ? "我的房仲資格" : "申請成為房仲"}
+            </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               核准後可從本頁上方進入房仲後台，儲存草稿後即可管理照片。
             </p>
           </div>
         </div>
-        {data.profile.status === "active" && <AgentQualification userId={data.profile.id} />}
+        {data.profile.status === "active" && (
+          <AgentQualification email={data.profile.email} userId={data.profile.id} />
+        )}
       </div>
       {data.profile.status === "active" && data.roles.includes("admin") && (
         <AdminReview userId={data.profile.id} />

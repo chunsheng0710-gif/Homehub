@@ -24,7 +24,7 @@ const statusNames = {
   needs_revision: "待補件",
 };
 
-export function AgentQualification({ userId }: { userId: string }) {
+export function AgentQualification({ userId, email }: { userId: string; email?: string | null }) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: privateQueryKey("agent-progress", userId),
@@ -34,11 +34,13 @@ export function AgentQualification({ userId }: { userId: string }) {
       return data;
     },
   });
+  const [method, chooseMethod] = useState<string>();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入申請資料中…</p>;
   if (query.isError) return <p role="alert">無法讀取申請資料，請重新整理。</p>;
   const { application, benefit, reviews } = query.data;
+  const tax = (method ?? (application?.company_tax_id ? "tax" : "permit")) === "tax";
   const canSubmit =
     !application || application.status === "needs_revision" || application.status === "rejected";
 
@@ -46,7 +48,11 @@ export function AgentQualification({ userId }: { userId: string }) {
     event.preventDefault();
     if (pending.current) return;
     const form = new FormData(event.currentTarget);
-    const parsed = qualificationSchema.safeParse(Object.fromEntries(form));
+    const parsed = qualificationSchema.safeParse({
+      brokerage_license_number: "",
+      company_tax_id: "",
+      ...Object.fromEntries(form),
+    });
     if (!parsed.success) {
       toast.error("請填完整資料，統編限 8 位數，與經紀業許可字號擇一填寫。");
       return;
@@ -77,29 +83,75 @@ export function AgentQualification({ userId }: { userId: string }) {
           {application && reviews[0]?.note && (
             <p className="sm:col-span-2 break-words">上次審核意見：{reviews[0].note}</p>
           )}
-          {fields.map(({ key, label, max }) => (
-            <label key={key} className="grid min-w-0 gap-1 text-sm">
-              {label}
-              <input
-                name={key}
-                required={key !== "company_tax_id" && key !== "brokerage_license_number"}
-                inputMode={key === "company_tax_id" ? "numeric" : undefined}
-                placeholder={
-                  key === "company_tax_id"
-                    ? "8 位數字，例如 01234567"
-                    : key === "brokerage_license_number"
-                      ? "照抄許可文件完整文號，勿填統編"
-                      : key === "credential_type"
-                        ? "例如 不動產經紀營業員"
-                        : undefined
+          <label className="grid gap-1 text-sm sm:col-span-2">
+            公司識別方式
+            <select
+              className="rounded-xl border bg-background p-3 text-base"
+              value={tax ? "tax" : "permit"}
+              onChange={(e) => chooseMethod(e.target.value)}
+            >
+              <option value="permit">經紀業許可字號</option>
+              <option value="tax">統一編號（8 位數）</option>
+            </select>
+          </label>
+          {fields.map(({ key, label, max }) =>
+            key === "credential_type" ? (
+              <label key={key} className="grid gap-1 text-sm">
+                {label}
+                <select
+                  name={key}
+                  required
+                  defaultValue={application?.credential_type ?? ""}
+                  className="min-h-11 rounded-lg border bg-background px-3 text-base"
+                >
+                  <option disabled value="">
+                    請選擇
+                  </option>
+                  {[
+                    ...new Set(["不動產經紀營業員", "不動產經紀人", application?.credential_type]),
+                  ].map((v) => v && <option key={v}>{v}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label
+                key={key}
+                style={
+                  (key === "company_tax_id" && !tax) || (key === "brokerage_license_number" && tax)
+                    ? { display: "none" }
+                    : undefined
                 }
-                maxLength={max}
-                type={key === "contact_email" ? "email" : key === "contact_phone" ? "tel" : "text"}
-                defaultValue={application?.[key] ?? ""}
-                className="w-full min-w-0 text-base min-h-11 rounded-lg border border-border bg-background px-3"
-              />
-            </label>
-          ))}
+                className="grid min-w-0 gap-1 text-sm"
+              >
+                {label}
+                <input
+                  name={key}
+                  required
+                  disabled={
+                    (key === "company_tax_id" && !tax) ||
+                    (key === "brokerage_license_number" && tax)
+                  }
+                  inputMode={key === "company_tax_id" ? "numeric" : undefined}
+                  placeholder={
+                    key === "company_tax_id"
+                      ? "8 位數字，例如 01234567"
+                      : key === "brokerage_license_number"
+                        ? "照抄許可文件完整文號，勿填統編"
+                        : key === "credential_number"
+                          ? "請填證書完整字號"
+                          : undefined
+                  }
+                  maxLength={max}
+                  type={
+                    key === "contact_email" ? "email" : key === "contact_phone" ? "tel" : "text"
+                  }
+                  defaultValue={
+                    application?.[key] || (key === "contact_email" ? (email ?? "") : "")
+                  }
+                  className="w-full min-w-0 text-base min-h-11 rounded-lg border border-border bg-background px-3"
+                />
+              </label>
+            ),
+          )}
           <Button disabled={busy} type="submit" className="sm:col-span-2">
             {busy ? "送出中…" : application ? "補件並重新送審" : "送出資格申請"}
           </Button>

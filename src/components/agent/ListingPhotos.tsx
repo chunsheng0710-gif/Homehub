@@ -10,9 +10,13 @@ export function ListingPhotos({
   userId,
   listingId,
   onBusy,
+  initialFiles,
+  onConsumed,
 }: {
   userId: string;
   listingId: string;
+  initialFiles?: File[];
+  onConsumed?: () => void;
   onBusy: (value: boolean) => void;
 }) {
   const client = useQueryClient();
@@ -68,6 +72,18 @@ export function ListingPhotos({
   useEffect(() => {
     if (query.isSuccess) panel.current?.scrollIntoView({ block: "start" });
   }, [query.isSuccess]);
+  useEffect(() => {
+    if (
+      !busy &&
+      query.isSuccess &&
+      query.data.canUpload &&
+      initialFiles?.length &&
+      !running.current
+    ) {
+      start(initialFiles);
+      onConsumed?.();
+    }
+  });
   if (query.isPending) return <p>讀取照片中…</p>;
   if (query.isError)
     return (
@@ -83,6 +99,9 @@ export function ListingPhotos({
   function choose(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
+    start(files);
+  }
+  function start(files: File[]) {
     if (disabled || !files.length || running.current) return;
     if (files.length > 30 - photos.length) {
       setProgress("");
@@ -114,6 +133,21 @@ export function ListingPhotos({
         try {
           const result = await uploadPhoto({ data });
           assertSessionOwner(userId, result.ownerId);
+          if (result.problem) {
+            setProgress("已確認 " + uploaded + " 張");
+            setError(
+              "第 " +
+                (index + 1) +
+                " 張未寫入，已停止。" +
+                (result.problem === "capacity"
+                  ? "伺服器忙碌，請稍後分批上傳。"
+                  : result.problem === "accounting"
+                    ? "平台暫時無法安全處理照片，請通知管理員。"
+                    : "伺服器無法轉換圖片，請改用其他照片。") +
+                skipped.join(" "),
+            );
+            return;
+          }
           uploaded++;
         } catch {
           setProgress("已確認 " + uploaded + " 張");
@@ -134,16 +168,31 @@ export function ListingPhotos({
   return (
     <section ref={panel} className="scroll-mt-24 space-y-3 rounded-xl border p-4">
       <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
-      <p className="rounded-xl bg-secondary p-3 text-sm leading-relaxed">
-        請只使用自行拍攝或取得本平台刊登授權的照片、格局圖。請先遮蔽門牌、車牌和個資，並保留原始檔或授權證明。請勿從其他房產網站擷取圖片或刪除浮水印後使用。
-      </p>
-      <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
       <p className="text-sm">
-        JPEG、PNG、WebP，每張最多 150 MB、4,000 萬像素。會移除定位資訊並壓縮至 3 MB 內。HEIC／HEIF
-        請用 iPhone「檔案」長按照片，選「快速動作」→「轉換影像」→ JPEG 後再選取。
+        第一張為封面。請僅上傳已授權、遮蔽個資的 JPEG、PNG 或 WebP。HEIC 請先轉 JPEG。
       </p>
+      <details className="text-sm">
+        <summary className="cursor-pointer py-2">照片規格、授權與 iPhone 轉檔方式</summary>
+        <p className="rounded-xl bg-secondary p-3 text-sm leading-relaxed">
+          請只使用自行拍攝或取得本平台刊登授權的照片、格局圖。請先遮蔽門牌、車牌和個資，並保留原始檔或授權證明。請勿從其他房產網站擷取圖片或刪除浮水印後使用。
+        </p>
+        <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
+        <p className="text-sm">
+          JPEG、PNG、WebP，每張最多 150 MB、4,000 萬像素。會移除定位資訊並壓縮至 3 MB 內。HEIC／HEIF
+          請用 iPhone「檔案」長按照片，選「快速動作」→「轉換影像」→ JPEG 後再選取。
+        </p>
+      </details>
       {!canUpload ? (
-        <p role="status">照片上傳尚未開放或物件無法編輯。草稿可保留，請稍後重新整理。</p>
+        <p role="status">
+          {query.data.gate === "listing"
+            ? "請確認房仲資格與物件狀態，僅草稿和已下架物件可編輯。"
+            : query.data.gate === "authorization"
+              ? "平台照片服務授權失敗，請通知平台管理員。"
+              : query.data.gate === "runtime"
+                ? "照片處理服務尚未就緒，請稍後重試。"
+                : "平台無法確認照片權限，請重新整理照片。"}{" "}
+          草稿已保留。
+        </p>
       ) : photos.length >= 30 ? (
         <p role="status">已達 30 張上限。</p>
       ) : null}
@@ -178,7 +227,43 @@ export function ListingPhotos({
       </Button>
       {error && <p role="alert">{error}</p>}
       {ready.map((photo, index) => (
-        <div key={photo.id} className="space-y-2 rounded border p-3">
+        <div key={photo.id} data-photo-index={index} className="space-y-2 rounded border p-3">
+          {ready.length > 1 && (
+            <button
+              type="button"
+              disabled={busy || ready.length !== photos.length}
+              className="min-h-11 touch-none text-sm px-3 rounded-lg bg-secondary"
+              onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+              onPointerUp={(e) => {
+                const slot = document
+                  .elementFromPoint(e.clientX, e.clientY)
+                  ?.closest("[data-photo-index]");
+                if (!slot || !panel.current?.contains(slot)) return;
+                const target = Number(slot.getAttribute("data-photo-index"));
+                if (
+                  target === index ||
+                  !Number.isInteger(target) ||
+                  target < 0 ||
+                  target >= ready.length
+                )
+                  return;
+                const ids = ready.map((p) => p.id);
+                ids.splice(index, 1);
+                ids.splice(target, 0, photo.id);
+                void act(() => reorderPhotos({ data: { ...identity, ids } }));
+              }}
+              onClick={(e) => {
+                if (e.detail === 0 && index > 0) {
+                  const ids = ready.map((p) => p.id);
+                  ids.splice(index, 1);
+                  ids.splice(index - 1, 0, photo.id);
+                  void act(() => reorderPhotos({ data: { ...identity, ids } }));
+                }
+              }}
+            >
+              拖曳排序 · 鍵盤按 Enter 上移
+            </button>
+          )}
           {photo.thumbnail_path && <PrivatePreview path={photo.thumbnail_path} />}
           <p>{index === 0 ? "封面" : "照片 " + (index + 1)}</p>
           <Button

@@ -7,6 +7,12 @@ import { legacyRedirect } from "./lib/legacy-redirect.server";
 import { secureResponse } from "./lib/security-headers.server";
 import { guardMultipart } from "./lib/multipart-limit.server";
 
+if (process.env["RENDER"] === "true" && process.env["HOMEHUB_PHOTO_RELEASE"] === "raster-v1") {
+  void import("./lib/photo-health.server")
+    .then((m) => m.reportPhotoHealth())
+    .catch(() => console.warn("ARELVONI_PHOTO_BOOT unavailable"));
+}
+
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };

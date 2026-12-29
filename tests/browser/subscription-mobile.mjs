@@ -324,13 +324,14 @@ try {
     ["仲介公司名稱", "CI brokerage qualification"],
     ["分店名稱", "CI branch"],
     ["仲介業許可字號", "CI-123"],
-    ["證照類別", "營業員"],
+
     ["證照字號", "CI-456"],
     ["聯絡信箱", "qualification@example.test"],
     ["聯絡電話", "0900000000"],
   ]) {
     await page.getByLabel(label, { exact: true }).fill(value);
   }
+  await page.getByLabel("證照類別").selectOption("不動產經紀營業員");
   const company = await page.getByLabel("仲介公司名稱").elementHandle();
   await company.evaluate((e) => {
     e.focus();
@@ -377,7 +378,7 @@ try {
   await page.getByRole("heading", { name: "CI brokerage qualification｜needs_revision" }).waitFor();
   await login("a");
   await page.getByText("申請狀態：待補件", { exact: true }).waitFor();
-  await page.getByLabel("仲介業許可字號").fill("");
+  await page.getByLabel("公司識別方式").selectOption("tax");
   await page.getByLabel("公司統編").fill("01234567");
   await page.getByLabel("證照字號").fill("CI-789");
   await button("補件並重新送審").click();

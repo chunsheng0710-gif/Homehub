@@ -24,8 +24,8 @@ export const getPhotos = createServerFn({ method: "POST" })
       .order("position");
     if (result.error) throw new Error("無法讀取照片");
     const { photoService } = await import("@/lib/photo-service.server");
-    const canUpload = await photoService(context.userId, data.listingId).available();
-    return { ownerId: context.userId, photos: result.data, canUpload };
+    const gate = await photoService(context.userId, data.listingId).check();
+    return { ownerId: context.userId, photos: result.data, gate, canUpload: gate === "ready" };
   });
 
 // Candidate transport remains fail-closed until the existing release gate is approved.
@@ -89,7 +89,11 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
     const { requirePhotoBinding } = await import("@/lib/photo-runtime.server");
     const { transformVariants } = await import("@/lib/photo-decoder.server");
-    const variants = await transformVariants(requirePhotoBinding(), bytes);
+    const variants = await transformVariants(requirePhotoBinding(), bytes).catch(async (error) => {
+      const { recordProcessingFailure } = await import("./photo-health.server");
+      return { problem: recordProcessingFailure(error) };
+    });
+    if ("problem" in variants) return { ownerId: context.userId, problem: variants.problem };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const photo = await service.reserve(variants.format);
     const paths: [string, string] = [photo.object_path, photo.thumbnail_path];
@@ -122,8 +126,11 @@ export const uploadPhoto = createServerFn({ method: "POST" })
       variants.main,
       variants.thumbnail,
       variants.format,
-    );
-    return { ownerId: context.userId };
+    ).catch(async (error) => {
+      (await import("./photo-health.server")).incident("upload");
+      throw error;
+    });
+    return { ownerId: context.userId, problem: null };
   });
 
 export const reorderPhotos = createServerFn({ method: "POST" })

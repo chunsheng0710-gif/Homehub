@@ -55,18 +55,29 @@ try {
   await page.getByRole("link", { name: "刊登物件", exact: true }).click();
   await button("上傳照片").click();
   assert.equal(await page.getByLabel("從相簿選取").count(), 0);
+  await page.getByLabel("先選相簿照片").setInputFiles("fixture.jpg");
+  await page.getByText(/待上傳 1 張/).waitFor();
   await page.getByLabel("物件標題").fill("CI inline");
   await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
   await page.getByLabel("行政區").selectOption("西屯區");
   await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
   await page.getByLabel("總價（萬元）").fill("1280.5001");
   await page.getByLabel("坪數").fill("20");
-  await button("上傳照片").click();
+  await button("預覽物件").click();
+  await page.getByText(/1280.5001 萬元/).waitFor();
+  assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
+  if (process.env.ENGINE === "webkit") {
+    await page.getByLabel(/自動建立私人草稿/).check();
+    await page.getByLabel("坪數").focus();
+    await page.getByLabel("坪數").blur();
+  } else await button("上傳照片").click();
   const input = page.getByLabel("從相簿選取");
   await input.waitFor();
-  assert.ok(await input.isEnabled());
-  await input.setInputFiles(["fixture.jpg", "fixture.png", "fixture.webp"]);
-  await page.getByText("已上傳 3 / 3 張").waitFor();
+  await page.getByText("已上傳 1 / 1 張").waitFor();
+  await page.getByText("物件照片（1/30）").waitFor();
+  await input.waitFor();
+  await input.setInputFiles(["fixture.png", "fixture.webp"]);
+  await page.getByText("已上傳 2 / 2 張").waitFor();
   console.log("PASS three images");
   await page.getByText("物件照片（3/30）").waitFor();
   await noOverflow();
@@ -211,6 +222,32 @@ try {
     assert.ok(!failed.ok);
   }
   console.log("PASS both agents blocked from service RPC and direct bucket upload");
+  if (process.env.FOUNDER_STORAGE_TEST === "loopback-only") {
+    assert.equal(await button("測試照片上傳").count(), 0);
+    await login("founder&aal=aal1");
+    await page.goto(base + "/account");
+    await page.getByRole("navigation", { name: "會員中心快速導覽" }).waitFor();
+    assert.equal(await button("測試照片上傳").count(), 0);
+    const allowed = async (m) =>
+      (
+        await fetch(api + "/rest/v1/rpc/current_platform_founder", {
+          method: "POST",
+          headers: { ...(await auth(m)), "content-type": "application/json" },
+          body: "{}",
+        })
+      ).json();
+    assert.equal(await allowed("founder&aal=aal1"), false);
+    assert.equal(await allowed("agent"), false);
+    assert.equal(await allowed("founder"), true);
+    await login("founder");
+    await page.goto(base + "/account#founder-photo-check");
+    await button("測試照片上傳").click();
+    await page.getByText(/主圖和縮圖已寫入/).waitFor();
+    await noOverflow();
+    await button("測試照片上傳").click();
+    await page.getByText(/請等 30 秒/).waitFor();
+    console.log("PASS founder private storage round trip");
+  }
 } finally {
   await browser.close();
 }

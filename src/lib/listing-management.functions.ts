@@ -81,7 +81,9 @@ export const changeListingPublication = createServerFn({ method: "POST" })
           _listing_id: data.listingId,
           _publish: data.publish,
         });
-    if (result.error || (data.publish && result.data !== true))
+    if (result.error || (data.publish && result.data !== true)) {
+      (await import("./photo-health.server")).incident("publish");
       throw new Error("操作失敗，請確認刊登額度、地址及物件狀態");
+    }
     return { ownerId: userId, success: true };
   });

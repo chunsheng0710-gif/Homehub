@@ -20,7 +20,10 @@ export const saveDraft = createServerFn({ method: "POST" })
       },
       _exact_address: data.exactAddress,
     });
-    if (result.error) throw new Error("草稿儲存失敗，請確認資料與房仲資格");
+    if (result.error) {
+      (await import("./photo-health.server")).incident("draft");
+      throw new Error("草稿儲存失敗，請確認資料與房仲資格");
+    }
     return { ownerId: userId, listingId: result.data };
   });
 

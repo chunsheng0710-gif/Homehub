@@ -93,6 +93,58 @@ function Home() {
   return (
     <>
       <HeroSearch />
+      {!!sale.data?.listings.length && (
+        <section className="mx-auto max-w-6xl px-5 py-12">
+          <SectionHeading
+            eyebrow="FOR SALE"
+            title="最新出售物件"
+            action={
+              <Link
+                to="/buy"
+                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+              >
+                看更多
+                <ArrowRight className="size-4" />
+              </Link>
+            }
+          />
+          {canDisplayPublicData(sale) && sale.data ? (
+            <div className="res-feed">
+              <PublicListingGrid listings={sale.data.listings} />
+            </div>
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+            </p>
+          )}
+        </section>
+      )}
+      {!!rent.data?.listings.length && (
+        <section className="mx-auto max-w-6xl px-5 pb-12">
+          <SectionHeading
+            eyebrow="FOR RENT"
+            title="最新出租物件"
+            action={
+              <Link
+                to="/rent"
+                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
+              >
+                看更多
+                <ArrowRight className="size-4" />
+              </Link>
+            }
+          />
+          {canDisplayPublicData(rent) && rent.data ? (
+            <div className="res-feed">
+              <PublicListingGrid listings={rent.data.listings} />
+            </div>
+          ) : (
+            <p className="py-6 text-sm text-muted-foreground">
+              {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
+            </p>
+          )}
+        </section>
+      )}
       <section className="res-tools">
         <a href="/?view=market">
           <Map />
@@ -138,58 +190,6 @@ function Home() {
           ))}
         </div>
       </section>
-      {sale.data?.listings.length !== 0 && (
-        <section className="mx-auto max-w-6xl px-5 py-12">
-          <SectionHeading
-            eyebrow="FOR SALE"
-            title="最新出售物件"
-            action={
-              <Link
-                to="/buy"
-                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-              >
-                看更多
-                <ArrowRight className="size-4" />
-              </Link>
-            }
-          />
-          {canDisplayPublicData(sale) && sale.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={sale.data.listings} />
-            </div>
-          ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-            </p>
-          )}
-        </section>
-      )}
-      {rent.data?.listings.length !== 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-12">
-          <SectionHeading
-            eyebrow="FOR RENT"
-            title="最新出租物件"
-            action={
-              <Link
-                to="/rent"
-                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-              >
-                看更多
-                <ArrowRight className="size-4" />
-              </Link>
-            }
-          />
-          {canDisplayPublicData(rent) && rent.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={rent.data.listings} />
-            </div>
-          ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-            </p>
-          )}
-        </section>
-      )}
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-elevated md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>

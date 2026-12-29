@@ -1,3 +1,4 @@
+import { FounderStorage } from "./FounderStorage";
 import { CarinaAccess } from "./CarinaAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useRef, useState } from "react";
@@ -104,6 +105,7 @@ export function FounderHQ({ userId }: { userId: string }) {
         <FounderOperations userId={userId} search={operations} setSearch={setOperations} />
       </div>
       <div id="founder-photo-check" className="av-anchor">
+        <FounderStorage userId={userId} />
         <FounderPhotoCheck key={userId} />
       </div>
     </section>
@@ -203,6 +205,11 @@ function FounderPanel({
                 }).format(query.dataUpdatedAt)}
               </time>
             </p>
+            {data.pendingApplications > 0 && (
+              <a href="#founder-review" className="block rounded-xl bg-secondary p-3 font-medium">
+                有 {data.pendingApplications} 件申請等候審核 →
+              </a>
+            )}
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[

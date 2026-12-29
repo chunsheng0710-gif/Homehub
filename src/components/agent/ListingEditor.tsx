@@ -1,4 +1,5 @@
 import { listingPriceTwd, priceInput } from "@/lib/listing-price";
+import { MOBILE_PHOTO_ACCEPT } from "@/lib/listing-photo";
 import { ListingPhotos } from "./ListingPhotos";
 import { readDraftInput } from "@/lib/listing-draft";
 import { useState, useRef } from "react";
@@ -78,6 +79,10 @@ function DraftForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [draftId, setDraftId] = useState(listingId);
+  const [queue, setQueue] = useState<File[]>([]);
+  const editEpoch = useRef(0);
+  const [auto, setAuto] = useState(false);
+  const [summary, setSummary] = useState("");
   const [photosOpen, setPhotosOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const saving = useRef(false);
@@ -119,6 +124,7 @@ function DraftForm({
       );
       return;
     }
+    editEpoch.current++;
     saving.current = true;
     setBusy(true);
     setError("");
@@ -128,7 +134,7 @@ function DraftForm({
       const saved = readDraftInput.parse({ listingId: result.listingId }).listingId;
       if (draftId && saved !== draftId) throw new Error("草稿不符");
       setDraftId(saved);
-      if (openPhotos) setPhotosOpen(true);
+      if (openPhotos || queue.length) setPhotosOpen(true);
       else await onSaved();
     } catch {
       setError("儲存失敗，請確認房仲資格及物件狀態。");
@@ -141,6 +147,37 @@ function DraftForm({
   return (
     <form
       ref={form}
+      onFocusCapture={() => {
+        editEpoch.current++;
+      }}
+      onChange={() => {
+        editEpoch.current++;
+        setSummary("");
+      }}
+      onBlur={(e) => {
+        if (
+          !auto ||
+          draftId ||
+          preview ||
+          e.relatedTarget ||
+          !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) ||
+          e.target.type === "file"
+        )
+          return;
+        const f = e.currentTarget;
+        const epoch = editEpoch.current;
+        window.setTimeout(() => {
+          if (
+            epoch === editEpoch.current &&
+            f.isConnected &&
+            f === form.current &&
+            document.activeElement === document.body &&
+            f.checkValidity() &&
+            !saving.current
+          )
+            void save(true);
+        }, 300);
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         void save(false);
@@ -153,9 +190,55 @@ function DraftForm({
           <h3 className="font-bold">物件照片</h3>
           <p className="text-sm leading-relaxed" role="status">
             {!draftId
-              ? "請先填完下方必填欄位。點選上傳照片會先儲存私人草稿，不會公開。"
+              ? "可先挑選已授權且遮蔽個資的照片。填完必填資料並儲存私人草稿後才會上傳，離開前請先儲存。"
               : "照片會直接存入這筆物件。文字修改請按「儲存物件」。"}
           </p>
+          {!draftId && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {["先選相簿照片", "先拍照"].map((label, i) => (
+                  <label
+                    key={label}
+                    className="relative min-h-11 p-3 rounded-lg bg-background focus-within:ring-2"
+                  >
+                    {label}
+                    <input
+                      type="file"
+                      className="absolute inset-0 h-full w-full opacity-0"
+                      accept={MOBILE_PHOTO_ACCEPT}
+                      multiple={!i}
+                      capture={i ? "environment" : undefined}
+                      disabled={locked}
+                      onChange={(e) => {
+                        const files = Array.from(e.currentTarget.files ?? []);
+                        e.currentTarget.value = "";
+                        if (queue.length + files.length > 30) {
+                          setError("最多 30 張");
+                          return;
+                        }
+                        setError("");
+                        setQueue([...queue, ...files]);
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+              <p className="text-sm">JPEG、PNG、WebP，最多 30 張。HEIC 請先轉 JPEG。</p>
+            </>
+          )}
+          {queue.length > 0 && (
+            <p role="status">
+              待上傳 {queue.length} 張 · 第一張為封面
+              <Button
+                type="button"
+                variant="outline"
+                disabled={locked}
+                onClick={() => setQueue([])}
+              >
+                清除選取
+              </Button>
+            </p>
+          )}
           <Button
             type="button"
             className="w-full min-h-12 rounded-xl"
@@ -170,10 +253,28 @@ function DraftForm({
           </Button>
           {!draftId && error && <p role="alert">{error}</p>}
           {photosOpen && draftId && (
-            <ListingPhotos userId={userId} listingId={draftId} onBusy={setPhotoBusy} />
+            <ListingPhotos
+              userId={userId}
+              listingId={draftId}
+              onBusy={setPhotoBusy}
+              initialFiles={queue}
+              onConsumed={() => setQueue([])}
+            />
           )}
         </section>
       )}
+      {!preview && !draftId && (
+        <label className="flex gap-2 items-center min-h-11 text-sm">
+          <input
+            type="checkbox"
+            checked={auto}
+            disabled={locked}
+            onChange={(e) => setAuto(e.target.checked)}
+          />
+          填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
+        </label>
+      )}
+      <h3 className="font-bold">基本資訊</h3>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1">
           交易類型
@@ -303,19 +404,51 @@ function DraftForm({
             />
           </label>
         ))}
-        <label>
-          <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} /> 有車位
-        </label>
-        <label className="grid gap-1 sm:col-span-2">
-          物件介紹（勿填私人地址或聯絡資料）
-          <textarea
-            name="description"
-            maxLength={10000}
-            defaultValue={initial?.description ?? ""}
-            className="min-h-28 rounded-lg border p-3"
-          />
-        </label>
+        <details className="sm:col-span-2">
+          <summary className="py-3 cursor-pointer">車位與物件介紹（選填）</summary>
+          <label>
+            <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} />{" "}
+            有車位
+          </label>
+          <label className="grid gap-1 sm:col-span-2">
+            物件介紹（勿填私人地址或聯絡資料）
+            <textarea
+              name="description"
+              maxLength={10000}
+              defaultValue={initial?.description ?? ""}
+              className="min-h-28 rounded-lg border p-3"
+            />
+          </label>
+        </details>
       </fieldset>
+      {!preview && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={locked}
+            onClick={() => {
+              if (!form.current?.reportValidity()) return;
+              const d = new FormData(form.current);
+              setSummary(
+                ["title", "city", "district", "street_label", "area_ping"]
+                  .map((k) => d.get(k))
+                  .join(" · ") +
+                  " 坪 · " +
+                  d.get("price_twd") +
+                  (transaction === "sale" ? " 萬元" : " 元/月"),
+              );
+            }}
+          >
+            預覽物件
+          </Button>
+          {summary && (
+            <p role="status" className="break-words p-4 bg-secondary rounded-xl">
+              {summary} · 私人預覽，刊登前須確認授權
+            </p>
+          )}
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
       {!preview && !draftId && (
         <Button
