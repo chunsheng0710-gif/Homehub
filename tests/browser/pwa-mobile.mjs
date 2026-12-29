@@ -58,6 +58,47 @@ async function testDisconnect(browser, request, base) {
   }
 }
 
+async function checkLogin(browser, engine, base) {
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  await ctx.route("**/*", (route) =>
+    [base, "http://127.0.0.1:54321"].includes(new URL(route.request().url()).origin)
+      ? route.continue()
+      : route.abort(),
+  );
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message.slice(0, 150)));
+  await page.goto(base + "/buy");
+  await page.goto(base + "/account");
+  await page.waitForURL(base + "/login");
+  await page.locator("input[type=email]").first().waitFor();
+  await page.goBack();
+  await page.waitForURL(base + "/buy");
+  for (const path of ["/account", "/login", "/account", "/account"]) {
+    await page.goto(base + path, { waitUntil: "domcontentloaded" });
+    await page.waitForURL(base + "/login");
+    const field = page.locator("input[type=email]").first();
+    await field.fill("isolated@example.test");
+    await field.press("Home");
+    await page.waitForTimeout(300);
+    assert.ok(await field.evaluate((el) => el === document.activeElement));
+    await page.keyboard.insertText("x");
+    assert.deepEqual(await field.evaluate((el) => [el.value, el === document.activeElement]), [
+      "xisolated@example.test",
+      true,
+    ]);
+    assert.equal(await page.locator("input[type=file]").count(), 0);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  console.log("PASS: anonymous account redirect, login focus and cursor " + engine.name());
+}
+
 const base = "http://127.0.0.1:5174";
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch();
@@ -132,6 +173,7 @@ for (const engine of [chromium, webkit]) {
       await page.goto(base + "/rent", { waitUntil: "domcontentloaded" });
       await page.getByRole("navigation", { name: "底部選單" }).waitFor();
     }
+    await checkLogin(browser, engine, base);
     console.log("PASS: PWA manifest, icons, theme, installation " + engine.name());
   } finally {
     await browser.close();
