@@ -176,7 +176,8 @@ export type Database = {
           from_status: Database["public"]["Enums"]["agent_application_status"];
           id: string;
           note: string | null;
-          reviewer_id: string;
+          reviewer_id: string | null;
+          carina_grant_id: string | null;
           to_status: Database["public"]["Enums"]["agent_application_status"];
         };
         ComputedFields: never;
@@ -186,7 +187,8 @@ export type Database = {
           from_status: Database["public"]["Enums"]["agent_application_status"];
           id?: string;
           note?: string | null;
-          reviewer_id: string;
+          reviewer_id?: string | null;
+          carina_grant_id?: string | null;
           to_status: Database["public"]["Enums"]["agent_application_status"];
         };
         Update: {
@@ -195,7 +197,8 @@ export type Database = {
           from_status?: Database["public"]["Enums"]["agent_application_status"];
           id?: string;
           note?: string | null;
-          reviewer_id?: string;
+          reviewer_id?: string | null;
+          carina_grant_id?: string | null;
           to_status?: Database["public"]["Enums"]["agent_application_status"];
         };
         Relationships: [
@@ -500,6 +503,10 @@ export type Database = {
       };
     };
     Functions: {
+      carina_control: {
+        Args: { _action: string; _fingerprint?: string };
+        Returns: Json;
+      };
       get_agent_pro_card: { Args: { _card: string }; Returns: Json };
       set_agent_pro_qualification: {
         Args: { _expected: string; _target: string; _valid_until: string | null; _reason: string };

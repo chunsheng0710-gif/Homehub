@@ -1,0 +1,33 @@
+import { fireEvent, render, screen, cleanup } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { CarinaAccess } from "@/components/founder/CarinaAccess";
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+afterEach(() => {
+  cleanup();
+  rpc.mockReset();
+});
+it("requires explicit fingerprint confirmation and supports fail-closed revocation", async () => {
+  render(<CarinaAccess />);
+  const authorize = screen.getByRole("button", { name: "授權 Carina 24 小時", hidden: true });
+  const input = screen.getByLabelText("配對指紋");
+  fireEvent.change(input, { target: { value: "not-a-fingerprint" } });
+  expect(authorize).toBeDisabled();
+  const fp = "carina-sha256:" + "a".repeat(64);
+  fireEvent.change(input, { target: { value: fp } });
+  expect(authorize).toBeDisabled();
+  fireEvent.click(screen.getByLabelText(/已核對指紋來源/));
+  rpc.mockResolvedValueOnce({ data: { expires: "2030-01-01T00:00:00Z", events: [] } });
+  fireEvent.click(authorize);
+  await screen.findByText(/授權到期時間/);
+  expect(rpc).toHaveBeenCalledWith("carina_control", { _action: "authorize", _fingerprint: fp });
+  expect(input).toHaveValue("");
+  rpc.mockResolvedValueOnce({ error: { message: "sensitive" } });
+  fireEvent.click(screen.getByText("立即撤銷授權"));
+  await screen.findByRole("alert");
+  expect(screen.queryByText(/授權到期時間|sensitive/)).toBeNull();
+  expect(rpc).toHaveBeenLastCalledWith("carina_control", { _action: "revoke" });
+  rpc.mockResolvedValueOnce({ data: { expires: null, events: [] } });
+  fireEvent.click(screen.getByText("立即撤銷授權"));
+  await screen.findByText("目前沒有有效授權");
+});

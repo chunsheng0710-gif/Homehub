@@ -126,7 +126,8 @@ export function AdminReview({
       <h3 className="font-semibold">近期審核紀錄</h3>
       {reviews.map((r) => (
         <p key={r.id} className="break-all mt-1 rounded-lg border bg-background p-3 text-sm">
-          {r.application_id}｜{r.from_status} → {r.to_status}｜{r.note}｜審核者 {r.reviewer_id}｜
+          {r.application_id}｜{r.from_status} → {r.to_status}｜{r.note}｜審核者{" "}
+          {r.carina_grant_id ? "Carina" : r.reviewer_id}｜
           {new Date(r.created_at).toLocaleString("zh-TW")}
         </p>
       ))}

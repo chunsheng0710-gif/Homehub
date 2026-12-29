@@ -1,3 +1,4 @@
+import { CarinaAccess } from "./CarinaAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -56,6 +57,7 @@ export function FounderHQ({ userId }: { userId: string }) {
       <nav aria-label="創辦人快速導覽" className="av-quick-nav">
         <a href="#founder-overview">營運總覽</a>
         <a href="#founder-review">審核中心</a>
+        <a href="#founder-carina">Carina 授權</a>
         <a href="#founder-preview">房仲預覽</a>
         <a href="#founder-qualification">名片資格</a>
         <a href="#founder-operations">物件管理</a>
@@ -66,6 +68,9 @@ export function FounderHQ({ userId }: { userId: string }) {
       </div>
       <div id="founder-review" className="av-anchor">
         <FounderReviewEntry key={userId + "-review"} userId={userId} />
+      </div>
+      <div id="founder-carina" className="av-anchor">
+        <CarinaAccess key={userId} />
       </div>
       <div id="founder-preview" className="av-anchor">
         <FounderAgentPreview key={userId} userId={userId} />
