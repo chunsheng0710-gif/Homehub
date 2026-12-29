@@ -50,10 +50,7 @@ function Index() {
   const valid = ADMINISTRATIVE_CITIES.includes(city) && districtsForCity(city).includes(district);
   if (params.get("view") === "market" || location.hash === "market-heading")
     return (
-      <div className="market-page">
-        <a href="/" className="av-kicker">
-          ← 返回首頁
-        </a>
+      <div className="atlas-page">
         <Suspense
           fallback={
             <div role="status" className="min-h-96 py-10">
