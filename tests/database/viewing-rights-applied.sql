@@ -31,3 +31,26 @@ BEGIN
     END IF;
   END LOOP;
 END $check$;
+
+-- Exercise the next application migration against the locked baseline. Never persist fixtures.
+BEGIN;
+\ir ../../scripts/release/arelvoni54.sql
+INSERT INTO auth.users(id,email) VALUES ('82000000-0000-4000-8000-000000000001','photo-owner@example.test'),('82000000-0000-4000-8000-000000000002','photo-other@example.test');
+INSERT INTO public.user_roles(user_id,role) VALUES ('82000000-0000-4000-8000-000000000001','agent'),('82000000-0000-4000-8000-000000000002','agent');
+INSERT INTO public.agent_applications(user_id,status) VALUES ('82000000-0000-4000-8000-000000000001','approved'),('82000000-0000-4000-8000-000000000002','approved');
+INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES('82000000-0000-4000-8000-000000000001',1) ON CONFLICT DO NOTHING;
+insert into auth.users(id,email) values('80000000-0000-4000-8000-000000000001','founder@example.test'); insert into public.platform_founder(user_id) values('80000000-0000-4000-8000-000000000001');
+\ir arelvoni54.sql
+\ir ../../scripts/release/arelvoni54-rollback.sql
+DO $$ BEGIN
+ IF to_regprocedure('public.av54_drops()') IS NOT NULL
+  OR has_schema_privilege('authenticated','av54','usage')
+  OR has_function_privilege('anon','av54.drops()','execute') THEN
+  RAISE EXCEPTION 'Rollback left application access';
+ END IF;
+END $$;
+ROLLBACK;
+DO $$ BEGIN
+ IF to_regnamespace('av54') IS NOT NULL THEN RAISE EXCEPTION 'Residual schema'; END IF;
+ RAISE NOTICE 'PASS: 5.4 price visibility, consent, metrics, owner isolation, MFA and rollback';
+END $$;
