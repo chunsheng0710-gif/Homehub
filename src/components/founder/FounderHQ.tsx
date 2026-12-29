@@ -46,9 +46,31 @@ export function FounderHQ({ userId }: { userId: string }) {
       </section>
     );
   }
-  if (!canDisplayPublicData(access) || access.data !== true) return null;
+  // Keep field nodes mounted across the 30s check. A paused, failed or denied
+  // check always removes the tree. Mask privileged content while rechecking.
+  const checking = access.isFetching && access.isFetchedAfterMount && access.isSuccess;
+  if ((!checking && !canDisplayPublicData(access)) || access.data !== true) return null;
   return (
-    <section className="mt-6 min-w-0 space-y-4" aria-label="創辦人營運工作台">
+    <section
+      className={
+        "mt-6 min-w-0 space-y-4" +
+        (checking ? " invisible [&_input:focus]:visible [&_textarea:focus]:visible" : "")
+      }
+      aria-busy={checking}
+      onSubmitCapture={(e) => {
+        if (checking) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onClickCapture={(e) => {
+        if (checking) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      aria-label="創辦人營運工作台"
+    >
       <div className="av-page-heading">
         <p className="av-kicker text-sky-deep">FOUNDER · OPERATIONS</p>
         <h2 className="mt-1 text-2xl font-semibold text-primary">創辦人營運工作台</h2>
@@ -111,11 +133,15 @@ function FounderPanel({
     queryKey: [...founderKey(userId), "overview"],
     queryFn: () => getFounderOverview({ data: { expectedOwner: userId } }),
   });
-  const data = canDisplayPublicData(query) && query.data?.ownerId === userId ? query.data : null;
+  const refreshing = query.isSuccess && query.isFetchedAfterMount && query.isFetching;
+  const data =
+    (refreshing || canDisplayPublicData(query)) && query.data?.ownerId === userId
+      ? query.data
+      : null;
   const input = adminChange.safeParse({ expectedOwner: userId, targetId, reason, grant });
 
   async function submit() {
-    if (!input.success || !confirmed || !data || pending.current) return;
+    if (refreshing || !input.success || !confirmed || !data || pending.current) return;
     pending.current = true;
     setConfirmed(false);
     setBusy(true);
@@ -138,7 +164,13 @@ function FounderPanel({
   }
 
   return (
-    <section className="av-surface min-w-0 space-y-6 p-4 sm:p-6">
+    <section
+      className={
+        "av-surface min-w-0 space-y-6 p-4 sm:p-6" +
+        (refreshing ? " invisible [&_input:focus]:visible [&_textarea:focus]:visible" : "")
+      }
+      aria-busy={refreshing}
+    >
       <h2 className="text-xl font-semibold tracking-tight text-primary">
         ARELVONI HQ 創辦人管理中心
       </h2>

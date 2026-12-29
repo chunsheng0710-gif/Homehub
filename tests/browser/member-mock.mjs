@@ -273,6 +273,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         application = {
           ...input,
           id: "86000000-0000-4000-8000-000000000001",
+          updated_at: new Date().toISOString(),
           status: "pending",
           created_at: new Date().toISOString(),
         };
@@ -324,17 +325,39 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(200, allowed);
       return true;
     }
-    if (qualificationFixture && name === "resubmit_agent_application") {
+    if (qualificationFixture && name === "resubmit_agent_application_v2") {
       if (application?.user_id !== id || application.status !== "needs_revision") {
         send(403, { message: "resubmit denied" });
         return true;
       }
       for (const key of Object.keys(input)) application[key.slice(1)] = input[key];
+      application.updated_at = new Date().toISOString();
       application.status = "pending";
       send(200, true);
       return true;
     }
-    if (qualificationFixture && name === "review_agent_application") {
+    if (
+      qualificationFixture &&
+      ["review_agent_application", "review_agent_checked"].includes(name)
+    ) {
+      if (name === "review_agent_checked") {
+        if (
+          application?.updated_at !== input._version ||
+          (input._decision === "approved" &&
+            (!input._business ||
+              !input._permit ||
+              !input._employment ||
+              !input._credential ||
+              !input._evidence ||
+              !input._license ||
+              !input._until))
+        ) {
+          send(403, { message: "missing verification" });
+          return true;
+        }
+        input._application_id = input._id;
+        input._new_status = input._decision;
+      }
       if (
         (!admins.has(id) && id !== authorizedFounder) ||
         !application ||

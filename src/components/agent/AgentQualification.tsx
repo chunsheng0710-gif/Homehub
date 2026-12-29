@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { qualificationSchema, type Qualification } from "@/lib/agent-validation"
 const fields: { key: keyof Qualification; label: string; max: number }[] = [
   { key: "brokerage_name", label: "仲介公司名稱", max: 100 },
   { key: "branch_name", label: "分店名稱", max: 100 },
+  { key: "company_tax_id", label: "公司統編", max: 8 },
   { key: "brokerage_license_number", label: "仲介業許可字號", max: 50 },
   { key: "credential_type", label: "證照類別", max: 50 },
   { key: "credential_number", label: "證照字號", max: 50 },
@@ -33,6 +34,7 @@ export function AgentQualification({ userId }: { userId: string }) {
       return data;
     },
   });
+  const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入申請資料中…</p>;
   if (query.isError) return <p role="alert">無法讀取申請資料，請重新整理。</p>;
@@ -42,12 +44,14 @@ export function AgentQualification({ userId }: { userId: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending.current) return;
     const form = new FormData(event.currentTarget);
     const parsed = qualificationSchema.safeParse(Object.fromEntries(form));
     if (!parsed.success) {
-      toast.error("請確認所有資格欄位及電子信箱");
+      toast.error("請填完整資料，統編限 8 位數，與經紀業許可字號擇一填寫。");
       return;
     }
+    pending.current = true;
     setBusy(true);
     try {
       await submitQualification({ data: parsed.data });
@@ -57,6 +61,7 @@ export function AgentQualification({ userId }: { userId: string }) {
     } catch {
       toast.error("送出失敗，請重新整理並確認申請狀態");
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -66,16 +71,32 @@ export function AgentQualification({ userId }: { userId: string }) {
       {application && <p role="status">申請狀態：{statusNames[application.status]}</p>}
       {canSubmit && (
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
+          <p className="text-sm sm:col-span-2">
+            公司統編或經紀業許可字號擇一填寫。證照字號請填本人證明上的完整字號。
+          </p>
+          {application && reviews[0]?.note && (
+            <p className="sm:col-span-2 break-words">上次審核意見：{reviews[0].note}</p>
+          )}
           {fields.map(({ key, label, max }) => (
-            <label key={key} className="grid gap-1 text-sm">
+            <label key={key} className="grid min-w-0 gap-1 text-sm">
               {label}
               <input
                 name={key}
-                required
+                required={key !== "company_tax_id" && key !== "brokerage_license_number"}
+                inputMode={key === "company_tax_id" ? "numeric" : undefined}
+                placeholder={
+                  key === "company_tax_id"
+                    ? "8 位數字，例如 01234567"
+                    : key === "brokerage_license_number"
+                      ? "照抄許可文件完整文號，勿填統編"
+                      : key === "credential_type"
+                        ? "例如 不動產經紀營業員"
+                        : undefined
+                }
                 maxLength={max}
                 type={key === "contact_email" ? "email" : key === "contact_phone" ? "tel" : "text"}
                 defaultValue={application?.[key] ?? ""}
-                className="min-h-11 rounded-lg border border-border bg-background px-3"
+                className="w-full min-w-0 text-base min-h-11 rounded-lg border border-border bg-background px-3"
               />
             </label>
           ))}

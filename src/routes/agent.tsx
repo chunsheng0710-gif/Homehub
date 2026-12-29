@@ -6,9 +6,13 @@ import { z } from "zod";
 
 export const Route = createFileRoute("/agent")({
   ssr: false,
-  validateSearch: (raw: Record<string, unknown>): { card?: string } => {
+  validateSearch: (raw: Record<string, unknown>): { card?: string; create?: boolean } => {
     const card = z.string().uuid().safeParse(raw["card"]);
-    return card.success ? { card: card.data } : {};
+    return card.success
+      ? { card: card.data }
+      : raw["create"] === true || raw["create"] === "true"
+        ? { create: true }
+        : {};
   },
   head: () => ({
     meta: [{ title: "房仲物件後台｜ARELVONI 寓序里" }, { name: "robots", content: "noindex" }],
@@ -18,7 +22,7 @@ export const Route = createFileRoute("/agent")({
 
 function AgentPage() {
   const { user, isLoading } = useAuth();
-  const { card } = Route.useSearch();
+  const { card, create } = Route.useSearch();
   if (card)
     return (
       <main className="mx-auto max-w-3xl px-5 py-8">
@@ -35,7 +39,11 @@ function AgentPage() {
       {isLoading ? (
         <p>確認登入身分中…</p>
       ) : user ? (
-        <ListingDashboard key={user.id} userId={user.id} />
+        <ListingDashboard
+          startNew={create === true}
+          key={user.id + String(create)}
+          userId={user.id}
+        />
       ) : (
         <Link
           to="/auth"

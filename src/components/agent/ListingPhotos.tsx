@@ -137,7 +137,7 @@ export function ListingPhotos({
       <p className="text-sm">第一張為封面。僅可管理草稿及已下架物件。</p>
       <p className="text-sm">
         JPEG、PNG、WebP，每張最多 150 MB、4,000 萬像素。會移除定位資訊並壓縮至 3 MB 內。HEIC／HEIF
-        請先轉為 JPEG。
+        請用 iPhone「檔案」長按照片，選「快速動作」→「轉換影像」→ JPEG 後再選取。
       </p>
       {!canUpload ? (
         <p role="status">照片上傳尚未開放或物件無法編輯。草稿可保留，請稍後重新整理。</p>

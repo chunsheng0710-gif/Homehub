@@ -1,0 +1,176 @@
+// Requires loopback-only disposable PG, Storage, PostgREST, mock Auth, synthetic fixtures and a failed fourth thumbnail write.
+import { chromium, webkit } from "playwright";
+import assert from "node:assert/strict";
+
+const base = "http://127.0.0.1:5173";
+const api = "http://127.0.0.1:54321";
+const agent = "82000000-0000-4000-8000-000000000001";
+if (
+  process.env.ISOLATED_PHOTO_TEST !== "loopback-only" ||
+  process.env.SUPABASE_URL !== "http://127.0.0.1:54321"
+)
+  throw Error("Requires disposable local stack");
+const browser = await (process.env.ENGINE === "webkit" ? webkit : chromium).launch();
+try {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    timezoneId: "Asia/Taipei",
+    serviceWorkers: "block",
+  });
+  await context.route("**/*", (route) => {
+    const origin = new URL(route.request().url()).origin;
+    return origin === base || origin === api ? route.continue() : route.abort();
+  });
+  const page = await context.newPage();
+  const visible = (locator) => locator.waitFor({ state: "visible", timeout: 45000 });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const control = async (path) =>
+    assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
+  async function login(member) {
+    const session = await (await fetch(api + "/__test/session?member=" + member)).json();
+    await page.route(
+      base + "/__local-login",
+      (route) => route.fulfill({ contentType: "text/html", body: "<title>test</title>" }),
+      { times: 1 },
+    );
+    await page.goto(base + "/__local-login");
+    await page.evaluate(
+      (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
+      session,
+    );
+    await page.goto(base + "/agent");
+  }
+  async function noOverflow() {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+
+  await control("/__test/reset");
+  await control("/__test/member-reset");
+  await control("/__test/listing-fixture");
+  await login("agent");
+  page.setDefaultTimeout(20000);
+  await button("管理照片").click();
+  const input = page.getByLabel("從相簿選取");
+  await input.waitFor();
+  assert.ok(await input.isEnabled());
+  await input.setInputFiles(["fixture.jpg", "fixture.png", "fixture.webp"]);
+  await page.getByText("已上傳 3 / 3 張").waitFor();
+  console.log("PASS three images");
+  await page.getByText("物件照片（3/30）").waitFor();
+  await noOverflow();
+  await button("預覽縮圖").first().click();
+  await page.getByAltText("物件照片預覽").evaluate((e) => e.decode());
+  await button("收起縮圖").click();
+  console.log("PASS private thumbnail");
+  const id = "51000000-0000-4000-8000-000000000001";
+  const endpoint = base + "/api/listing-photos/" + id;
+  const auth = async (m) => ({
+    Authorization:
+      "Bearer " + (await (await fetch(api + "/__test/session?member=" + m)).json()).access_token,
+    apikey: process.env.SUPABASE_PUBLISHABLE_KEY,
+  });
+  const a = await auth("agent"),
+    b = await auth("otherAgent");
+  const inventory = async (headers) =>
+    (await fetch(api + "/rest/v1/listing_photos?order=position", { headers })).json();
+  const rows = await inventory(a);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(await inventory(b), []);
+  const storage = api + "/storage/v1/object/authenticated/listing-photos/" + rows[0].object_path;
+  assert.equal((await fetch(storage, { headers: a })).status, 200);
+  assert.ok(!(await fetch(storage, { headers: b })).ok);
+  assert.equal((await fetch(endpoint)).status, 404);
+  console.log("PASS private draft and cross-account storage");
+  await button("設為封面").nth(2).click();
+  await button("重新整理照片").click();
+  assert.equal((await inventory(a))[0].id, rows[2].id);
+  await button("關閉照片管理").click();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(base + "/agent");
+  await page.getByText("請先登入房仲帳號").waitFor();
+  await login("agent");
+  await button("管理照片").click();
+  await page.getByText("物件照片（3/30）").waitFor();
+  for (let i = 0; i < 3; i++) {
+    await button("預覽縮圖").nth(i).click();
+    await page.getByAltText("物件照片預覽").evaluate((e) => e.decode());
+    await button("收起縮圖").click();
+  }
+  assert.deepEqual(
+    (await inventory(a)).map((r) => r.id),
+    [rows[2].id, rows[0].id, rows[1].id],
+  );
+  console.log("PASS re-login, three persisted previews and saved cover order");
+  await button("關閉照片管理").click();
+  await page.getByLabel(/我已取得本物件刊登委託/).check();
+  await button("上架").click();
+  await button("下架").waitFor({ timeout: 5000 });
+  const published = await fetch(endpoint);
+  assert.equal(published.status, 200);
+  assert.deepEqual((await published.json()).ids, [rows[2].id, rows[0].id, rows[1].id]);
+  for (const r of rows)
+    for (const v of ["main", "thumb"]) {
+      const res = await fetch(endpoint + "/" + r.id + "/" + v);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get("cache-control"), /no-store/);
+      const image = Buffer.from(await res.arrayBuffer());
+      assert.ok(image.length > 30 && !image.includes("private-test") && !image.includes("EXIF"));
+    }
+  console.log("PASS cover order, publication, six public variants, metadata");
+  await button("下架").click();
+  await button("管理照片").waitFor();
+  assert.equal((await fetch(endpoint + "/" + rows[0].id + "/main")).status, 404);
+  console.log("PASS unlisted no longer accessible");
+  await button("管理照片").click();
+  page.on("dialog", (d) => d.accept());
+  await button("刪除").last().click();
+  await page.getByText("物件照片（2/30）").waitFor();
+  assert.equal((await inventory(a)).length, 2);
+  console.log("PASS deletion");
+  await page.getByLabel("使用相機拍照").setInputFiles("fixture.jpg");
+  await page.getByText(/未能確認，已停止/).waitFor();
+  assert.equal((await inventory(a)).length, 2);
+  console.log("PASS injected thumbnail failure releases reservation");
+  await input.setInputFiles(Array(29).fill("fixture.png"));
+  await page.getByText(/尚可加入 28 張/).waitFor();
+  await input.setInputFiles({
+    name: "fake.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("invalid"),
+  });
+  await page.getByText(/第 1 張無法處理/).waitFor();
+  console.log("PASS quota and invalid file");
+  await page.locator("input[capture]:enabled").waitFor();
+  await page.getByLabel("使用相機拍照").setInputFiles("large.jpg");
+  await page.getByText("物件照片（3/30）").waitFor();
+  console.log("PASS camera input with synthetic 4032x3024 JPEG");
+  await page.locator("input[multiple]:enabled").waitFor();
+  await input.setInputFiles(Array(27).fill("fixture.jpg"));
+  await page.getByText("物件照片（30/30）").waitFor({ timeout: 100000 });
+  assert.ok(await input.isDisabled());
+  assert.ok(await page.getByLabel("使用相機拍照").isDisabled());
+  const full = await inventory(a);
+  assert.equal(full.length, 30);
+  assert.equal(new Set(full.map((r) => r.position)).size, 30);
+  assert.ok(full.every((r) => r.ready));
+  console.log("PASS 30 ready pairs and both inputs disabled");
+  for (const headers of [a, b]) {
+    const direct = await fetch(api + "/rest/v1/rpc/listing_photo_service_v1", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ _owner: agent, _listing: id, _mime: "image/jpeg", _finish: null }),
+    });
+    assert.equal(direct.status, 403);
+    const failed = await fetch(api + "/storage/v1/object/listing-photos/" + id + "/invalid.jpg", {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "image/jpeg" },
+      body: await (await import("node:fs/promises")).readFile("fixture.jpg"),
+    });
+    assert.ok(!failed.ok);
+  }
+  console.log("PASS both agents blocked from service RPC and direct bucket upload");
+} finally {
+  await browser.close();
+}

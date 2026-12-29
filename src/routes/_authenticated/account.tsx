@@ -1,5 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Briefcase,
   CalendarDays,
@@ -93,6 +93,40 @@ function AccountContent({ userId }: { userId: string }) {
       </div>
 
       {data.profile.status === "active" && (
+        <section
+          aria-label="房仲刊登服務"
+          className="mt-5 grid gap-3 rounded-2xl bg-primary p-4 text-primary-foreground"
+        >
+          {data.roles.includes("agent") && data.agentApplication?.status === "approved" ? (
+            <>
+              <Link
+                className="grid min-h-12 place-items-center rounded-xl bg-white font-bold text-[#0B1B32]"
+                to="/agent"
+                search={{ create: true }}
+              >
+                刊登物件
+              </Link>
+              <Link className="grid min-h-11 place-items-center font-semibold" to="/agent">
+                房仲後台 · 草稿與照片管理
+              </Link>
+            </>
+          ) : (
+            <a
+              className="grid min-h-11 place-items-center font-semibold"
+              href="#account-qualification"
+            >
+              {data.agentApplication?.status === "pending"
+                ? "房仲審核中 · 查看進度"
+                : data.agentApplication?.status === "approved"
+                  ? "資格已核准 · 請重新確認刊登權限"
+                  : data.agentApplication
+                    ? "修正資料並重新送審"
+                    : "想刊登物件？申請房仲資格"}
+            </a>
+          )}
+        </section>
+      )}
+      {data.profile.status === "active" && (
         <nav aria-label="會員中心快速導覽" className="av-quick-nav mt-4">
           <a href="#account-security">帳號安全</a>
           <a href="#account-search">找房中心</a>
@@ -177,7 +211,7 @@ function AccountContent({ userId }: { userId: string }) {
           <div>
             <h2 className="text-lg font-semibold text-primary">申請成為房仲</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              送出後會以「審核中」保存。未來管理員核准前，不會取得房仲角色或物件刊登權限。
+              核准後可從本頁上方進入房仲後台，儲存草稿後即可管理照片。
             </p>
           </div>
         </div>

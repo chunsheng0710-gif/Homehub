@@ -222,6 +222,7 @@ export type Database = {
         Row: {
           branch_name: string | null;
           brokerage_license_number: string | null;
+          company_tax_id: string | null;
           brokerage_name: string | null;
           contact_email: string | null;
           contact_phone: string | null;
@@ -237,6 +238,7 @@ export type Database = {
         Insert: {
           branch_name?: string | null;
           brokerage_license_number?: string | null;
+          company_tax_id?: string | null;
           brokerage_name?: string | null;
           contact_email?: string | null;
           contact_phone?: string | null;
@@ -251,6 +253,7 @@ export type Database = {
         Update: {
           branch_name?: string | null;
           brokerage_license_number?: string | null;
+          company_tax_id?: string | null;
           brokerage_name?: string | null;
           contact_email?: string | null;
           contact_phone?: string | null;
@@ -648,6 +651,35 @@ export type Database = {
         Args: { _listing: string };
         Returns: boolean;
       };
+      resubmit_agent_application_v2: {
+        Args: {
+          _company_tax_id: string;
+          _brokerage_name: string;
+          _branch_name: string;
+          _brokerage_license_number: string;
+          _credential_type: string;
+          _credential_number: string;
+          _contact_email: string;
+          _contact_phone: string;
+        };
+        Returns: Database["public"]["Tables"]["agent_applications"]["Row"];
+      };
+      review_agent_checked: {
+        Args: {
+          _id: string;
+          _version: string;
+          _decision: string;
+          _note: string;
+          _business: boolean;
+          _permit: boolean;
+          _credential: boolean;
+          _employment: boolean;
+          _license: string;
+          _until: string | null;
+          _evidence: string;
+        };
+        Returns: boolean;
+      };
       resubmit_agent_application: {
         Args: {
           _brokerage_name: string;
@@ -676,6 +708,7 @@ export type Database = {
         Returns: {
           branch_name: string | null;
           brokerage_license_number: string | null;
+          company_tax_id: string | null;
           brokerage_name: string | null;
           contact_email: string | null;
           contact_phone: string | null;

@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       observed = true;
       const nextId = session?.user.id ?? null;
+      const sameSessionUser = currentId !== null && currentId === nextId;
       if (currentId !== nextId || event === "SIGNED_OUT" || event === "USER_UPDATED") {
         clearPrivateQueries(queryClient);
       }
@@ -44,7 +45,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") queryClient.clear();
       else void queryClient.invalidateQueries();
-      void router.invalidate();
+      // Supabase can repeat SIGNED_IN on tab focus. Preserve the active route,
+      // while queries above still revalidate ownership and signed privileges.
+      if (event !== "SIGNED_IN" || !sameSessionUser) void router.invalidate();
     });
 
     return () => {

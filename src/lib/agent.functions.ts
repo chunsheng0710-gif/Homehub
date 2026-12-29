@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { qualificationSchema, reviewSchema } from "@/lib/agent-validation";
+import { qualificationSchema, registryReview } from "@/lib/agent-validation";
 
 export const getAgentProgress = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -41,12 +41,18 @@ export const submitQualification = createServerFn({ method: "POST" })
       .maybeSingle();
     if (existing.error) throw new Error("無法讀取申請");
     if (!existing.data) {
-      const result = await supabase.from("agent_applications").insert({ ...data, user_id: userId });
+      const result = await supabase.from("agent_applications").insert({
+        ...data,
+        company_tax_id: data.company_tax_id || null,
+        brokerage_license_number: data.brokerage_license_number || null,
+        user_id: userId,
+      });
       if (result.error) throw new Error("申請未送出，請重新整理後再試");
     } else {
       if (!["needs_revision", "rejected"].includes(existing.data.status))
         throw new Error("目前狀態不可重新送審");
-      const result = await supabase.rpc("resubmit_agent_application", {
+      const result = await supabase.rpc("resubmit_agent_application_v2", {
+        _company_tax_id: data.company_tax_id,
         _brokerage_name: data.brokerage_name,
         _branch_name: data.branch_name,
         _brokerage_license_number: data.brokerage_license_number,
@@ -94,7 +100,7 @@ export const getAdminReviewQueue = createServerFn({ method: "GET" })
 
 export const reviewQualification = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => reviewSchema.parse(input))
+  .inputValidator((input) => registryReview.parse(input))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
     const admin = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
@@ -103,10 +109,18 @@ export const reviewQualification = createServerFn({ method: "POST" })
       const founder = await supabase.rpc("current_platform_founder");
       if (founder.error || founder.data !== true) throw new Error("需要管理員或創辦人 MFA 權限");
     }
-    const result = await supabase.rpc("review_agent_application", {
-      _application_id: data.applicationId,
-      _new_status: data.status,
+    const result = await supabase.rpc("review_agent_checked", {
+      _id: data.applicationId,
+      _version: data.version,
+      _decision: data.status,
       _note: data.note,
+      _business: data.business,
+      _permit: data.permit,
+      _credential: data.credential,
+      _employment: data.employment,
+      _license: data.license,
+      _until: data.until || null,
+      _evidence: data.evidence,
     });
     if (result.error) throw new Error("審核失敗，請確認資格資料與目前狀態");
     return { success: true };

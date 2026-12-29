@@ -171,22 +171,25 @@ try {
   await fetch(api + "/__test/member-reset", { method: "POST" });
   await fetch(api + "/__test/listing-fixture", { method: "POST" });
   const listingOwner = await login("agent");
-  await page.goto(base + "/agent");
+  await page.getByRole("link", { name: "刊登物件", exact: true }).click();
   await page.getByRole("heading", { name: "刊登額度" }).waitFor();
   await page.getByText(/可用額度 15 件｜剩餘 15 件/).waitFor();
   for (const mode of ["sale", "rent"]) {
-    await button("新增物件").click();
+    if (mode === "rent") await button("新增物件").click();
     await page.getByLabel("交易類型").selectOption(mode);
     await page.getByLabel("物件標題").fill("CI lifecycle " + mode);
     await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
     await page.getByLabel("行政區").selectOption("西屯區");
     await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
-    await page.getByLabel(mode === "sale" ? "總價（元）" : "月租（元）").fill("20000");
+    await page
+      .getByLabel(mode === "sale" ? "總價（萬元）" : "月租（元）")
+      .fill(mode === "sale" ? "1280.5001" : "20000");
     await page.getByLabel("坪數").fill("20");
     await button("儲存物件").click();
     const card = page.locator("article").filter({ hasText: "CI lifecycle " + mode });
     const publish = card.getByRole("button", { name: "上架", exact: true });
     await publish.waitFor();
+    assert.match(await card.innerText(), mode === "sale" ? /12,805,001/ : /20,000/);
     assert.ok(await publish.isDisabled());
     await card.getByLabel(/我已取得本物件刊登委託/).check();
     await publish.click();
@@ -197,6 +200,7 @@ try {
   const sale = page.locator("article").filter({ hasText: "CI lifecycle sale" });
   await sale.getByRole("button", { name: "下架", exact: true }).click();
   await sale.getByRole("button", { name: "編輯物件", exact: true }).click();
+  assert.equal(await page.getByLabel("總價（萬元）").inputValue(), "1280.5001");
   await page.getByLabel("物件標題").fill("CI lifecycle edited");
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
@@ -343,10 +347,18 @@ try {
   await page.getByRole("heading", { name: "CI brokerage qualification｜needs_revision" }).waitFor();
   await login("a");
   await page.getByText("申請狀態：待補件", { exact: true }).waitFor();
+  await page.getByLabel("仲介業許可字號").fill("");
+  await page.getByLabel("公司統編").fill("01234567");
   await page.getByLabel("證照字號").fill("CI-789");
   await button("補件並重新送審").click();
   await page.getByText("申請狀態：審核中", { exact: true }).waitFor();
   await login("admin");
+  await page.getByText(/統編：01234567/).waitFor();
+  for (const k of ["business", "permit", "credential", "employment"])
+    await page.locator('input[name="' + k + '"]').check();
+  await page.getByLabel("官方許可字號").fill("CI-123");
+  await page.getByLabel("查核依據").fill("isolated fixture");
+  await page.getByLabel("證照有效期限").fill("2099-01-01");
   await page.getByLabel("審核結果").selectOption("approved");
   await button("確認審核").click();
   await page.getByText("創始房仲名額：1 / 30（90 天、15 件）").waitFor();

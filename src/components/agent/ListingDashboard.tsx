@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ListingPhotos } from "@/components/agent/ListingPhotos";
@@ -13,7 +13,13 @@ import { changeListingPublication, getListingDashboard } from "@/lib/listing-man
 const labels = { all: "全部", draft: "草稿", published: "已上架", unlisted: "已下架" } as const;
 type Filter = keyof typeof labels;
 
-export function ListingDashboard({ userId }: { userId: string }) {
+export function ListingDashboard({
+  userId,
+  startNew = false,
+}: {
+  userId: string;
+  startNew?: boolean;
+}) {
   const [declaration, declare] = useState("");
   const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
@@ -21,7 +27,12 @@ export function ListingDashboard({ userId }: { userId: string }) {
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoListing, setPhotoListing] = useState<string | null>(null);
-  const [editor, setEditor] = useState<string | null | undefined>(undefined);
+  const [editor, setEditor] = useState<string | null | undefined>(startNew ? null : undefined);
+  const navigate = useNavigate();
+  function closeEditor() {
+    setEditor(undefined);
+    if (startNew) void navigate({ to: "/agent", search: {}, replace: true });
+  }
   const client = useQueryClient();
   const key = privateQueryKey("listing-dashboard", userId);
   const query = useQuery({
@@ -102,9 +113,9 @@ export function ListingDashboard({ userId }: { userId: string }) {
           key={editor ?? "new"}
           userId={userId}
           listingId={editor}
-          onClose={() => setEditor(undefined)}
+          onClose={closeEditor}
           onSaved={async () => {
-            setEditor(undefined);
+            closeEditor();
             await client.invalidateQueries({ queryKey: key });
           }}
         />

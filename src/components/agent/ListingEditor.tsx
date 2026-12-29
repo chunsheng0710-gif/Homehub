@@ -1,3 +1,4 @@
+import { listingPriceTwd, priceInput } from "@/lib/listing-price";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
@@ -92,7 +93,7 @@ function DraftForm({
         city: str("city"),
         district: str("district"),
         street_label: str("street_label"),
-        price_twd: num("price_twd"),
+        price_twd: listingPriceTwd(str("price_twd"), transaction),
         area_ping: num("area_ping"),
         bedrooms: num("bedrooms"),
         living_rooms: num("living_rooms"),
@@ -213,16 +214,26 @@ function DraftForm({
             className={inputClass}
           />
         </label>
+        <label key={transaction} className="grid gap-1">
+          {transaction === "sale" ? "總價（萬元）" : "月租（元）"}
+          <input
+            name="price_twd"
+            required
+            inputMode={transaction === "sale" ? "decimal" : "numeric"}
+            pattern={transaction === "sale" ? "[0-9]+([.][0-9]{1,4})?" : "[0-9]+"}
+            placeholder={
+              transaction === "sale" ? "例如 1280.5，最多 4 位小數" : "例如 20000 元／月"
+            }
+            defaultValue={
+              initial?.transaction_type === transaction
+                ? priceInput(initial.price_twd, transaction)
+                : ""
+            }
+            className={inputClass}
+          />
+        </label>
         {(
           [
-            [
-              "price_twd",
-              transaction === "sale" ? "總價（元）" : "月租（元）",
-              1,
-              100000000000,
-              1,
-              true,
-            ],
             ["area_ping", "坪數", 0.01, 100000, 0.01, true],
             ["bedrooms", "房", 0, 100, 1, true],
             ["living_rooms", "廳", 0, 100, 1, true],

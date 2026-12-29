@@ -102,6 +102,25 @@ try {
   }
   console.log("PASS: founder 3.0 scoped module navigation at 390px");
   const directory = page.getByRole("region", { name: "會員查詢" });
+  const typing = directory.getByLabel("會員名稱或 UUID");
+  await typing.fill("中區正在輸入");
+  const original = await typing.elementHandle();
+  await typing.evaluate((e) => {
+    e.focus();
+    e.setSelectionRange(2, 2);
+  });
+  // Include a full 30s background permission check.
+  await page.waitForTimeout(33500);
+  assert.deepEqual(
+    await original.evaluate((e) => [
+      e.isConnected,
+      document.activeElement === e,
+      e.selectionStart,
+      e.value,
+    ]),
+    [true, true, 2, "中區正在輸入"],
+  );
+  console.log("PASS: focus and selection survive the background MFA recheck");
   await directory.getByLabel("會員名稱或 UUID").fill(target);
   await directory.getByRole("button", { name: "搜尋會員" }).click();
   await directory.getByText("UUID：" + target, { exact: true }).waitFor();
