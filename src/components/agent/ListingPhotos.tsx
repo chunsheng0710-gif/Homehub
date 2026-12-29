@@ -6,7 +6,15 @@ import { MOBILE_PHOTO_ACCEPT, preparePhoto } from "@/lib/listing-photo";
 import { getPhotos, uploadPhoto, deletePhoto, reorderPhotos } from "@/lib/listing-photo.functions";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 
-export function ListingPhotos({ userId, listingId }: { userId: string; listingId: string }) {
+export function ListingPhotos({
+  userId,
+  listingId,
+  onBusy,
+}: {
+  userId: string;
+  listingId: string;
+  onBusy: (value: boolean) => void;
+}) {
   const client = useQueryClient();
   const key = [...privateQueryKey("listing-photos", userId), listingId];
   const identity = { listingId, expectedOwner: userId };
@@ -36,6 +44,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
     if (running.current) return;
     running.current = true;
     setProgress("");
+    onBusy(true);
     setBusy(true);
     setError("");
     try {
@@ -50,6 +59,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
         ]);
       } finally {
         running.current = false;
+        onBusy(false);
         setBusy(false);
       }
     }
@@ -168,6 +178,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
       {error && <p role="alert">{error}</p>}
       {ready.map((photo, index) => (
         <div key={photo.id} className="space-y-2 rounded border p-3">
+          {photo.thumbnail_path && <PrivatePreview path={photo.thumbnail_path} />}
           <p>{index === 0 ? "封面" : "照片 " + (index + 1)}</p>
           <Button
             variant="outline"
@@ -176,7 +187,7 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
               void act(async () => {
                 const result = await supabase.storage
                   .from("listing-photos")
-                  .download(photo.object_path);
+                  .download(photo.object_path, {}, { cache: "no-store" });
                 if (result.error) throw result.error;
                 const url = URL.createObjectURL(result.data);
                 const link = document.createElement("a");
@@ -230,5 +241,63 @@ export function ListingPhotos({ userId, listingId }: { userId: string; listingId
       ))}
       {photos.length !== ready.length && <p>部分照片處理中，暫時不能排序。</p>}
     </section>
+  );
+}
+
+function PrivatePreview({ path }: { path: string }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    let objectUrl = "";
+    async function load() {
+      try {
+        const { data, error } = await supabase.storage
+          .from("listing-photos")
+          .download(path, {}, { cache: "no-store", signal: controller.signal });
+        if (
+          error ||
+          !data ||
+          !["image/jpeg", "image/webp"].includes(data.type) ||
+          data.size > 3 * 1024 * 1024
+        )
+          throw new Error();
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(data);
+        setUrl(objectUrl);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      }
+    }
+    void load();
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [open, path]);
+  return (
+    <div>
+      <Button
+        variant="outline"
+        aria-expanded={open}
+        onClick={() => {
+          setUrl("");
+          setFailed(false);
+          setOpen(!open);
+        }}
+      >
+        {open ? "收起縮圖" : "預覽縮圖"}
+      </Button>
+      {open &&
+        (failed ? (
+          <p role="alert">縮圖讀取失敗，請收起後重試。</p>
+        ) : url ? (
+          <img alt="物件照片預覽" src={url} className="mt-2 h-44 w-full object-contain" />
+        ) : (
+          <p role="status">讀取縮圖中…</p>
+        ))}
+    </div>
   );
 }

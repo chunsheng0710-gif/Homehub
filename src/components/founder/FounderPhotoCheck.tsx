@@ -33,7 +33,7 @@ export function FounderPhotoCheck() {
     <section className="space-y-3 rounded-xl border p-3" aria-label="手機照片相容性驗收">
       <h3 className="font-bold">手機照片相容性驗收</h3>
       <p className="text-sm text-muted-foreground">
-        僅在這台手機處理測試照片，不上傳、不儲存、不建立物件。正式照片上傳仍未開放。
+        僅在這台手機處理測試照片，不上傳、不儲存、不建立物件。正式上傳狀態請見房仲後台。
       </p>
       <label className="block text-sm">
         選擇測試照片

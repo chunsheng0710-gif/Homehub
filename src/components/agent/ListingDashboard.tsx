@@ -19,6 +19,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [photoListing, setPhotoListing] = useState<string | null>(null);
   const [editor, setEditor] = useState<string | null | undefined>(undefined);
   const client = useQueryClient();
@@ -110,8 +111,15 @@ export function ListingDashboard({ userId }: { userId: string }) {
       )}
       {photoListing && (
         <div>
-          <Button onClick={() => setPhotoListing(null)}>關閉照片管理</Button>
-          <ListingPhotos key={photoListing} userId={userId} listingId={photoListing} />
+          <Button disabled={photoBusy} onClick={() => setPhotoListing(null)}>
+            關閉照片管理
+          </Button>
+          <ListingPhotos
+            onBusy={setPhotoBusy}
+            key={photoListing}
+            userId={userId}
+            listingId={photoListing}
+          />
         </div>
       )}
       <div id="agent-inventory" className="av-anchor grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -180,6 +188,7 @@ export function ListingDashboard({ userId }: { userId: string }) {
           {row.status !== "published" && (
             <Button
               variant="outline"
+              disabled={photoBusy}
               onClick={() => {
                 declare("");
                 setPhotoListing(row.id);

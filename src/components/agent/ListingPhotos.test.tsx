@@ -1,0 +1,55 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { ListingPhotos } from "./ListingPhotos";
+
+const { upload, prepare } = vi.hoisted(() => ({ upload: vi.fn(), prepare: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/listing-photo.functions", () => ({
+  getPhotos: async () => ({ ownerId: "owner", photos: [], canUpload: true }),
+  uploadPhoto: upload,
+  deletePhoto: vi.fn(),
+  reorderPhotos: vi.fn(),
+}));
+vi.mock("@/lib/listing-photo", () => ({
+  MOBILE_PHOTO_ACCEPT: "image/jpeg,image/png,image/webp",
+  preparePhoto: prepare,
+}));
+
+it("uses only processed bytes, stops on ambiguous upload and refreshes the declaration version", async () => {
+  const client = new QueryClient();
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const busy = vi.fn();
+  const original = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const view = render(
+    <QueryClientProvider client={client}>
+      <ListingPhotos userId="owner" listingId="listing" onBusy={busy} />
+    </QueryClientProvider>,
+  );
+  try {
+    const input = await view.findByLabelText("從相簿選取");
+    const file = new File(["original"], "private.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: Array(31).fill(file) } });
+    expect(prepare).not.toHaveBeenCalled();
+    prepare.mockResolvedValue(new Blob(["clean"], { type: "image/jpeg" }));
+    upload.mockResolvedValueOnce({ ownerId: "owner" }).mockRejectedValueOnce(new Error());
+    fireEvent.change(input, { target: { files: [file, file, file] } });
+    await view.findByText(/第 2 張未能確認/);
+    await waitFor(() => expect(busy).toHaveBeenLastCalledWith(false));
+    expect(prepare).toHaveBeenCalledTimes(2);
+    expect(upload).toHaveBeenCalledTimes(2);
+    const data: FormData = upload.mock.calls[0]![0].data;
+    expect(data.get("expectedOwner")).toBe("owner");
+    expect(data.get("listingId")).toBe("listing");
+    expect((data.get("photo") as File).name).toBe("photo.jpg");
+    expect((data.get("photo") as File).size).toBe(5);
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["private", "owner", "listing-dashboard"],
+    });
+  } finally {
+    view.unmount();
+    client.clear();
+    HTMLElement.prototype.scrollIntoView = original;
+  }
+});

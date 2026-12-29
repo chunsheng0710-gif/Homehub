@@ -70,9 +70,9 @@ try {
   assert.ok(await hero.evaluate((img) => img.naturalWidth > 0));
   await visible(page.getByText("AI 建築意象・非實際刊登物件", { exact: true }));
   await visible(page.getByText("公開測試準備中", { exact: false }));
-  await visible(page.getByText("照片上傳尚未開放", { exact: false }));
+  await visible(page.getByText("照片上傳狀態請見房仲後台", { exact: false }));
   assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
-  console.log("PASS: truthful Beta preparation and locked photo notice at 390px");
+  console.log("PASS: truthful Beta preparation and photo availability notice at 390px");
   console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
   await page.getByRole("button", { name: "想住在哪裡？" }).click();
   const sheet = page.getByRole("dialog", { name: "找一個喜歡的地方" });
