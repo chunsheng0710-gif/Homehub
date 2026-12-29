@@ -73,12 +73,6 @@ async function checkLogin(browser, engine, base) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message.slice(0, 150)));
-  await page.goto(base + "/buy");
-  await page.goto(base + "/account");
-  await page.waitForURL(base + "/login");
-  await page.locator("input[type=email]").first().waitFor();
-  await page.goBack();
-  await page.waitForURL(base + "/buy");
   for (const path of ["/account", "/login", "/account", "/account"]) {
     await page.goto(base + path, { waitUntil: "domcontentloaded" });
     await page.waitForURL(base + "/login");
@@ -94,6 +88,17 @@ async function checkLogin(browser, engine, base) {
     ]);
     assert.equal(await page.locator("input[type=file]").count(), 0);
   }
+  await page.goto(base + "/buy");
+  const buy = page.getByRole("heading", { name: "買屋", exact: true });
+  await buy.waitFor();
+  await page.goto(base + "/account");
+  await page.waitForURL(base + "/login");
+  await page.locator("input[type=email]").first().waitFor();
+  await page.goBack();
+  await page.waitForURL(base + "/buy");
+  await buy.waitFor();
+  await page.getByRole("button", { name: "篩選", exact: true }).click();
+  await page.getByRole("dialog").waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log("PASS: anonymous account redirect, login focus and cursor " + engine.name());
