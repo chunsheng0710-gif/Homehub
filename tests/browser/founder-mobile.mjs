@@ -77,7 +77,17 @@ try {
   console.log("PASS: founder MFA-only preview forms at 390px, production actions disabled");
   const quickNav = page.getByRole("navigation", { name: "創辦人快速導覽" });
   await quickNav.waitFor();
-  assert.equal(await quickNav.getByRole("link").count(), 6);
+  assert.equal(await quickNav.getByRole("link").count(), 7);
+  assert.equal(
+    await quickNav.getByRole("link", { name: "Carina 授權" }).getAttribute("href"),
+    "#founder-carina",
+  );
+  const carinaPanel = page.locator("#founder-carina");
+  await carinaPanel.locator("summary").filter({ hasText: "配對 Dot 安全連接器" }).click();
+  assert.ok(await carinaPanel.getByRole("button", { name: "授權 Carina 24 小時" }).isDisabled());
+  assert.ok(await carinaPanel.getByRole("checkbox").isDisabled());
+  await carinaPanel.locator("summary").filter({ hasText: "配對 Dot 安全連接器" }).click();
+  console.log("PASS: Carina delegation starts locked without a confirmed fingerprint");
   const navButtons = await quickNav.getByRole("link").evaluateAll((links) =>
     links.map((link) => ({
       width: link.getBoundingClientRect().width,
@@ -198,6 +208,7 @@ try {
   await login("admin");
   await page.getByRole("heading", { name: "個人找房中心" }).waitFor({ timeout: 45000 });
   assert.equal(await heading.count(), 0);
+  assert.equal(await page.locator("#founder-carina").count(), 0);
   assert.equal(await billing.count(), 0);
   assert.equal(await metrics.count(), 0);
   assert.equal(await directory.count(), 0);
@@ -259,6 +270,7 @@ try {
   await login("founder", "aal1");
   await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
   assert.equal(await heading.count(), 0);
+  assert.equal(await page.locator("#founder-carina").count(), 0);
   assert.equal(await metrics.count(), 0);
   assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -331,6 +343,7 @@ try {
     await login(member);
     await page.getByRole("heading", { name: "個人找房中心" }).waitFor();
     assert.equal(await heading.count(), 0);
+    assert.equal(await page.locator("#founder-carina").count(), 0);
     assert.equal(await page.getByText("原因：CI founder grant").count(), 0);
   }
   await login("founder");
