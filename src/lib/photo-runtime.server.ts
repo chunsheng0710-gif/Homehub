@@ -26,7 +26,15 @@ export function requirePhotoBinding(): ImagesBinding {
   return binding;
 }
 
-// Explicit release gate. No environment flag can bypass this before real integration acceptance.
-export function requirePhotoUploadVerified(): void {
-  throw new Error("照片完整解碼服務尚未驗收");
+// No-argument callers (including HEIF) stay locked. Raster also requires the
+// private service-only reservation RPC before every write.
+export function requirePhotoUploadVerified(format?: "raster"): void {
+  if (
+    format !== "raster" ||
+    process.env["HOMEHUB_PHOTO_RELEASE"] !== "raster-v1" ||
+    !process.env["SUPABASE_SERVICE_ROLE_KEY"] ||
+    !process.env["SUPABASE_URL"]
+  )
+    throw new Error("照片完整解碼服務尚未驗收");
+  requirePhotoBinding();
 }

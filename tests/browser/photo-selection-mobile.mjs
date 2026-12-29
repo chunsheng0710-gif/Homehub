@@ -102,12 +102,18 @@ try {
     const owner = await login("agent");
     await page.getByRole("heading", { name: "CI HEIF draft" }).waitFor({ timeout: 45000 });
     await page.getByRole("button", { name: "管理照片", exact: true }).click();
-    const locked = page.locator('input[type="file"]');
+    const locked = page.getByLabel("從相簿選取");
     await locked.waitFor({ timeout: 45000 });
     assert.ok(await locked.isDisabled());
-    assert.match(await locked.getAttribute("accept"), /image\/heic,image\/heif/);
+    assert.equal(await locked.getAttribute("accept"), "image/jpeg,image/png,image/webp");
+    assert.ok(await locked.evaluate((el) => el.multiple));
+    const camera = page.getByLabel("使用相機拍照");
+    assert.ok(await camera.isDisabled());
+    assert.equal(await camera.getAttribute("capture"), "environment");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log("PASS: real 390px agent photo picker accepts HEIF formats but remains disabled");
+    console.log(
+      "PASS: real 390px agent photo picker and camera remain locked without service authorization",
+    );
 
     async function directConversion(expectedOwner) {
       await page.evaluate(() => {

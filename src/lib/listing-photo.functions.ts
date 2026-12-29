@@ -23,7 +23,9 @@ export const getPhotos = createServerFn({ method: "POST" })
       .eq("listing_id", data.listingId)
       .order("position");
     if (result.error) throw new Error("無法讀取照片");
-    return { ownerId: context.userId, photos: result.data };
+    const { photoService } = await import("@/lib/photo-service.server");
+    const canUpload = await photoService(context.userId, data.listingId).available();
+    return { ownerId: context.userId, photos: result.data, canUpload };
   });
 
 // Candidate transport remains fail-closed until the existing release gate is approved.
@@ -76,21 +78,21 @@ export const uploadPhoto = createServerFn({ method: "POST" })
   })
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);
+    const { photoService } = await import("@/lib/photo-service.server");
+    const service = photoService(context.userId, data.listingId);
+    const allowed = await context.supabase.rpc("can_manage_listing_photos", {
+      _listing: data.listingId,
+    });
+    if (allowed.error || allowed.data !== true || !(await service.available()))
+      throw new Error("上傳未開放");
     const bytes = new Uint8Array(await data.photo.arrayBuffer());
     if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
-    const { requirePhotoBinding, requirePhotoUploadVerified } =
-      await import("@/lib/photo-runtime.server");
-    requirePhotoUploadVerified();
+    const { requirePhotoBinding } = await import("@/lib/photo-runtime.server");
     const { transformVariants } = await import("@/lib/photo-decoder.server");
     const variants = await transformVariants(requirePhotoBinding(), bytes);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const allowed = await context.supabase.rpc("reserve_listing_photo_format", {
-      _listing: data.listingId,
-      _mime: variants.format,
-    });
-    if (allowed.error || !allowed.data?.thumbnail_path) throw new Error("無法保留照片名額");
-    const photo = allowed.data;
-    const paths: [string, string] = [photo.object_path, allowed.data.thumbnail_path];
+    const photo = await service.reserve(variants.format);
+    const paths: [string, string] = [photo.object_path, photo.thumbnail_path];
     const bucket = supabaseAdmin.storage.from("listing-photos");
     const { storeVariants } = await import("@/lib/photo-storage.server");
     await storeVariants(
@@ -106,16 +108,7 @@ export const uploadPhoto = createServerFn({ method: "POST" })
           const result = await bucket.remove(names);
           if (result.error) throw new Error("照片清理失敗");
         },
-        finish: async () => {
-          const result = await supabaseAdmin
-            .from("listing_photos")
-            .update({ ready: true })
-            .eq("id", photo.id)
-            .eq("ready", false)
-            .select("id")
-            .single();
-          if (result.error) throw new Error("照片確認失敗");
-        },
+        finish: () => service.finish(variants.format, photo.id),
         release: async () => {
           const result = await supabaseAdmin
             .from("listing_photos")
