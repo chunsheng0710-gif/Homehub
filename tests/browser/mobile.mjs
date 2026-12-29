@@ -64,16 +64,41 @@ try {
   assert.match(await page.title(), /ARELVONI 寓序里/);
   assert.equal(await page.locator('link[rel="icon"]').getAttribute("href"), "/favicon.svg");
   await noOverflow();
-  const hero = page.getByRole("img", { name: "山居建築意象（非實際房源）" });
-  await visible(hero);
-  await hero.evaluate((img) => img.decode());
-  assert.ok(await hero.evaluate((img) => img.naturalWidth > 0));
-  await visible(page.getByText("AI 建築意象・非實際刊登物件", { exact: true }));
+  const focus = page.getByRole("region", { name: "焦點物件" });
+  const firstSpotlight = focus.locator("article").first();
+  await visible(firstSpotlight.getByText("100萬", { exact: true }));
+  await visible(firstSpotlight.getByRole("link", { name: "登入以收藏" }));
+  assert.equal(
+    await firstSpotlight.locator('a[href^="/property/"]').getAttribute("href"),
+    "/property/" + id,
+  );
+  assert.ok(
+    await firstSpotlight.evaluate(
+      (card) => card.getBoundingClientRect().bottom <= innerHeight - 64,
+    ),
+  );
+  await visible(page.getByRole("heading", { name: "精選推薦" }));
+  await visible(page.getByRole("heading", { name: "最新出租物件" }));
+  const homeLinks = await page
+    .locator('.home-showcase a[href^="/property/"]')
+    .evaluateAll((nodes) => nodes.map((n) => n.href));
+  assert.equal(homeLinks.length, new Set(homeLinks).size);
+  assert.equal(homeLinks.length, 10);
+  await focus.getByRole("button", { name: "下一間" }).click();
+  await visible(focus.getByText("2 / 3"));
+  await page.locator(".home-search").getByRole("button", { name: "租屋", exact: true }).click();
+  await visible(focus.getByText("NT$20,000/月", { exact: true }));
+  assert.equal(await focus.locator("article").count(), 1);
+  await page.locator(".home-search").getByRole("button", { name: "買屋", exact: true }).click();
+  await visible(firstSpotlight.getByText("100萬", { exact: true }));
+  assert.equal(await page.locator('img[src*="residence"]').count(), 0);
   await visible(page.getByText("公開測試準備中", { exact: false }));
   await visible(page.getByText("照片上傳狀態請見房仲後台", { exact: false }));
   assert.equal(await page.getByText("所有物件皆為虛構", { exact: false }).count(), 0);
   console.log("PASS: truthful Beta preparation and photo availability notice at 390px");
-  console.log("PASS: ARELVONI homepage branding, favicon, local hero and 390px layout");
+  console.log(
+    "PASS: ARELVONI homepage branding, listing exposure, buy/rent switch and 390px layout",
+  );
   await page.getByRole("button", { name: "想住在哪裡？" }).click();
   const sheet = page.getByRole("dialog", { name: "找一個喜歡的地方" });
   await visible(sheet);
@@ -215,7 +240,7 @@ try {
   await noOverflow();
   console.log("PASS: market pilot state at 390px");
   await page.getByRole("link", { name: "← 返回首頁" }).click();
-  await visible(page.locator(".res-hero"));
+  await visible(page.locator(".home-search"));
   const tabBar = page.getByRole("navigation", { name: "底部選單" });
   await visible(tabBar);
   assert.deepEqual(

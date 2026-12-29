@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, MapPin, ChevronRight } from "lucide-react";
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
-import { HERO_IMAGE } from "@/data/images";
+
 import {
   Sheet,
   SheetContent,
@@ -12,8 +12,13 @@ import {
 } from "@/components/ui/sheet";
 import type { TransactionType } from "@/types/listing";
 
-export function HeroSearch() {
-  const [mode, setMode] = useState<TransactionType>("sale");
+export function HeroSearch({
+  mode,
+  setMode,
+}: {
+  mode: TransactionType;
+  setMode: (mode: TransactionType) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -49,26 +54,7 @@ export function HeroSearch() {
     </div>
   );
   return (
-    <section className="res-hero">
-      <img
-        src={HERO_IMAGE}
-        srcSet={`/images/residence-small.webp 960w, ${HERO_IMAGE} 1600w`}
-        sizes="(max-width: 767px) 320px, 100vw"
-        alt="山居建築意象（非實際房源）"
-        width={1600}
-        height={800}
-        fetchPriority="high"
-      />
-      <div className="res-title">
-        <span>ARELVONI / 寓序里</span>
-        <h1>
-          家的選擇，
-          <br />
-          不止一種。
-        </h1>
-        <p lang="en">Discover a better way to live.</p>
-      </div>
-      <small>AI 建築意象・非實際刊登物件</small>
+    <section className="home-search" aria-label="搜尋房源">
       <div className="res-float">
         {tabs}
         <button

@@ -6,10 +6,10 @@ import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
-import { lazy, Suspense } from "react";
+import { HomeShowcase } from "@/components/home/HomeShowcase";
+import { lazy, Suspense, useState } from "react";
 
 import { SectionHeading } from "@/components/home/SectionHeading";
-import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
 const MarketPilot = lazy(async () => ({
   default: (await import("@/components/home/MarketPilot")).MarketPilot,
@@ -17,8 +17,8 @@ const MarketPilot = lazy(async () => ({
 const MortgageCalculator = lazy(async () => ({
   default: (await import("@/components/property/MortgageCalculator")).MortgageCalculator,
 }));
-const featuredSale = publicSearchQuery({}, "sale", 3);
-const featuredRent = publicSearchQuery({}, "rent", 3);
+const featuredSale = publicSearchQuery({}, "sale", 9);
+const featuredRent = publicSearchQuery({}, "rent", 9);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,11 +88,29 @@ function Index() {
   return <Home />;
 }
 function Home() {
+  const [mode, setMode] = useState<"sale" | "rent" | null>(null);
   const sale = useQuery(featuredSale);
   const rent = useQuery(featuredRent);
+  const active =
+    mode ??
+    (canDisplayPublicData(sale) &&
+    !sale.data?.listings.length &&
+    canDisplayPublicData(rent) &&
+    rent.data?.listings.length
+      ? "rent"
+      : "sale");
+  const current = active === "sale" ? sale : rent;
+  const other = active === "sale" ? rent : sale;
   return (
     <>
-      <HeroSearch />
+      <HeroSearch mode={active} setMode={setMode} />
+      <HomeShowcase
+        mode={active}
+        rows={canDisplayPublicData(current) ? current.data?.listings : undefined}
+        otherRows={canDisplayPublicData(other) ? other.data?.listings : undefined}
+        error={current.isError}
+        retry={() => void current.refetch()}
+      />
       <section className="res-tools">
         <a href="/?view=market">
           <Map />
@@ -113,7 +131,7 @@ function Home() {
         <SectionHeading eyebrow="CITY GUIDE" title="從一座城市開始" />
         <div className="res-cities">
           {["台北市", "台中市", "高雄市", "台南市", "新北市", "桃園市"].map((city, i) => (
-            <Link to="/buy" search={{ city }} key={city}>
+            <Link to={active === "sale" ? "/buy" : "/rent"} search={{ city }} key={city}>
               <span>
                 {["TAIPEI", "TAICHUNG", "KAOHSIUNG", "TAINAN", "NEW TAIPEI", "TAOYUAN"][i]}
               </span>
@@ -138,58 +156,6 @@ function Home() {
           ))}
         </div>
       </section>
-      {sale.data?.listings.length !== 0 && (
-        <section className="mx-auto max-w-6xl px-5 py-12">
-          <SectionHeading
-            eyebrow="FOR SALE"
-            title="最新出售物件"
-            action={
-              <Link
-                to="/buy"
-                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-              >
-                看更多
-                <ArrowRight className="size-4" />
-              </Link>
-            }
-          />
-          {canDisplayPublicData(sale) && sale.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={sale.data.listings} />
-            </div>
-          ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-            </p>
-          )}
-        </section>
-      )}
-      {rent.data?.listings.length !== 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-12">
-          <SectionHeading
-            eyebrow="FOR RENT"
-            title="最新出租物件"
-            action={
-              <Link
-                to="/rent"
-                className="flex shrink-0 items-center gap-1 text-sm font-semibold text-sky-deep"
-              >
-                看更多
-                <ArrowRight className="size-4" />
-              </Link>
-            }
-          />
-          {canDisplayPublicData(rent) && rent.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={rent.data.listings} />
-            </div>
-          ) : (
-            <p className="py-6 text-sm text-muted-foreground">
-              {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
-            </p>
-          )}
-        </section>
-      )}
       <section className="mx-auto max-w-6xl px-5 py-14">
         <div className="rounded-3xl bg-primary px-6 py-10 text-primary-foreground shadow-elevated md:px-12">
           <p className="text-xs font-semibold tracking-[0.2em] text-sky">FOR AGENTS & OWNERS</p>

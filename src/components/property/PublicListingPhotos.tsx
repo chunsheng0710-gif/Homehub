@@ -10,10 +10,12 @@ export function PublicListingPhotos({
   listingId,
   title,
   cover = false,
+  poster,
 }: {
   listingId: string;
   title: string;
   cover?: boolean;
+  poster?: "lead" | "card";
 }) {
   const base = "/api/listing-photos/" + listingId;
   const query = useQuery({
@@ -35,6 +37,15 @@ export function PublicListingPhotos({
   });
   const ids = canDisplayPublicData(query) ? query.data : undefined;
   if (ids?.length) {
+    if (poster)
+      return (
+        <Slide
+          key={ids[0]}
+          src={base + "/" + ids[0] + (poster === "lead" ? "/main" : "/thumb")}
+          alt={title}
+          poster={poster}
+        />
+      );
     if (cover) return <Cover key={ids.join(",")} ids={ids} base={base} title={title} />;
     return (
       <PhotoGallery
@@ -52,6 +63,8 @@ export function PublicListingPhotos({
         className={cover ? "av-skeleton av-cover" : "av-skeleton aspect-[5/2] rounded-xl"}
       />
     );
+  if (query.isError && poster)
+    return <div className="av-photo-empty grid h-full place-items-center">照片暫時無法顯示</div>;
   if (query.isError)
     return (
       <div
@@ -109,9 +122,11 @@ function Cover({ ids, base, title }: { ids: string[]; base: string; title: strin
     </div>
   );
 }
-function Slide({ src, alt }: { src: string; alt: string }) {
+function Slide({ src, alt, poster }: { src: string; alt: string; poster?: "lead" | "card" }) {
   const [error, fail] = useState(false);
-  return error ? (
+  return error && poster ? (
+    <div className="av-photo-empty grid h-full place-items-center">照片暫時無法顯示</div>
+  ) : error ? (
     <button className="h-full w-full bg-secondary" onClick={() => fail(false)}>
       重新載入照片
     </button>
@@ -119,7 +134,7 @@ function Slide({ src, alt }: { src: string; alt: string }) {
     <img
       src={src}
       alt={alt}
-      loading="lazy"
+      loading={poster === "lead" ? "eager" : "lazy"}
       decoding="async"
       onError={() => fail(true)}
       onLoad={(e) => e.currentTarget.classList.add("av-loaded")}
