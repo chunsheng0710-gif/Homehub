@@ -268,3 +268,26 @@ export function DistrictMap({
     </>
   );
 }
+
+export function BoundaryCredits() {
+  return (
+    <details className="text-xs text-muted-foreground">
+      <summary>區界來源與精度</summary>
+      <p>
+        區界由內政部國土測繪中心 TOWN_MOI_1140318 經{" "}
+        <a
+          href="https://github.com/plotdb/pdmaptw/tree/c2c91b305f8692972c674e45d8fe38c3c1768ac8"
+          className="underline"
+          rel="noreferrer"
+        >
+          pdmaptw
+        </a>{" "}
+        簡化轉製，依
+        <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
+          政府資料開放授權條款第 1 版
+        </a>
+        使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
+      </p>
+    </details>
+  );
+}

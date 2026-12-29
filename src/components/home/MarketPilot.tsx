@@ -2,7 +2,7 @@ import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-a
 import { useEffect, useState, useRef } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { ArrowLeft, ChevronUp, ChevronDown, List, Search, X } from "lucide-react";
-import { DistrictMap } from "./DistrictMap";
+import { DistrictMap, BoundaryCredits } from "./DistrictMap";
 import "./atlas.css";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 import { Link } from "@tanstack/react-router";
@@ -380,24 +380,7 @@ export function MarketPilot({
           <p>
             行政區統計不提供逐筆總價、成交日、格局、坪數、屋齡、樓層、車位或距離。樣本不足以比較各區熱度。
           </p>
-          <details className="text-xs text-muted-foreground">
-            <summary>區界來源與精度</summary>
-            <p>
-              區界由內政部國土測繪中心 TOWN_MOI_1140318 經{" "}
-              <a
-                href="https://github.com/plotdb/pdmaptw/tree/c2c91b305f8692972c674e45d8fe38c3c1768ac8"
-                className="underline"
-                rel="noreferrer"
-              >
-                pdmaptw
-              </a>{" "}
-              簡化轉製，依
-              <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
-                政府資料開放授權條款第 1 版
-              </a>
-              使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
-            </p>
-          </details>
+          <BoundaryCredits />
         </div>
       </div>
     </section>
