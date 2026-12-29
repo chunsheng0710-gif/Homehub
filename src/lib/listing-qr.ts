@@ -50,6 +50,15 @@ function codewords(text: string): number[] {
   return [...data, ...work.slice(80)];
 }
 
+export function agentQrMatrix(url: string) {
+  if (
+    !/^https:\/\/arelvoni\.onrender\.com\/agent\?card=[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+      url,
+    )
+  )
+    throw new Error("Invalid agent URL");
+  return matrixFor(url);
+}
 export function listingQrMatrix(url: string): boolean[][] {
   if (
     !/^https:\/\/arelvoni\.onrender\.com\/property\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -58,6 +67,9 @@ export function listingQrMatrix(url: string): boolean[][] {
   ) {
     throw new Error("Invalid listing QR URL");
   }
+  return matrixFor(url);
+}
+function matrixFor(url: string) {
   const words = codewords(url);
   const matrix = Array.from({ length: size }, () => Array<boolean | null>(size).fill(null));
   function set(x: number, y: number, value: boolean) {

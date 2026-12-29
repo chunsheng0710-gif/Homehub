@@ -85,52 +85,61 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     });
     if (allowed.error || allowed.data !== true || !(await service.available()))
       throw new Error("上傳未開放");
-    const bytes = new Uint8Array(await data.photo.arrayBuffer());
-    if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
-    const { requirePhotoBinding } = await import("@/lib/photo-runtime.server");
-    const { transformVariants } = await import("@/lib/photo-decoder.server");
-    const variants = await transformVariants(requirePhotoBinding(), bytes).catch(async (error) => {
-      const { recordProcessingFailure } = await import("./photo-health.server");
-      return { problem: recordProcessingFailure(error) };
-    });
-    if ("problem" in variants) return { ownerId: context.userId, problem: variants.problem };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const photo = await service.reserve(variants.format);
-    const paths: [string, string] = [photo.object_path, photo.thumbnail_path];
-    const bucket = supabaseAdmin.storage.from("listing-photos");
-    const { storeVariants } = await import("@/lib/photo-storage.server");
-    await storeVariants(
-      {
-        put: async (path, contents, format) => {
-          const result = await bucket.upload(path, contents, {
-            contentType: format,
-            upsert: false,
-          });
-          if (result.error) throw new Error("照片上傳失敗");
+    const { uploadFinished } = await import("./photo-health.server");
+    let completed = false;
+    try {
+      const bytes = new Uint8Array(await data.photo.arrayBuffer());
+      if (!isCleanJpeg(bytes)) throw new Error("圖片內容驗證失敗");
+      const { requirePhotoBinding } = await import("@/lib/photo-runtime.server");
+      const { transformVariants } = await import("@/lib/photo-decoder.server");
+      const variants = await transformVariants(requirePhotoBinding(), bytes).catch(
+        async (error) => {
+          const { recordProcessingFailure } = await import("./photo-health.server");
+          return { problem: recordProcessingFailure(error) };
         },
-        remove: async (names) => {
-          const result = await bucket.remove(names);
-          if (result.error) throw new Error("照片清理失敗");
+      );
+      if ("problem" in variants) return { ownerId: context.userId, problem: variants.problem };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const photo = await service.reserve(variants.format);
+      const paths: [string, string] = [photo.object_path, photo.thumbnail_path];
+      const bucket = supabaseAdmin.storage.from("listing-photos");
+      const { storeVariants } = await import("@/lib/photo-storage.server");
+      await storeVariants(
+        {
+          put: async (path, contents, format) => {
+            const result = await bucket.upload(path, contents, {
+              contentType: format,
+              upsert: false,
+            });
+            if (result.error) throw new Error("照片上傳失敗");
+          },
+          remove: async (names) => {
+            const result = await bucket.remove(names);
+            if (result.error) throw new Error("照片清理失敗");
+          },
+          finish: () => service.finish(variants.format, photo.id),
+          release: async () => {
+            const result = await supabaseAdmin
+              .from("listing_photos")
+              .delete()
+              .eq("id", photo.id)
+              .eq("ready", false);
+            if (result.error) throw new Error("照片名額清理失敗");
+          },
         },
-        finish: () => service.finish(variants.format, photo.id),
-        release: async () => {
-          const result = await supabaseAdmin
-            .from("listing_photos")
-            .delete()
-            .eq("id", photo.id)
-            .eq("ready", false);
-          if (result.error) throw new Error("照片名額清理失敗");
-        },
-      },
-      paths,
-      variants.main,
-      variants.thumbnail,
-      variants.format,
-    ).catch(async (error) => {
-      (await import("./photo-health.server")).incident("upload");
-      throw error;
-    });
-    return { ownerId: context.userId, problem: null };
+        paths,
+        variants.main,
+        variants.thumbnail,
+        variants.format,
+      ).catch(async (error) => {
+        (await import("./photo-health.server")).incident("upload");
+        throw error;
+      });
+      completed = true;
+      return { ownerId: context.userId, problem: null };
+    } finally {
+      uploadFinished(completed);
+    }
   });
 
 export const reorderPhotos = createServerFn({ method: "POST" })

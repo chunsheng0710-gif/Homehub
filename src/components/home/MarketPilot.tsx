@@ -8,6 +8,8 @@ import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { publicSearchQuery, canDisplayPublicData } from "@/lib/public-cache";
+import { SaveSearch } from "@/components/member/SaveSearch";
+import { median } from "@/lib/insights";
 import { formatPrice } from "@/lib/format";
 const layers = [
   ["sold", "歷史成交"],
@@ -64,6 +66,7 @@ export function MarketPilot({
   const [ready, start] = useState(false);
   const [list, show] = useState(false);
   const [keyword, type] = useState("");
+  const [peer, compare] = useState("");
   const gesture = useRef<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
@@ -384,6 +387,63 @@ export function MarketPilot({
                   {district}。
                 </p>
               )}
+              {result && !cityOnly && districtRows.length > 1 && (
+                <details
+                  className="py-3"
+                  onToggle={(e) => {
+                    if (e.currentTarget.open && sheet < 2) update({ sheet: 2 });
+                  }}
+                >
+                  <summary className="cursor-pointer py-3">雙區比較與追蹤</summary>
+                  <label>
+                    對照行政區
+                    <select
+                      className="block my-2 bg-background text-foreground p-3 rounded-xl"
+                      value={
+                        districtRows.some((r) => r.name === peer) && peer !== district ? peer : ""
+                      }
+                      onChange={(e) => compare(e.target.value)}
+                    >
+                      <option value="">請選擇</option>
+                      {districtRows
+                        .filter((r) => r.name !== district)
+                        .map((r) => (
+                          <option key={r.name}>{r.name}</option>
+                        ))}
+                    </select>
+                  </label>
+                  {peer !== district && districtRows.some((r) => r.name === peer) && (
+                    <>
+                      <p>
+                        {year} 年 · {kindName} · 成交中位數（萬元／坪）
+                      </p>
+                      {districtRows
+                        .filter((r) => r.name === peer || r.name === district)
+                        .map((r) => (
+                          <div className="my-3" key={r.name}>
+                            {r.name} · {money(r.median)} 萬 · {r.count} 筆
+                            <div
+                              className="h-2 rounded-full bg-sky-400"
+                              style={{
+                                width:
+                                  (100 * r.median) /
+                                    Math.max(
+                                      ...districtRows
+                                        .filter((o) => o.name === peer || o.name === district)
+                                        .map((o) => o.median),
+                                      1,
+                                    ) +
+                                  "%",
+                              }}
+                            />
+                          </div>
+                        ))}
+                    </>
+                  )}
+                  <p>儲存本區買屋條件後，可從會員中心回到這個區域。</p>
+                  <SaveSearch key={city + district} mode="sale" search={{ city, district }} />
+                </details>
+              )}
               {!cityOnly && year && (
                 <div className="at-compare">
                   {districtRows.length > 0 && (
@@ -571,6 +631,9 @@ function Offers({
           <p className="text-xl font-semibold text-primary">
             {formatPrice(Math.min(...prices), mode)} 至 {formatPrice(Math.max(...prices), mode)}
           </p>
+          {prices.length >= 5 && (
+            <p>本頁開價中位數 · {formatPrice(Math.round(median(prices)!), mode)}</p>
+          )}
           <p className="text-sm">
             最新刊登中有 {prices.length} 件有效開價（最多 20 件），非成交行情。依目前公開狀態更新。
           </p>

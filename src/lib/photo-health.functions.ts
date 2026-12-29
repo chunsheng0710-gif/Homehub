@@ -11,5 +11,10 @@ export const checkPhotoSystem = createServerFn({ method: "POST" })
     if (access.error || access.data !== true) throw new Error("需要創辦人雙重驗證");
     const health = await import("./photo-health.server");
     const status = data.test ? await health.privatePhotoCheck() : "idle";
-    return { owner: context.userId, status, events: health.recentFailures() };
+    return {
+      owner: context.userId,
+      status,
+      events: health.recentFailures(),
+      counts: health.photoCounts(),
+    };
   });

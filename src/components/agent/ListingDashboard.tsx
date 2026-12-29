@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Performance } from "./Performance";
 import { ListingPhotos } from "@/components/agent/ListingPhotos";
 import { ListingEditor } from "@/components/agent/ListingEditor";
 import { AgentProWorkspace } from "@/components/agent/AgentProWorkspace";
@@ -27,9 +28,11 @@ export function ListingDashboard({
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoListing, setPhotoListing] = useState<string | null>(null);
+  const [copy, setCopy] = useState(false);
   const [editor, setEditor] = useState<string | null | undefined>(startNew ? null : undefined);
   const navigate = useNavigate();
   function closeEditor() {
+    setCopy(false);
     setEditor(undefined);
     if (startNew) void navigate({ to: "/agent", search: {}, replace: true });
   }
@@ -118,6 +121,7 @@ export function ListingDashboard({
       {editor !== undefined && (
         <ListingEditor
           key={editor ?? "new"}
+          copy={copy}
           userId={userId}
           listingId={editor}
           onClose={() => {
@@ -206,6 +210,20 @@ export function ListingDashboard({
             {row.price_twd.toLocaleString("zh-TW")}
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
+          <Performance userId={userId} lid={row.id} />
+          {row.status !== "published" && (
+            <Button
+              variant="outline"
+              disabled={busy || !!photoListing || editor !== undefined}
+              onClick={() => {
+                declare("");
+                setCopy(true);
+                setEditor(row.id);
+              }}
+            >
+              複製為新草稿
+            </Button>
+          )}
           {row.status !== "published" && (
             <Button
               variant="outline"

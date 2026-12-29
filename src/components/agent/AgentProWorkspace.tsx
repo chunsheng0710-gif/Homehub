@@ -1,3 +1,4 @@
+import { ContactEditor } from "./ContactEditor";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Tables } from "@/integrations/supabase/types";
@@ -199,6 +200,7 @@ function CardEditor({
           {preview ? "儲存名片設定（預覽停用）" : "儲存名片設定"}
         </button>
       </fieldset>
+      {card && !preview && card.opted_in && <ContactEditor userId={userId} cid={card.card_id} />}
       {card && !preview && (
         <a
           className="block break-all underline"

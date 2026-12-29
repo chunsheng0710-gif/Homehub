@@ -18,6 +18,15 @@ type Failure =
   | "upload"
   | "draft"
   | "publish";
+let ok = 0,
+  failed = 0;
+export function uploadFinished(success: boolean) {
+  if (success) ok++;
+  else failed++;
+}
+export function photoCounts() {
+  return { ok, total: ok + failed, memory: Math.round(process.memoryUsage().rss / 1048576) };
+}
 const history: { stage: Failure; at: string }[] = [];
 export function incident<T extends Failure>(stage: T) {
   history.unshift({ stage, at: new Date().toISOString() });

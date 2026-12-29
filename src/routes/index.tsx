@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Calculator, Map, ArrowRight } from "lucide-react";
 import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
+import { CityPulse, ContinueSearch, PriceChanges } from "@/components/home/Discovery";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { lazy, Suspense } from "react";
@@ -145,6 +146,9 @@ function Home() {
           )}
         </section>
       )}
+      <PriceChanges />
+      <ContinueSearch />
+      <CityPulse />{" "}
       <section className="res-tools">
         <a href="/?view=market">
           <Map />

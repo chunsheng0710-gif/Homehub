@@ -131,7 +131,15 @@ export function ListingPhotos({
         data.set("expectedOwner", userId);
         data.set("photo", blob, "photo.jpg");
         try {
-          const result = await uploadPhoto({ data });
+          let result = await uploadPhoto({ data });
+          assertSessionOwner(userId, result.ownerId);
+          // A capacity response is issued before reservation. Never replay uncertain writes.
+          if (result.problem === "capacity" && mounted.current) {
+            setProgress(step + " · 主機忙碌，稍後重試一次");
+            await new Promise((resolve) => setTimeout(resolve, 1800));
+            if (!mounted.current) return;
+            result = await uploadPhoto({ data });
+          }
           assertSessionOwner(userId, result.ownerId);
           if (result.problem) {
             setProgress("已確認 " + uploaded + " 張");

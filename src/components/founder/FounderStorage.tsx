@@ -1,3 +1,4 @@
+import { Performance } from "@/components/agent/Performance";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { checkPhotoSystem } from "@/lib/photo-health.functions";
@@ -47,6 +48,7 @@ export function FounderStorage({ userId }: { userId: string }) {
   }
   return (
     <section className="rounded-2xl bg-secondary p-4 space-y-3" aria-label="創辦人照片診斷">
+      <Performance userId={userId} lid={null} />
       <h3 className="font-bold">私人儲存測試</h3>
       <p className="text-sm">
         用系統測試圖驗證轉檔和私人儲存。不建立物件、不占名額，無須房仲資格。房仲本人與草稿權限仍須另行確認。
@@ -65,6 +67,13 @@ export function FounderStorage({ userId }: { userId: string }) {
         <>
           <p role={result.status === "ok" || result.status === "idle" ? "status" : "alert"}>
             {messages[result.status]}
+          </p>
+          <p className="text-sm">
+            本次啟動後房仲照片處理 · 已確認 {result.counts.ok} / {result.counts.total} 次{" "}
+            {result.counts.total
+              ? "（" + Math.round((100 * result.counts.ok) / result.counts.total) + "%）"
+              : "（尚無樣本）"}{" "}
+            · 主機程序使用 {result.counts.memory} MiB
           </p>
           <p className="text-xs">
             本次伺服器啟動後最近 12 筆異常，重啟即清除。不含相片、地址或帳號。

@@ -14,11 +14,13 @@ import type { Tables } from "@/integrations/supabase/types";
 
 export function ListingEditor({
   userId,
+  copy = false,
   listingId,
   onClose,
   onSaved,
 }: {
   userId: string;
+  copy?: boolean;
   listingId: string | null;
   onClose: () => void;
   onSaved: () => Promise<void>;
@@ -47,9 +49,13 @@ export function ListingEditor({
   return (
     <DraftForm
       userId={userId}
-      listingId={listingId}
-      initial={query.data?.listing}
-      address={query.data?.exactAddress ?? ""}
+      listingId={copy ? null : listingId}
+      initial={
+        copy && query.data
+          ? { ...query.data.listing, title: "", street_label: "", description: "" }
+          : query.data?.listing
+      }
+      address={copy ? "" : (query.data?.exactAddress ?? "")}
       onClose={onClose}
       onSaved={onSaved}
     />
@@ -82,13 +88,20 @@ function DraftForm({
   const [queue, setQueue] = useState<File[]>([]);
   const editEpoch = useRef(0);
   const [auto, setAuto] = useState(false);
+  const [missing, setMissing] = useState<string[]>(
+    listingId
+      ? []
+      : initial
+        ? ["標題", "路段", "地址"]
+        : ["標題", "路段", "行政區", "地址", "價格", "坪數"],
+  );
   const [summary, setSummary] = useState("");
   const [photosOpen, setPhotosOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const saving = useRef(false);
   const form = useRef<HTMLFormElement>(null);
   const locked = preview || busy || photoBusy;
-  async function save(openPhotos: boolean) {
+  async function save(openPhotos: boolean, previewOnly = false) {
     if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
     const data = new FormData(form.current);
     const str = (key: string) => String(data.get(key) ?? "");
@@ -124,6 +137,27 @@ function DraftForm({
       );
       return;
     }
+    if (previewOnly) {
+      setError("");
+      const d = data;
+      setSummary(
+        ["title", "city", "district", "street_label", "area_ping"]
+          .map((k) => d.get(k))
+          .join(" · ") +
+          " 坪 · " +
+          d.get("price_twd") +
+          (transaction === "sale" ? " 萬元" : " 元/月") +
+          " · " +
+          d.get("bedrooms") +
+          " 房 " +
+          d.get("living_rooms") +
+          " 廳 " +
+          d.get("bathrooms") +
+          " 衛" +
+          (d.has("has_parking") ? " · 含車位" : ""),
+      );
+      return;
+    }
     editEpoch.current++;
     saving.current = true;
     setBusy(true);
@@ -153,6 +187,21 @@ function DraftForm({
       onChange={() => {
         editEpoch.current++;
         setSummary("");
+        if (form.current) {
+          const values = new FormData(form.current);
+          setMissing(
+            Object.entries({
+              title: "標題",
+              street_label: "路段",
+              district: "行政區",
+              exact_address: "地址",
+              price_twd: "價格",
+              area_ping: "坪數",
+            })
+              .filter(([k]) => !String(values.get(k) ?? "").trim())
+              .map(([, v]) => v),
+          );
+        }
       }}
       onBlur={(e) => {
         if (
@@ -184,9 +233,34 @@ function DraftForm({
       }}
       className="space-y-4 rounded-xl border p-4"
     >
+      {!preview && (
+        <>
+          <nav aria-label="刊登步驟" className="grid grid-cols-3 text-sm gap-1">
+            {["照片", "資料", "預覽"].map((name, i) => (
+              <a
+                key={name}
+                href={"#publish-" + i}
+                className="min-h-11 grid place-items-center rounded-xl bg-secondary font-semibold"
+              >
+                {i + 1} · {name}
+              </a>
+            ))}
+          </nav>
+          {initial && !listingId && (
+            <p role="status">
+              已帶入格局、價格等基本資料，請重新核對。地址路段、標題、介紹、照片與原授權不會複製。
+            </p>
+          )}
+        </>
+      )}
       <h2 className="text-xl font-bold">{listingId ? "編輯物件" : "新增物件草稿"}</h2>
       {!preview && (
-        <section aria-label="物件照片" className="rounded-xl bg-secondary p-3 space-y-3">
+        <section
+          id="publish-0"
+          style={{ scrollMarginTop: "6rem" }}
+          aria-label="物件照片"
+          className="rounded-xl bg-secondary p-3 space-y-3"
+        >
           <h3 className="font-bold">物件照片</h3>
           <p className="text-sm leading-relaxed" role="status">
             {!draftId
@@ -274,7 +348,9 @@ function DraftForm({
           填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
         </label>
       )}
-      <h3 className="font-bold">基本資訊</h3>
+      <h3 id="publish-1" className="scroll-mt-24 font-bold">
+        基本資訊
+      </h3>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1">
           交易類型
@@ -422,6 +498,14 @@ function DraftForm({
         </details>
       </fieldset>
       {!preview && (
+        <div id="publish-2" className="scroll-mt-24 text-sm bg-secondary p-3 rounded-xl">
+          {missing.length
+            ? "尚未填寫 · " + missing.join("、")
+            : "預覽公開資訊，儲存後回清單確認刊登授權。"}{" "}
+          私人地址不會顯示。
+        </div>
+      )}
+      {!preview && (
         <>
           <Button
             type="button"
@@ -429,15 +513,7 @@ function DraftForm({
             disabled={locked}
             onClick={() => {
               if (!form.current?.reportValidity()) return;
-              const d = new FormData(form.current);
-              setSummary(
-                ["title", "city", "district", "street_label", "area_ping"]
-                  .map((k) => d.get(k))
-                  .join(" · ") +
-                  " 坪 · " +
-                  d.get("price_twd") +
-                  (transaction === "sale" ? " 萬元" : " 元/月"),
-              );
+              void save(false, true);
             }}
           >
             預覽物件

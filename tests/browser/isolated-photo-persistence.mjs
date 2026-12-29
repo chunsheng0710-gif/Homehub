@@ -28,7 +28,7 @@ try {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const control = async (path) =>
     assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
-  async function login(member) {
+  async function login(member, target = "/agent") {
     const session = await (await fetch(api + "/__test/session?member=" + member)).json();
     await page.route(
       base + "/__local-login",
@@ -40,7 +40,7 @@ try {
       (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
       session,
     );
-    await page.goto(base + "/agent");
+    await page.goto(base + target);
   }
   async function noOverflow() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -120,6 +120,16 @@ try {
   assert.equal((await inventory(a))[0].id, rows[2].id);
   assert.equal(await page.getByLabel("物件標題").inputValue(), "CI inline");
   await button("儲存物件").click();
+  await button("複製為新草稿").click();
+  await page.getByText(/已帶入格局/).waitFor();
+  assert.equal(await page.getByLabel("完整地址（非公開）").inputValue(), "");
+  assert.equal(await page.getByLabel("物件標題").inputValue(), "");
+  assert.equal(await page.getByLabel("總價（萬元）").inputValue(), "1280.5001");
+  await button("取消").click();
+  assert.equal((await drafts()).length, 1);
+  await page.getByText("物件成效", { exact: true }).click();
+  await page.getByText("30 天瀏覽會員", { exact: true }).waitFor();
+  console.log("PASS 5.4 safe copy, no draft on cancel and scoped metrics");
   await button("編輯物件").click();
   await page.getByLabel("物件標題").fill("CI revised");
   await page
@@ -224,8 +234,7 @@ try {
   console.log("PASS both agents blocked from service RPC and direct bucket upload");
   if (process.env.FOUNDER_STORAGE_TEST === "loopback-only") {
     assert.equal(await button("測試照片上傳").count(), 0);
-    await login("founder&aal=aal1");
-    await page.goto(base + "/account");
+    await login("founder&aal=aal1", "/account");
     await page.getByRole("navigation", { name: "會員中心快速導覽" }).waitFor();
     assert.equal(await button("測試照片上傳").count(), 0);
     const allowed = async (m) =>
@@ -239,8 +248,9 @@ try {
     assert.equal(await allowed("founder&aal=aal1"), false);
     assert.equal(await allowed("agent"), false);
     assert.equal(await allowed("founder"), true);
-    await login("founder");
-    await page.goto(base + "/account#founder-photo-check");
+    await login("founder", "/account#founder-photo-check");
+    await page.getByText("今日營運快照").click();
+    await page.getByText("今日新增會員", { exact: true }).waitFor();
     await button("測試照片上傳").click();
     await page.getByText(/主圖和縮圖已寫入/).waitFor();
     await noOverflow();

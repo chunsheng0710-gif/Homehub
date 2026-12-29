@@ -1,3 +1,5 @@
+import { PriceChanges } from "@/components/home/Discovery";
+import { Watchlist } from "./Watchlist";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
@@ -24,6 +26,7 @@ export function MemberWorkspace({ userId }: { userId: string }) {
         <p role="status">正在確認會員資料及公開物件…</p>
       ) : (
         <>
+          <PriceChanges favorites={data.favorites.map((r) => r.reference.listing_id)} />
           <section className="space-y-2">
             <h3 className="font-bold">我的收藏（{data.favorites.length}/200）</h3>
             {data.favorites.length === 0 && <p>尚無收藏</p>}
@@ -70,6 +73,32 @@ export function MemberWorkspace({ userId }: { userId: string }) {
               return (
                 <div key={search.id} className="space-y-2 rounded-lg border p-3">
                   <p className="break-words">{search.label}</p>
+                  {filters.success && (
+                    <>
+                      <Watchlist
+                        userId={userId}
+                        searchId={search.id}
+                        filters={filters.data}
+                        rent={search.transaction_type === "rent"}
+                        since={search.created_at}
+                      />
+                      {filters.data.city && filters.data.district && (
+                        <a
+                          className="block underline py-3"
+                          href={
+                            "/?" +
+                            new URLSearchParams({
+                              view: "market",
+                              city: filters.data.city,
+                              district: filters.data.district,
+                            })
+                          }
+                        >
+                          查看追蹤區域成交趨勢
+                        </a>
+                      )}
+                    </>
+                  )}
                   {filters.success && (
                     <Link
                       className="mr-3 underline"

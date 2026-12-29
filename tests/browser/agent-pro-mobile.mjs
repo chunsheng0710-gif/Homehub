@@ -24,7 +24,12 @@ try {
     assert.equal((await fetch(api + path, { method: "POST" })).status, 200);
   async function login(member) {
     const session = await (await fetch(api + "/__test/session?member=" + member)).json();
-    await page.goto(base + "/buy");
+    await page.route(
+      base + "/__fixture-login",
+      (route) => route.fulfill({ contentType: "text/html", body: "<title>fixture</title>" }),
+      { times: 1 },
+    );
+    await page.goto(base + "/__fixture-login");
     await page.evaluate(
       (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
       session,
@@ -68,6 +73,9 @@ try {
   await visible(page.getByRole("heading", { name: "CI Agent Pro" }));
   await noOverflow();
   assert.equal(await page.getByText("Synthetic biography", { exact: true }).count(), 1);
+  await button("製作 QR 名片").click();
+  await page.getByAltText("房仲分享名片與 QR Code").evaluate((img) => img.decode());
+  await noOverflow();
   console.log("PASS: 390px card opt-in, MFA founder verification and public view");
 
   await login("agent");
