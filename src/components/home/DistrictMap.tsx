@@ -16,6 +16,11 @@ export function DistrictMap({
   view,
   update,
   price,
+  prices,
+  period,
+  kinds,
+  kind,
+  setKind,
   open,
 }: {
   city: string;
@@ -24,6 +29,11 @@ export function DistrictMap({
   view: Camera;
   update: (change: Partial<Camera>) => void;
   price: string;
+  prices: Record<string, number>;
+  period: string;
+  kinds: string[];
+  kind: string;
+  setKind: (k: string) => void;
   open: () => void;
 }) {
   const boundaries = useQuery({
@@ -80,15 +90,16 @@ export function DistrictMap({
       y = py(s.y);
     if (
       s.name === district ||
-      x < 29 ||
-      x > w - 30 ||
-      y < 20 ||
-      y > h - 20 ||
+      x < 37 ||
+      x > w - 37 ||
+      y < (kind ? 63 : 20) ||
+      y > h - 32 ||
+      (x < 120 && y > h - 79) ||
       (x > w - 78 && y > h - 224)
     )
       continue;
     if (Math.abs(x - px(focus.x)) < 100 && Math.abs(y - py(focus.y)) < 60) continue;
-    if (!labels.some((l) => Math.abs(l.x - x) < 68 && Math.abs(l.y - y) < 36))
+    if (!labels.some((l) => Math.abs(l.x - x) < 76 && Math.abs(l.y - y) < 51))
       labels.push({ x, y, name: s.name });
   }
   function resize(next: number) {
@@ -144,7 +155,22 @@ export function DistrictMap({
         }}
         onPointerUp={(e) => {
           if (drag.current && !drag.current.moved && e.isPrimary) {
-            const name = (e.target as Element).getAttribute("data-district");
+            // Labels pass pointer events through so pinch and pan work over text.
+            // A tap must select the labelled district even at a shared border.
+            const label = Array.from(
+              canvas.current?.querySelectorAll("[data-map-label]") ?? [],
+            ).find((el) => {
+              const box = el.getBoundingClientRect();
+              return (
+                e.clientX >= box.left &&
+                e.clientX <= box.right &&
+                e.clientY >= box.top &&
+                e.clientY <= box.bottom
+              );
+            });
+            const name =
+              label?.getAttribute("data-map-label") ??
+              (e.target as Element).getAttribute("data-district");
             if (name) {
               choose(name);
               if (!zoom) resize(1);
@@ -160,6 +186,11 @@ export function DistrictMap({
           <path
             key={s.name}
             data-district={s.name}
+            data-band={
+              prices[s.name] === undefined
+                ? undefined
+                : Math.min(3, Math.floor(prices[s.name]! / 200000))
+            }
             d={s.d}
             vectorEffect="non-scaling-stroke"
             strokeWidth={1}
@@ -171,8 +202,14 @@ export function DistrictMap({
       </svg>
 
       {labels.map((l) => (
-        <span className="at-label" key={l.name} style={{ left: l.x, top: l.y }}>
+        <span
+          className="at-label"
+          data-map-label={l.name}
+          key={l.name}
+          style={{ left: l.x, top: l.y }}
+        >
           {l.name}
+          {prices[l.name] !== undefined && <b>{(prices[l.name]! / 10000).toFixed(1)} 萬</b>}
         </span>
       ))}
       {shapes.length > 0 && (
@@ -188,6 +225,34 @@ export function DistrictMap({
           {district}
           {price && <strong>中位 {price} 萬/坪</strong>}
         </button>
+      )}
+      {kind && (
+        <div className="at-filter">
+          {!wide && (
+            <select
+              aria-label="成交建物型態"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            >
+              {kinds.map((label, i) => (
+                <option key={label} value={i}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+          {wide && <span>{period}</span>}
+          {Object.keys(prices).length > 0 && (
+            <div className="at-legend" aria-label="每坪中位數色階，單位萬元">
+              <span>萬/坪</span>
+              {["<20", "20+", "40+", "60+"].map((label, i) => (
+                <span key={label} data-band={i}>
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       )}
       <div className="at-tools">
         <button
@@ -286,7 +351,7 @@ export function BoundaryCredits() {
         <a className="underline" href="https://data.gov.tw/license" rel="noreferrer">
           政府資料開放授權條款第 1 版
         </a>
-        使用。僅供區域瀏覽，部分小島及內環省略。底色只代表選區，不代表價格。
+        使用。僅供區域瀏覽，部分小島及內環省略。亮色外框代表選區。歷史成交圖層以底色區分各區每坪中位數，標籤只代表行政區。
       </p>
     </details>
   );

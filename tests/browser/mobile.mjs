@@ -135,7 +135,7 @@ try {
     assert.ok(box && box.height > 330);
     const sheet = market.getByRole("group", { name: "區域行情面板" });
     const badge = market.getByRole("button", { name: "西屯區區域摘要" });
-    assert.match(await badge.innerText(), /28.98/);
+    await visible(badge.getByText(/中位 28\.97/));
     await badge.click();
     assert.equal(await sheet.getAttribute("data-stage"), "2");
     await market.getByRole("button", { name: "收合一層" }).click();
@@ -145,8 +145,7 @@ try {
     await market.getByRole("button", { name: "行政區列表" }).click();
     await market.getByLabel("搜尋縣市或行政區").fill("高雄市左營");
     await market.getByRole("button", { name: "左營區", exact: true }).click();
-    await visible(market.getByText(/左營區尚無已驗證/));
-    assert.equal(await market.locator(".at-badge strong").count(), 0);
+    await visible(market.getByText(/中位 33\.04/));
     await market.getByLabel("行情縣市").selectOption("台中市");
     await visible(badge);
     await market.getByRole("button", { name: "全螢幕", exact: true }).click();
@@ -161,8 +160,8 @@ try {
     await market.getByRole("button", { name: "行政區列表" }).click();
     await market.getByRole("button", { name: "北屯區", exact: true }).click();
     assert.equal(await area.inputValue(), "北屯區");
-    await visible(market.getByText(/北屯區尚無已驗證/));
-    assert.equal(await select.count(), 0);
+    await visible(market.getByText(/中位 31\.38/));
+    assert.equal(await select.inputValue(), "2026");
     for (const [label, route] of [
       ["出售開價", "buy"],
       ["月租開價", "rent"],
@@ -182,19 +181,29 @@ try {
     await area.selectOption("左營區");
     await visible(market.locator('path[data-district="左營區"]'));
     assert.equal(await market.locator("path[data-district]").count(), 38);
-    assert.equal(await select.count(), 0);
+    await visible(market.getByText(/中位 33\.04/));
+    await county.selectOption("新竹市");
+    await visible(market.getByText(/僅提供新竹市全市統計/));
+    assert.equal(await market.locator(".at-badge strong").count(), 0);
     await county.selectOption("連江縣");
     await visible(market.locator('path[data-district="南竿鄉"]'));
     assert.equal(await area.locator("option").count(), 4);
+    await visible(market.getByText(/無資料或未達 5 筆門檻/));
+    await area.selectOption("北竿鄉");
+    await select.selectOption("2024");
+    await visible(market.getByText(/中位 29\.76/));
     await county.selectOption("台中市");
     await area.selectOption("西屯區");
     await select.selectOption("2025");
     await visible(market.getByRole("img", { name: "成交單價比較圖" }));
-    await visible(market.getByText("成交樣本數：84", { exact: true }));
-    await visible(market.getByText(/每坪加權均價：427,303 元/));
-    await visible(market.getByText(/每坪中位數：289,801 元/));
+    await visible(market.getByText("成交樣本數：588", { exact: true }));
+    await visible(market.getByText(/每坪加權均價：403,592 元/));
+    await visible(market.getByText(/每坪中位數：296,717 元/));
+    await market.getByLabel("成交建物型態").selectOption("1");
+    await visible(market.getByText("成交樣本數：313", { exact: true }));
+    await market.getByLabel("成交建物型態").selectOption("0");
     await select.selectOption("2020");
-    await visible(market.getByText("成交樣本數：8", { exact: true }));
+    await visible(market.getByText("成交樣本數：1610", { exact: true }));
     await select.selectOption("");
     assert.equal(await market.getByRole("img", { name: "成交單價比較圖" }).count(), 0);
     await visible(market.getByRole("status").getByText("請選擇年度"));

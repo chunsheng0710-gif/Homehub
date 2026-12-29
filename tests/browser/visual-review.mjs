@@ -123,11 +123,11 @@ try {
       await p.getByLabel("全螢幕選區").selectOption({ label: "北屯區" });
       await p.screenshot({ path: output + "/fullscreen-" + width + ".jpg" });
       await click("關閉");
-      await p.getByText(/北屯區尚無已驗證/).waitFor();
+      await p.getByText(/北屯區 · 295 筆/).waitFor();
       await click("行政區列表");
       await click("西屯區");
       await p.getByLabel("成交年度").selectOption("2020");
-      await p.getByText(/西屯區住宅大樓 · 8 筆/).waitFor();
+      await p.getByText(/西屯區 · 1,610 筆/).waitFor();
       for (const layer of ["出售開價", "月租開價"]) {
         await click(layer);
         await p.getByText("目前沒有可顯示的有效開價。").waitFor();

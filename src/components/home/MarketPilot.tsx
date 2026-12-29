@@ -18,23 +18,24 @@ const button =
   "min-h-11 rounded-xl px-3 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:opacity-50";
 type Layer = (typeof layers)[number][0];
 
-import data from "@/data/market-pilot.json";
-
-const snapshot = data as {
-  updatedAt: string;
-  years: {
-    year: string;
-    sampleCount: number;
-    weightedMeanPerPing: number;
-    medianPerPing: number;
-  }[];
-};
-
-const latest = snapshot.years.at(-1)?.year ?? "";
+import lock from "@/data/history-lock.json";
+type Stats = [count: number, median: number, weighted: number, total: number];
+type CityData = Record<string, Record<string, Record<string, Stats>>>;
+const chunks = import.meta.glob<string>("../../data/history/*.json", {
+  query: "?raw",
+  import: "default",
+});
+const latest = lock.cutoff.slice(0, 4);
+const years = Array.from({ length: Number(latest) - 2011 }, (_, i) => String(Number(latest) - i));
+const money = (value: number) => (value / 10000).toFixed(2);
+function unpack(year: string, [sampleCount, medianPerPing, weightedMeanPerPing, total]: Stats) {
+  return { year, sampleCount, medianPerPing, weightedMeanPerPing, total };
+}
 type View = {
   city: string;
   district: string;
   year: string;
+  kind: string;
   layer: Layer;
   zoom: number;
   x: number;
@@ -56,6 +57,7 @@ export function MarketPilot({
     district: initialDistrict,
     layer: "sold",
     year: latest,
+    kind: "0",
     sheet: 1,
     ...centered,
   });
@@ -66,9 +68,42 @@ export function MarketPilot({
   const panel = useRef<HTMLDivElement>(null);
   const scroll = useRef<HTMLDivElement>(null);
   const { city, district, layer, year, sheet } = v;
-  const matches = city === "台中市" && district === "西屯區";
-  const result =
-    matches && layer === "sold" ? snapshot.years.find((r) => r.year === year) : undefined;
+  const kind = v.kind;
+  const sales = useQuery({
+    queryKey: ["history", city, lock.cutoff],
+    enabled: ready && layer === "sold",
+    staleTime: Infinity,
+    retry: 1,
+    gcTime: 300000,
+    queryFn: async (): Promise<CityData> => {
+      const code = Object.entries(lock.cities).find(([, name]) => name === city)?.[0];
+      const load = chunks["../../data/history/" + code + ".json"];
+      if (!load) throw Error("缺少縣市資料");
+      return JSON.parse(await load()) as CityData;
+    },
+  });
+  const cityOnly = city === "嘉義市" || city === "新竹市";
+  const zone = cityOnly ? "*" : district;
+  const title = cityOnly ? city + "全市" : district;
+  const rows = sales.data?.[zone]?.[kind] ?? {};
+  const series = Object.entries(rows)
+    .map(([y, row]) => unpack(y, row))
+    .sort((a, b) => Number(b.year) - Number(a.year));
+  const result = layer === "sold" ? series.find((r) => r.year === year) : undefined;
+  const citySeries = sales.data?.["*"]?.[kind] ?? {};
+  const average = citySeries[year];
+  const districtRows = districtsForCity(city).flatMap((name) => {
+    const row = sales.data?.[name]?.[kind]?.[year];
+    return row ? [{ name, median: row[1], count: row[0] }] : [];
+  });
+  const prices: Record<string, number> = {};
+  if (layer === "sold" && !cityOnly) {
+    for (const name of districtsForCity(city)) {
+      const point = sales.data?.[name]?.[kind]?.[year];
+      if (point) prices[name] = point[1];
+    }
+  }
+  const kindName = lock.types[Number(kind)];
   function update(change: Partial<View>) {
     set((prev) => ({ ...prev, ...change }));
   }
@@ -84,14 +119,13 @@ export function MarketPilot({
   }, [ready, v, entry]);
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 0;
-  }, [district, city, layer, sheet]);
+  }, [district, city, layer, sheet, kind]);
   function pick(name: string, next = city) {
     update({
       ...centered,
       city: next,
       district: name,
       sheet: 1,
-      ...(next === city ? {} : { year: latest }),
     });
     show(false);
     type("");
@@ -149,7 +183,7 @@ export function MarketPilot({
               <option key={n}>{n}</option>
             ))}
           </select>
-          {layer === "sold" && matches && (
+          {layer === "sold" && (
             <select
               aria-label="成交年度"
               disabled={!ready}
@@ -157,9 +191,9 @@ export function MarketPilot({
               onChange={(e) => update({ year: e.target.value, sheet: 1 })}
             >
               <option value="">請選擇年度</option>
-              {snapshot.years.map((y) => (
-                <option key={y.year} value={y.year}>
-                  {y.year} 年
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y} 年
                 </option>
               ))}
             </select>
@@ -198,7 +232,9 @@ export function MarketPilot({
             </button>
           </div>
           {(query ? ADMINISTRATIVE_CITIES : [city]).map((c) => {
-            const items = districtsForCity(c).filter((d) => (c + d).includes(query));
+            const items = districtsForCity(c).filter((d) =>
+              (c + d).replaceAll("臺", "台").includes(query),
+            );
             return items.length ? (
               <section key={c}>
                 <h3>{c}</h3>
@@ -224,7 +260,12 @@ export function MarketPilot({
         choose={pick}
         view={v}
         update={update}
-        price={price}
+        price={cityOnly ? "" : price}
+        prices={prices}
+        period={layer === "sold" && year ? year + " · " + kindName : ""}
+        kind={layer === "sold" ? kind : ""}
+        setKind={(k) => update({ kind: k, sheet: 1 })}
+        kinds={lock.types}
         open={open}
       />
       <div
@@ -256,7 +297,7 @@ export function MarketPilot({
         >
           <span />
           <b>
-            {district} · {layers.find((l) => l[0] === layer)?.[1]}
+            {layer === "sold" ? title : district} · {layers.find((l) => l[0] === layer)?.[1]}
           </b>
         </div>
         <div className="at-actions">
@@ -274,12 +315,33 @@ export function MarketPilot({
         <div className="at-scroll" ref={scroll} inert={sheet === 0}>
           {layer !== "sold" ? (
             <Offers city={city} district={district} mode={layer} />
-          ) : !matches ? (
-            <p role="status">
-              {district}尚無已驗證的歷史成交統計，請改選台中市西屯區查看歷史樣本。
-            </p>
+          ) : sales.isError ? (
+            <div role="alert">
+              行情載入失敗，請確認網路。<button onClick={() => void sales.refetch()}>重試</button>
+            </div>
+          ) : !sales.data ? (
+            <p role="status">正在讀取{city}歷史成交…</p>
           ) : (
             <>
+              {!year ? (
+                <div role="status">
+                  <p>請選擇年度</p>
+                </div>
+              ) : !result ? (
+                <div role="status" className="at-gap">
+                  <p>
+                    {title} · {year} 年{kindName}無資料或未達 5 筆門檻。
+                  </p>
+                  {series[0] && (
+                    <button onClick={() => update({ year: series[0]!.year })}>
+                      查看 {series[0].year} 年樣本
+                    </button>
+                  )}
+                  {kind !== "0" && (
+                    <button onClick={() => update({ kind: "0" })}>查看四類合計</button>
+                  )}
+                </div>
+              ) : null}
               {result && (
                 <button className="at-median" onClick={open}>
                   <strong>
@@ -287,34 +349,112 @@ export function MarketPilot({
                     <small> 萬 / 坪</small>
                   </strong>
                   <span>
-                    {year} 年樣本 · 每坪成交中位數
+                    {year} 年{year === latest ? "截至 9/10" : year === "2012" ? "部分樣本" : ""} ·
+                    每坪中位數
                     <br />
-                    西屯區住宅大樓 · {result.sampleCount} 筆 · 單一歷史批次
+                    {title} · {result.sampleCount.toLocaleString("zh-TW")} 筆 · {kindName}
                   </span>
                 </button>
               )}
+              {cityOnly && (
+                <p>
+                  本批資料僅提供{city}全市統計，不代表{district}成交價。
+                </p>
+              )}
               {result && (
+                <div className="at-context">
+                  <div>
+                    <span>總價中位數</span>
+                    <strong>
+                      {(result.total / 10000).toLocaleString("zh-TW", { maximumFractionDigits: 1 })}{" "}
+                      萬
+                    </strong>
+                  </div>
+                  {average && !cityOnly && (
+                    <div>
+                      <span>{city}每坪中位數</span>
+                      <strong>{money(average[1])} 萬</strong>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!result && year && average && !cityOnly && (
+                <p>
+                  另供參考 · {city}整體每坪中位數 {money(average[1])} 萬（{average[0]} 筆），不代表
+                  {district}。
+                </p>
+              )}
+              {!cityOnly && year && (
+                <div className="at-compare">
+                  {districtRows.length > 0 && (
+                    <details key={city + kind + year}>
+                      <summary>
+                        比較{city} {districtRows.length} 個行政區
+                      </summary>
+                      <p>
+                        {year} 年 · {kindName} · 每坪中位數
+                      </p>
+                      {districtRows
+                        .sort((a, b) => b.median - a.median)
+                        .map((r) => (
+                          <button
+                            key={r.name}
+                            aria-pressed={r.name === district}
+                            onClick={() => pick(r.name)}
+                          >
+                            <span>{r.name}</span>
+                            <strong>{money(r.median)} 萬</strong>
+                            <span>{r.count.toLocaleString("zh-TW")} 筆</span>
+                          </button>
+                        ))}
+                    </details>
+                  )}
+                  {Object.keys(citySeries).length > 0 && (
+                    <details key={city + kind}>
+                      <summary>{city}歷年整體行情</summary>
+                      <p>全縣市合計 · {kindName} · 每坪中位數</p>
+                      {Object.entries(citySeries)
+                        .reverse()
+                        .map(([y, point]) => (
+                          <button
+                            key={y}
+                            aria-pressed={y === year}
+                            onClick={() => update({ year: y, sheet: 1 })}
+                          >
+                            <span>{y} 年</span>
+                            <strong>{money(point[1])} 萬</strong>
+                            <span>{point[0].toLocaleString("zh-TW")} 筆</span>
+                          </button>
+                        ))}
+                    </details>
+                  )}
+                </div>
+              )}
+              {series.length > 0 && (
                 <div className="at-years">
                   <h3>各成交年度每坪中位數</h3>
-                  {snapshot.years.map((r) => (
+                  {series.map((r) => (
                     <button
                       key={r.year}
                       aria-pressed={year === r.year}
-                      onClick={() => update({ year: r.year })}
+                      onClick={() => {
+                        update({ year: r.year });
+                        if (scroll.current) scroll.current.scrollTop = 0;
+                      }}
                     >
                       {r.year}
                       <progress
                         aria-label={r.year + " 年每坪中位數"}
-                        max={Math.max(...snapshot.years.map((y) => y.medianPerPing), 1)}
+                        max={Math.max(...series.map((y) => y.medianPerPing), 1)}
                         value={r.medianPerPing}
                       />
                       {(r.medianPerPing / 10000).toFixed(2)} 萬 · {r.sampleCount} 筆
                     </button>
                   ))}
-                  <p>本批次未涵蓋完整年度，缺年不補值，不推估漲跌。</p>
+                  <p>按成交日分年。首尾年及延遲登記可能不完整，缺年不補值。</p>
                 </div>
               )}
-              <div role="status" className="space-y-1 text-sm">
+              <div className="space-y-1 text-sm">
                 {result ? (
                   <div className="space-y-4 rounded-2xl bg-secondary/60 p-4">
                     <p className="text-sm text-muted-foreground">
@@ -360,25 +500,25 @@ export function MarketPilot({
                       同一批成交資料的兩種統計指標，長條以零為起點，並非房價漲跌。
                     </p>
                   </div>
-                ) : (
-                  <p>{snapshot.years.length ? "請選擇年度" : "尚無可公開的成交行情資料"}</p>
-                )}
+                ) : null}
               </div>
               <details className="py-3 text-sm">
                 <summary>資料來源與計算方式</summary>
                 <p>單價中位數取樣本排序後的中間值，偶數筆取中間兩筆平均。加權均價按面積加權。</p>
                 <p className="text-xs text-muted-foreground">
-                  資料統計截止日：{snapshot.updatedAt || "尚未匯入"}。 依政府資料開放授權條款第 1
-                  版彙整。年度按成交日歸類，單一歷史批次，非完整年度行情。排除特殊交易及無法拆分車位的交易。
+                  登記期間 2012-08-01 至 {lock.cutoff}，取得日期 {lock.retrieved}
+                  。依政府資料開放授權條款第 1 版彙整 {Object.keys(lock.archives).length}{" "}
+                  批買賣資料。僅納入住宅大樓、華廈、公寓與透天厝的單棟房地交易，按建物型態分類，未限定用途。排除有備註及車位無法拆分者，總價與面積均扣除已列車位。各年度各組至少
+                  5 筆。
                 </p>
                 <a className="text-sm underline" href="https://data.gov.tw/dataset/18703">
-                  資料來源：內政部地政司・2025 年第三季發布之實價批次資料
+                  資料來源：內政部地政司・歷史實價批次 101S4–115S3
                 </a>
               </details>
             </>
           )}
           <p>
-            行政區統計不提供逐筆總價、成交日、格局、坪數、屋齡、樓層、車位或距離。樣本不足以比較各區熱度。
+            行政區統計不提供逐筆總價、成交日、格局、坪數、屋齡、樓層、車位或距離。同年同類的區域顏色按每坪中位數分級，深灰藍代表無可公開的區級統計。
           </p>
           <BoundaryCredits />
         </div>

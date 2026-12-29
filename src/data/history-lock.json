@@ -1,0 +1,211 @@
+{
+  "source": "https://plvr.land.moi.gov.tw/DownloadSeason?season={}&type=zip&fileName=lvr_landcsv.zip",
+  "dataset": "https://data.gov.tw/dataset/18703",
+  "license": "https://data.gov.tw/license",
+  "retrieved": "2026-12-29",
+  "cutoff": "2026-09-10",
+  "archives": {
+    "101S4": "5766d1d3553e73f288a18793002a1151eca3108067a0a6c95826db886de429f6",
+    "102S1": "8da8002cb328540ae34439aafce8325f0ec8a23d113853299687b21e4506a979",
+    "102S2": "d0934acfc3ead230df552ec7abb6ce1c1926519777f282cc1e557b9622f95bea",
+    "102S3": "944657ee1c1ce2c6036ebfc2af05f9b2861b5409b3ac9fc1fa519e3ab0aebbe8",
+    "102S4": "fbc6287e467191a7adb0401e6333810a2796067381511760258d46d114bb311a",
+    "103S1": "87e0d27957b3676600b1521b42175f4d5de218c22d886aa6275c8d4cbb5afe0b",
+    "103S2": "bf2c8ecaa55464f0615cade070832a01d888296fb9350968d2e893fe6cc99fc8",
+    "103S3": "bcc8622b61de5167016100a4b6c657823233596fb252a49a59c2e8349e24652f",
+    "103S4": "b568d1c916878de1a9f5e80a6faa7ea9cfd969ba7dd38e33556692153675225d",
+    "104S1": "b2e3ad0d525ef9ea06b6a5b6d063aeeb762deca3f7258fdf9f4b5f63f0c3bc07",
+    "104S2": "0cace9095cb0e55a28b186b3222cf07d34b7f25a336839b924defbd627b302ea",
+    "104S3": "06f4c010c5ce9e182c70e0d19fec1fc886e6530da9ed10408fd082e7a8650501",
+    "104S4": "c2f5b9b5a05f9a59b66c7b708c24fcb13947f203b4cdd9e881226b63555b6ae8",
+    "105S1": "23c30fe2908dd780fb80bc660251d2691cc25894e6512ac82c20af1d8dcc50d5",
+    "105S2": "2ddb458fb295356c942a3c342f3ffc1ca1263fc9ba448a22a01de50f2c26a86b",
+    "105S3": "5740976101e49d46ff5a9b0087271b90c197ddadf1b9cb8e38af03adf79ecc49",
+    "105S4": "cc8802d7eed2ffb9115296693b77241310362ca481f22cb85e01d39d85217d6d",
+    "106S1": "62fab60a34bf96f5fb7cda68e093cafd2f8bab6f36f437a94759f12f1591a8a1",
+    "106S2": "d4bce8a25087430bce1720dfd4b10285f61a99a73caecd36994b210c136c9cf8",
+    "106S3": "0cb7d7b7bcd55791844b73494d1372d6899db15068316f9ceaddef4607eb3ac4",
+    "106S4": "acd53d3f3cb15c09b46dbe5f94ad345b98bdc0074641e88b4842ddc2852fb590",
+    "107S1": "4f14816ba2122030d9371b9eb27bea6e363a2e480f0c4aa46cb13311d6cc7306",
+    "107S2": "2a1fd6b8c37a879bf7752934666c8a12d6aa0ff40f66b906a197557b8e5003c0",
+    "107S3": "ec5e909bdc872c273cd6c8698227ff8fbbd4e44ecfc5cd4283d56a90262bd2bc",
+    "107S4": "de5fd5a5bed52d606956dc1536bc678a27696390a882d1145f25268d31207c1b",
+    "108S1": "6fc785ca96b32e490c731d99c1731ace7cbe37c4ee09484c9289816365911b23",
+    "108S2": "4df16dade4825c296f598ae047f58250fe0bce546840b519d9a75cab6a7f803a",
+    "108S3": "e5265f9a87a3540ccc3ce8a24586f52b3eb9569642a1eea7f8c4c3718e4eedcf",
+    "108S4": "3e0a35cb4041c512376908601c1190b45ea828ed3a7ad46407b5e7d0b29fb5cd",
+    "109S1": "88dd8fc77d1e56e128b91dd798a025da259aeecf8a75a6075cfe4f7ce71f4b92",
+    "109S2": "ddc628274d6e8edbacb3a237682b9d26207acf04b45caf1f4e0d0798b5016283",
+    "109S3": "d985c426b5deb98f0b3307d47080161dfa1ef15d276170492818a834e4b8d3f7",
+    "109S4": "e2986aaf442bd72776428427b3ac469e17191deaeee23459066754f8319c6e23",
+    "110S1": "e9becd8691f317d8a59d8186f2d0f0ddd22d94dc7510fd5f1419c3e98c1a13dc",
+    "110S2": "71e1d859b48e0b84fdf32d67466e9dc09de33da3c62c0183e9a6501233bf3fca",
+    "110S3": "a9f7b7df488f615c41377a2229e9787dd10f7195a9e1ab56ed3e48d99d2893f3",
+    "110S4": "092e4a221bd1e85c41c73a42c08e121e74751527f20a4e116fbee942956dc612",
+    "111S1": "5c624f4231b64a1735d405f1d0df44e77987e356ba59422cc7e3d208a4ade375",
+    "111S2": "5840bb8fdb4872a560f318ae52fa698b8232b734104af4ec34ee6c27e31f1e4f",
+    "111S3": "99d8bc596d64222e900bf1e584e2492455a29fca6cae171496ba3ff7c5dbad5e",
+    "111S4": "506fd6cffffde253223a531d85bd13f36b857bb729941d694a59f57b5f3862bc",
+    "112S1": "bfce4e0256476e41bdc7245a8b574a0a9aca4f95c6d6d6e0f667a52a678c555e",
+    "112S2": "fb02c7ab6969dfbf37c3307037f2b9eb7cb4799d5eab123bfa4d7f335eb38672",
+    "112S3": "4d9fa7be16bc9aba99e79c0f86ca27b32f46755de04e98e1dd2c8d8297b466c1",
+    "112S4": "39fe69d8dc89ec905a4427ed3b5abad03e2b0b048fe37257018be67b1bfd6491",
+    "113S1": "7c010c79421225c5b96bb0607f4d3b40ec99cf51558616589784195519ae7863",
+    "113S2": "e247d0f20365b790685b5e63a2197d40200e0f436ceb14f3ee88e16ecd095972",
+    "113S3": "87ffdebbeb59c51b1bb9cbaddeeedac27fbecd57e9024e53615b5ae33b80e5e0",
+    "113S4": "4bb63c1858d5bc6f821280a7d7dfa81b6daefa610e5dc47cb7f4fb53e330b913",
+    "114S1": "c541074f34f4c5ecde81e4926823d664a9eb9d09c2b020ba7179604c88bdeb2a",
+    "114S2": "9562aa1e268bb13698a3118bfaae366edf4499745a637456a953584e5ed2a23c",
+    "114S3": "a3b3b51c7cdc9b9790a51a78f232fb3875ca5e1ff2f12a32644109dd4ba962bc",
+    "114S4": "68315c006fa367834eaacf032ceccb22a114fc8798d87b8dac23cf5eb64030ab",
+    "115S1": "8d0bfbaea4fe56d7aa9876b8d587d51d6f69f3419ba1d4e5bab59ec198fe9fe2",
+    "115S2": "6b4c148bad106a235dddf214001d605ff9ffa45ac50561f7125c6d7fa795d4da",
+    "115S3": "290dd64e55b81cb7f8011b0433df5b7029ca87a3c77cb4b6d0c503831d2dc6e7"
+  },
+  "files": {
+    "台北市": "2084741190814da8449b1083eb232c2a28a216442701270759c7ae8bba0d4842",
+    "台中市": "2cb1032652e5700bf98642ec2b1e4346fc4bcd29820d7fdaa4fef093663c644e",
+    "基隆市": "e14814bbebcbf3f262ac60996605dcdec663772a56b7917c6f8943c07f219a2f",
+    "台南市": "fbfe55685939ce865e924719276a141463217e7dadde580233a178055720c170",
+    "高雄市": "36ad2277b394f65e0b36f2874590359f5ce5d2e65ffb7f00a9897da37cbbad39",
+    "新北市": "a79657d2225c3e576e50008edf3b9bba29e80dddd8b60a74eaac4d7e5e610f23",
+    "宜蘭縣": "b590887edeacab8ca7e4d3b5bad9fab213d42af81986f692eb869d4ea845a532",
+    "桃園市": "57edf2d2d4fb30aba2895232d973ae9f7d9e0e8a14d6707fd8890177cdcfa429",
+    "嘉義市": "a0967f566f0b415dc151765ab0e8a11b8c5bacedcaf0cf21f940501483a3f3d5",
+    "新竹縣": "d802edb734babf7a56bbf1fbbf8a1d8cd1f6a80d043f6bbb4c5e0a01e1175264",
+    "苗栗縣": "56aa6f023ad9e39904f2cc071b4200de0612de45f4f7af6323b34306df4b73d9",
+    "南投縣": "48e2f6b5bd8d0feb7fcf4f47b2c74e1bf6fea4bc781da32e8ff27a60fa4e19d4",
+    "彰化縣": "05e21a5580dec1a14443b663c22d31aa7c23a1e39410035681ed1a4b295931cb",
+    "新竹市": "d57421f521e054592c45a27fc8ce96f563df4bc167b066711481b0112ef8b3c2",
+    "雲林縣": "e4fa0255681f2580b64fcc1b363f7e730073ed85310d5cdb396697a35d0f8b2e",
+    "嘉義縣": "63450fa68d6a4a39a95bfa18b03320cd27ebfe696903acbab4adcd5b55ba796f",
+    "屏東縣": "fda618150f15cd30986302ed0aebf5e8a22000f1eadd865b0201e53af8c51f93",
+    "花蓮縣": "7043a87ed0f9bdc038c6ad3d74c25fb97bd0de06eed0209e5550f790cab5ef48",
+    "台東縣": "00e491b05af004a1fafe4f7f78a0ece14139677a4d3ca43753e5fb402e315795",
+    "金門縣": "72c7e5931db52a918f4be15ddfc4c6bc07777c27dc0b3419c57ee5a55d68a445",
+    "澎湖縣": "086221e6a1234845f1b8f4212f976a3a406cfa0d2a0c33e59fbf62aa6a9560b7",
+    "連江縣": "257c042afe439efaf9def7d3dc8a4f0c51b0e7e864821e7b71e9a04dcfd25081"
+  },
+  "cities": {
+    "a": "台北市",
+    "b": "台中市",
+    "c": "基隆市",
+    "d": "台南市",
+    "e": "高雄市",
+    "f": "新北市",
+    "g": "宜蘭縣",
+    "h": "桃園市",
+    "i": "嘉義市",
+    "j": "新竹縣",
+    "k": "苗栗縣",
+    "m": "南投縣",
+    "n": "彰化縣",
+    "o": "新竹市",
+    "p": "雲林縣",
+    "q": "嘉義縣",
+    "t": "屏東縣",
+    "u": "花蓮縣",
+    "v": "台東縣",
+    "w": "金門縣",
+    "x": "澎湖縣",
+    "z": "連江縣"
+  },
+  "coverage": {
+    "台北市": [
+      12,
+      87698
+    ],
+    "台中市": [
+      28,
+      202443
+    ],
+    "基隆市": [
+      7,
+      32760
+    ],
+    "台南市": [
+      35,
+      121644
+    ],
+    "高雄市": [
+      34,
+      191623
+    ],
+    "新北市": [
+      26,
+      248155
+    ],
+    "宜蘭縣": [
+      10,
+      35503
+    ],
+    "桃園市": [
+      13,
+      209785
+    ],
+    "嘉義市": [
+      0,
+      21699
+    ],
+    "新竹縣": [
+      11,
+      50151
+    ],
+    "苗栗縣": [
+      17,
+      32902
+    ],
+    "南投縣": [
+      12,
+      20674
+    ],
+    "彰化縣": [
+      26,
+      47052
+    ],
+    "新竹市": [
+      0,
+      30616
+    ],
+    "雲林縣": [
+      20,
+      31600
+    ],
+    "嘉義縣": [
+      17,
+      21164
+    ],
+    "屏東縣": [
+      26,
+      44289
+    ],
+    "花蓮縣": [
+      10,
+      24148
+    ],
+    "台東縣": [
+      10,
+      9566
+    ],
+    "金門縣": [
+      5,
+      4300
+    ],
+    "澎湖縣": [
+      4,
+      2862
+    ],
+    "連江縣": [
+      1,
+      6
+    ]
+  },
+  "types": [
+    "四類合計",
+    "住宅大樓",
+    "華廈",
+    "公寓",
+    "透天厝"
+  ],
+  "minimum": 5
+}
