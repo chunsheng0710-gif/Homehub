@@ -188,6 +188,7 @@ export function AuthPage() {
             <button
               type="button"
               className={`min-h-11 rounded-lg text-base font-semibold ${mode === "login" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+              disabled={busy || authLoading}
               onClick={() => changeMode("login")}
               aria-pressed={mode === "login"}
             >
@@ -196,6 +197,7 @@ export function AuthPage() {
             <button
               type="button"
               className={`min-h-11 rounded-lg text-base font-semibold ${mode === "register" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+              disabled={busy || authLoading}
               onClick={() => changeMode("register")}
               aria-pressed={mode === "register"}
             >
@@ -208,6 +210,7 @@ export function AuthPage() {
           <button
             type="button"
             className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-primary"
+            disabled={busy || authLoading}
             onClick={() => changeMode("login")}
           >
             <ArrowLeft className="size-4" /> 返回登入
@@ -242,7 +245,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -254,7 +257,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -264,6 +267,7 @@ export function AuthPage() {
             <button
               type="button"
               className="mx-auto block min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline"
+              disabled={busy || authLoading}
               onClick={() => changeMode("forgot")}
             >
               忘記密碼？
@@ -293,7 +297,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -306,7 +310,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -322,7 +326,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -338,7 +342,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>
@@ -367,7 +371,7 @@ export function AuthPage() {
                 className="h-12 rounded-lg text-base"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
+                disabled={busy || authLoading}
                 required
               />
             </Field>

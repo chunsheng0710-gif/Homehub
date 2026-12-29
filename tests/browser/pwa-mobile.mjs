@@ -90,13 +90,17 @@ async function checkLogin(browser, engine, base) {
   }
   await page.goto(base + "/buy");
   const buy = page.getByRole("heading", { name: "買屋", exact: true });
+  // The heading renders before the listings request finishes. Let the request settle before leaving.
+  const result = page.getByText("CI 合成出售物件 01", { exact: true });
   await buy.waitFor();
+  await result.waitFor();
   await page.goto(base + "/account");
   await page.waitForURL(base + "/login");
   await page.locator("input[type=email]").first().waitFor();
   await page.goBack();
   await page.waitForURL(base + "/buy");
   await buy.waitFor();
+  await result.waitFor();
   await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("dialog").waitFor();
   assert.deepEqual(errors, []);
