@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { PriceChanges } from "@/components/home/Discovery";
-import { Watchlist } from "./Watchlist";
+import { Watchlist, type PickMode } from "./Watchlist";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
@@ -12,6 +13,11 @@ import {
 import { useMemberWorkspace, useWorkspaceAction } from "./useMemberWorkspace";
 
 export function MemberWorkspace({ userId }: { userId: string }) {
+  const [choice, choose] = useState({ owner: userId, id: "" });
+  const [sort, setSort] = useState<{ owner: string; mode: PickMode }>({
+    owner: userId,
+    mode: "latest",
+  });
   const { query, data } = useMemberWorkspace(userId);
   const { busy, run } = useWorkspaceAction(userId);
   return (
@@ -40,7 +46,27 @@ export function MemberWorkspace({ userId }: { userId: string }) {
               瀏覽 {data.views.length}
             </a>
           </nav>
-          <PriceChanges favorites={data.favorites.map((r) => r.reference.listing_id)} />
+          <section
+            className="av-anchor min-w-0 rounded-2xl bg-secondary p-3 space-y-3"
+            id="my-alerts"
+            aria-label="找房動態"
+          >
+            <h3 className="font-bold">找房動態</h3>
+            <a className="inline-block underline py-2" href="#account-inquiries">
+              查看詢問與預約進度
+            </a>
+            <Watchlist
+              key={userId}
+              userId={userId}
+              searches={data.searches}
+              mode={sort.owner === userId ? sort.mode : "latest"}
+              setMode={(mode) => setSort({ owner: userId, mode })}
+              favorites={data.favorites.map((r) => r.reference.listing_id)}
+              selected={choice.owner === userId ? choice.id : ""}
+              choose={(id) => choose({ owner: userId, id })}
+            />
+            <PriceChanges favorites={data.favorites.map((r) => r.reference.listing_id)} />
+          </section>
           <section id="saved-homes" className="av-anchor space-y-2">
             <h3 className="font-bold">我的收藏（{data.favorites.length}/200）</h3>
             {data.favorites.length === 0 && <p>尚無收藏</p>}
@@ -89,13 +115,13 @@ export function MemberWorkspace({ userId }: { userId: string }) {
                   <p className="break-words">{search.label}</p>
                   {filters.success && (
                     <>
-                      <Watchlist
-                        userId={userId}
-                        searchId={search.id}
-                        filters={filters.data}
-                        rent={search.transaction_type === "rent"}
-                        since={search.created_at}
-                      />
+                      <a
+                        href="#my-alerts"
+                        className="block py-3 underline"
+                        onClick={() => choose({ owner: userId, id: search.id })}
+                      >
+                        查看符合物件
+                      </a>
                       {filters.data.city && filters.data.district && (
                         <a
                           className="block underline py-3"

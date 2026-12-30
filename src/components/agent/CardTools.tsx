@@ -76,8 +76,16 @@ export function CardTools({ card }: { card: PublicAgentCard }) {
     </div>
   );
 }
-export function Portfolio({ card }: { card: PublicAgentCard }) {
-  const [page, set] = useState(0);
+export function Portfolio({
+  card,
+  index,
+  set,
+}: {
+  card: PublicAgentCard;
+  index: number;
+  set: (page: number) => void;
+}) {
+  const page = Math.max(0, Math.min(index, Math.ceil(card.listings.length / 6) - 1));
   const ids = card.listings.slice(page * 6, page * 6 + 6).map((l) => l.id);
   const q = useQuery({
     ...publicFreshness,

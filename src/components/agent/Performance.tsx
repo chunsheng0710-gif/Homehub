@@ -1,3 +1,4 @@
+import { ratio } from "@/lib/member-picks";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { readMetrics } from "@/lib/insights.functions";
@@ -68,6 +69,9 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
           <p>
             自願記錄 {referral.shared} 人 · 後續詢問 {referral.inquiries} 人
           </p>
+          <p className="rounded-xl bg-secondary p-3 font-semibold">
+            分享後詢問比例 · {ratio(referral.inquiries, referral.shared) ?? "樣本不足"}
+          </p>
           <p className="text-xs">
             每位會員計一次，僅計同意且保留瀏覽紀錄者。排除本人、已撤回詢問及 QR
             海報，無法證明成交來源。
@@ -90,9 +94,23 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
               </label>
             </div>
           ))}
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["未曾授權", funnel.drafts - funnel.authorized],
+                ["曾授權，目前未公開", funnel.authorized - funnel.online],
+              ] as const
+            ).map(([label, n]) => (
+              <div className="rounded-xl bg-secondary p-3" key={label}>
+                {label}
+                <strong className="block text-lg">{n >= 0 ? n + " 件" : "需核對"}</strong>
+              </div>
+            ))}
+          </div>
+          <p>目前公開占新增物件 {ratio(funnel.online, funnel.drafts) ?? "無法計算"}</p>
           <p>
             {funnel.drafts
-              ? "曾授權上架比例 " + ((100 * funnel.authorized) / funnel.drafts).toFixed(1) + "%"
+              ? "曾授權上架比例 " + (ratio(funnel.authorized, funnel.drafts) ?? "無法計算")
               : "尚無新增物件"}{" "}
             · 以仍保留的物件計算，重複上架只計一次。
           </p>

@@ -73,6 +73,10 @@ try {
   await visible(page.getByRole("heading", { name: "CI Agent Pro" }));
   await noOverflow();
   assert.equal(await page.getByText("Synthetic biography", { exact: true }).count(), 1);
+  await page.getByRole("link", { name: /查看物件 ·/ }).click();
+  assert.equal(new URL(page.url()).hash, "#agent-homes");
+  await page.getByRole("link", { name: "聯絡與分享" }).click();
+  assert.equal(new URL(page.url()).hash, "#agent-share");
   await button("製作 QR 名片").click();
   await page.getByAltText("房仲分享名片與 QR Code").evaluate((img) => img.decode());
   await noOverflow();

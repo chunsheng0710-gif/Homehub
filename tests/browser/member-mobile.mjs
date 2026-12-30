@@ -44,6 +44,18 @@ try {
   await visible(page.getByText("搜尋條件已儲存", { exact: true }));
   await page.goto(base + "/account");
   await visible(page.getByText("CI A private search", { exact: true }));
+  const feed = page.getByRole("region", { name: "找房動態" });
+  await visible(feed.getByText(/比對最新 [1-9]/));
+  await button("低價優先").click();
+  await visible(feed.getByRole("link", { name: /合成出售物件/ }).first());
+  assert.equal(await button("低價優先").getAttribute("aria-pressed"), "true");
+  await button("新上架").click();
+  await visible(feed.getByText(/目前沒有新的符合物件|· 新上架/).first());
+  await button("未收藏優先").click();
+  assert.match(
+    await feed.getByRole("link", { name: "查看全部與調整條件" }).getAttribute("href"),
+    /city=/,
+  );
   await visible(page.getByRole("heading", { name: "我的收藏（1/200）" }));
   await visible(page.getByRole("heading", { name: "最近瀏覽（1/50）" }));
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -57,6 +69,7 @@ try {
   await page.goto(base + "/account");
   await visible(page.getByRole("heading", { name: "我的收藏（0/200）" }));
   await visible(page.getByText("尚無儲存搜尋"));
+  assert.equal(await feed.getByRole("combobox").count(), 0);
   assert.equal(await page.getByText("CI A private search").count(), 0);
   console.log("PASS: hidden references, history clearing and account switch");
   await control("/__test/reset");

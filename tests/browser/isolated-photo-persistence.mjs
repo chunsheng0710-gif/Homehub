@@ -243,6 +243,7 @@ try {
   await login("agent");
   await page.getByText("物件成效", { exact: true }).click();
   await page.getByText(/自願記錄 1 人 · 後續詢問 1 人/).waitFor();
+  await page.getByText(/分享後詢問比例 · 100.0%/).waitFor();
   page.once("dialog", (dialog) => dialog.accept());
   await button("標記已售").click();
   await button("上架").waitFor();
