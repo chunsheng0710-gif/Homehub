@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
-import { withPhotoAdmission } from "@/lib/photo-admission.server";
+import { withPhotoAdmission, requireDecoderHeadroom } from "@/lib/photo-admission.server";
 import type { ImagesBinding } from "@/lib/photo-decoder.server";
 import { isCleanJpeg, MAX_PHOTO_BYTES } from "@/lib/listing-photo";
 
@@ -30,56 +30,71 @@ async function readInput(stream: ReadableStream<Uint8Array>) {
 }
 
 // Candidate for Render Node. Trusted absolute paths only; never supplied by an HTTP request.
-// Not connected to the production upload route until the integration gate passes.
+// Per-pair admission retains the shared slot until both subprocesses have exited.
 export function createNodePhotoBinding(python: string, script: string): ImagesBinding {
   if (!isAbsolute(python) || !isAbsolute(script)) throw new Error("Invalid decoder configuration");
-  return {
-    input: (stream) => ({
-      transform: ({ width, height, fit }) => ({
-        output: async ({ format, quality }) => {
-          if (
-            width !== height ||
-            ![2560, 640].includes(width) ||
-            fit !== "scale-down" ||
-            !["image/webp", "image/jpeg"].includes(format) ||
-            !Number.isInteger(quality) ||
-            quality < 1 ||
-            quality > 100
-          )
-            throw new Error("Invalid decoder options");
-          return withPhotoAdmission(async () => {
-            const bytes = await readInput(stream);
-            const result = await new Promise<Buffer>((resolve, reject) => {
-              const child = execFile(
-                python,
-                [
-                  "-I",
-                  script,
-                  String(width),
-                  format === "image/webp" ? "WEBP" : "JPEG",
-                  String(quality),
-                ],
-                {
-                  encoding: "buffer",
-                  timeout: 15000,
-                  killSignal: "SIGKILL",
-                  maxBuffer: MAX_PHOTO_BYTES,
-                  env: { LANG: "C.UTF-8" },
-                },
-                (error, stdout) => {
-                  if (error) reject(new Error("Image decoder failed"));
-                  else resolve(stdout);
-                },
-              );
-              child.stdin?.on("error", () => {
-                child.kill("SIGKILL");
+  function binding(insidePair: boolean): ImagesBinding {
+    return {
+      input: (stream) => ({
+        transform: ({ width, height, fit }) => ({
+          output: async ({ format, quality }) => {
+            if (
+              width !== height ||
+              ![2560, 640].includes(width) ||
+              fit !== "scale-down" ||
+              !["image/webp", "image/jpeg"].includes(format) ||
+              !Number.isInteger(quality) ||
+              quality < 1 ||
+              quality > 100
+            )
+              throw new Error("Invalid decoder options");
+            const render = async () => {
+              const bytes = await readInput(stream);
+              requireDecoderHeadroom("jpeg");
+              const result = await new Promise<Buffer>((resolve, reject) => {
+                const child = execFile(
+                  python,
+                  [
+                    "-I",
+                    script,
+                    String(width),
+                    format === "image/webp" ? "WEBP" : "JPEG",
+                    String(quality),
+                  ],
+                  {
+                    encoding: "buffer",
+                    timeout: 15000,
+                    killSignal: "SIGKILL",
+                    maxBuffer: MAX_PHOTO_BYTES,
+                    env: { LANG: "C.UTF-8" },
+                  },
+                  (error, stdout) => {
+                    if (error)
+                      reject(
+                        new Error(
+                          error.killed && error.signal === "SIGKILL"
+                            ? "Decoder child timeout"
+                            : "Image decoder failed",
+                        ),
+                      );
+                    else resolve(stdout);
+                  },
+                );
+                child.stdin?.on("error", () => {
+                  child.kill("SIGKILL");
+                });
+                child.stdin?.end(bytes);
               });
-              child.stdin?.end(bytes);
-            });
-            return { response: () => new Response(new Uint8Array(result)) };
-          }, false);
-        },
+              return { response: () => new Response(new Uint8Array(result)) };
+            };
+            return insidePair ? render() : withPhotoAdmission(render, false, "jpeg");
+          },
+        }),
       }),
-    }),
+    };
+  }
+  return {
+    ...binding(false),
+    exclusive: (work) => withPhotoAdmission(() => work(binding(true)), true, "jpeg"),
   };
 }

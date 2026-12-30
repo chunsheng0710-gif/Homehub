@@ -61,13 +61,15 @@ describe("real isolated image decoding", () => {
     await expect(transformVariants(decoder(), bytes)).rejects.toThrow("Image processing failed");
   });
 
-  it("rejects overlapping decoder work instead of accumulating image processes", async () => {
+  it("serializes two complete pairs but rejects an unbounded queue", async () => {
     const binding = decoder();
     const first = transformVariants(binding, fixture("2560.jpg"));
-    await expect(transformVariants(binding, fixture("2560.jpg"))).rejects.toThrow(
-      "Image processing failed",
-    );
-    expect((await first).format).toBe("image/webp");
+    const next = transformVariants(binding, fixture("2560.jpg"));
+    await expect(transformVariants(binding, fixture("2560.jpg"))).rejects.toThrow(/busy/);
+    for (const pair of await Promise.all([first, next])) {
+      expect(pair.format).toBe("image/webp");
+      expect(sourceDimensions(pair.thumbnail)).toEqual([640, 360]);
+    }
   });
 
   it("rejects wrong-size responses even when they are structurally clean", async () => {

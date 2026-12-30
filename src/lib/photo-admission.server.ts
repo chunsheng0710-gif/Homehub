@@ -2,7 +2,25 @@ import { readFileSync } from "node:fs";
 
 const MiB = 1024 * 1024;
 const budget = 512 * MiB;
-const reserve = 384 * MiB + 16 * MiB;
+type Codec = "jpeg" | "heif";
+// Mirror RLIMIT_AS in each pinned Python decoder. Include additional space for
+// Node's multipart buffers, bounded stdout and pending request, never subtract cache.
+export function checkHeadroom(used: number, limit: number, codec: Codec) {
+  const reserve = (codec === "jpeg" ? 256 + 32 : 384 + 16) * MiB;
+  const ceiling = Math.min(limit, budget);
+  if (!Number.isSafeInteger(used) || used < 0 || !(ceiling > 0))
+    throw new Error("Decoder memory accounting unavailable");
+  if (used + reserve > ceiling) {
+    console.warn(
+      "ARELVONI_PHOTO_HEADROOM",
+      codec,
+      Math.ceil(used / MiB),
+      Math.floor(ceiling / MiB),
+      reserve / MiB,
+    );
+    throw new Error("Decoder memory headroom insufficient");
+  }
+}
 
 function readCounter(path: string): number {
   const value = readFileSync(path, "utf8").trim();
@@ -12,7 +30,7 @@ function readCounter(path: string): number {
 }
 
 // Use cgroup-wide usage, not only Node RSS: child processes and queued inputs count too.
-export function requireDecoderHeadroom(): void {
+export function requireDecoderHeadroom(codec: Codec = "heif"): void {
   let limit: number;
   let used: number;
   try {
@@ -29,13 +47,12 @@ export function requireDecoderHeadroom(): void {
   }
   // Unconstrained development/CI runners are not representative of the free Render service.
   if (limit > budget && !process.env["RENDER"]) return;
-  if (!Number.isFinite(used) || used + reserve > Math.min(limit, budget))
-    throw new Error("Decoder memory headroom insufficient");
+  checkHeadroom(used, limit, codec);
 }
 
 type Waiter = { grant: () => void };
 
-export function createPhotoAdmission(check: () => void, waitMs = 30000) {
+export function createPhotoAdmission(check: (codec: Codec) => void, waitMs = 30000) {
   let active = false;
   let waiting: Waiter | undefined;
 
@@ -60,10 +77,14 @@ export function createPhotoAdmission(check: () => void, waitMs = 30000) {
     });
   }
 
-  return async function run<T>(work: () => Promise<T>, queue = true): Promise<T> {
+  return async function run<T>(
+    work: () => Promise<T>,
+    queue = true,
+    codec: Codec = "heif",
+  ): Promise<T> {
     await acquire(queue);
     try {
-      check();
+      check(codec);
       return await work();
     } finally {
       const next = waiting;
@@ -75,5 +96,5 @@ export function createPhotoAdmission(check: () => void, waitMs = 30000) {
 }
 
 // One process-wide slot for both HEIF pairs and the existing JPEG subprocess binding.
-// One bounded HEIF waiter; JPEG preserves its previous immediate rejection policy.
+// One bounded waiter across both formats. A direct single-output call never queues.
 export const withPhotoAdmission = createPhotoAdmission(requireDecoderHeadroom);

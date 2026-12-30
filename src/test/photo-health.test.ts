@@ -93,6 +93,9 @@ it("distinguishes constrained memory and unavailable accounting without exposing
   for (const [msg, expected] of [
     ["Decoder memory accounting unavailable", "accounting"],
     ["Decoder memory headroom insufficient", "capacity"],
+    ["HEIC decoder busy", "busy"],
+    ["Decoder queue timeout", "queue_timeout"],
+    ["Decoder child timeout", "decode_timeout"],
     ["private filename", "processing"],
   ]) {
     expect(

@@ -26,6 +26,7 @@ export function ListingPhotos({
   const mounted = useRef(false);
 
   const [selected, select] = useState<string[]>([]);
+  const [remaining, resume] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
   useEffect(() => {
     mounted.current = true;
@@ -110,6 +111,7 @@ export function ListingPhotos({
       return;
     }
     void act(async () => {
+      resume([]);
       let uploaded = 0;
       const skipped: string[] = [];
       for (const [index, file] of files.entries()) {
@@ -132,24 +134,47 @@ export function ListingPhotos({
         data.set("expectedOwner", userId);
         data.set("photo", blob, "photo.jpg");
         try {
+          // Server confirms these failures precede reservation. Never replay an uncertain write.
+          const transient = {
+            capacity: "轉檔需要更多可用記憶體",
+            busy: "轉檔等候席已滿",
+            queue_timeout: "等候轉檔逾時",
+            decode_timeout: "圖片轉檔逾時",
+          };
           let result = await uploadPhoto({ data });
           assertSessionOwner(userId, result.ownerId);
-          // A capacity response is issued before reservation. Never replay uncertain writes.
-          if (result.problem === "capacity" && mounted.current) {
-            setProgress(step + " · 主機忙碌，稍後重試一次");
-            await new Promise((resolve) => setTimeout(resolve, 1800));
+          for (const delay of [2500, 6000]) {
             if (!mounted.current) return;
+            if (
+              !result.problem ||
+              !Object.hasOwn(transient, result.problem) ||
+              result.problem === "decode_timeout"
+            )
+              break;
+            setProgress(
+              step +
+                " · " +
+                transient[result.problem as keyof typeof transient] +
+                "，" +
+                delay / 1000 +
+                " 秒後重試",
+            );
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            if (!mounted.current) return;
+            setProgress("正在重試 " + step);
             result = await uploadPhoto({ data });
+            assertSessionOwner(userId, result.ownerId);
           }
-          assertSessionOwner(userId, result.ownerId);
           if (result.problem) {
+            const reason = transient[result.problem as keyof typeof transient];
+            if (reason) resume(files.slice(index));
             setProgress("已確認 " + uploaded + " 張");
             setError(
               "第 " +
                 (index + 1) +
-                " 張未寫入，已停止。" +
-                (result.problem === "capacity"
-                  ? "伺服器忙碌，請稍後分批上傳。"
+                " 張未寫入。" +
+                (reason
+                  ? reason + "，可從這張繼續，不會重傳已完成的照片。"
                   : result.problem === "accounting"
                     ? "平台暫時無法安全處理照片，請通知管理員。"
                     : "伺服器無法轉換圖片，請改用其他照片。") +
@@ -258,6 +283,28 @@ export function ListingPhotos({
           </label>
         ))}
       </div>
+      {!!remaining.length && (
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            type="button"
+            disabled={disabled || query.isFetching}
+            onClick={() => start(remaining)}
+          >
+            繼續上傳剩餘 {remaining.length} 張
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={() => {
+              resume([]);
+              setError("");
+            }}
+          >
+            清除待上傳照片
+          </Button>
+        </div>
+      )}
       {progress && <p role="status">{progress}</p>}
       <Button
         type="button"

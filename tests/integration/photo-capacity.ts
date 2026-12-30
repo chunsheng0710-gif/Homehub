@@ -1,3 +1,5 @@
+import { transformVariants, cleanWebp } from "../../src/lib/photo-decoder.server";
+import { isCleanJpeg } from "../../src/lib/listing-photo";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { decodeHeicVariants } from "../../src/lib/photo-heic-candidate.server";
@@ -43,8 +45,30 @@ for (const result of await Promise.all([first, second])) {
   assert.ok(result.main.length && result.thumbnail.length);
 }
 // Force actual cgroup pressure after the real decoding tests, without approaching the hard limit.
-const pressure = Buffer.alloc(128 * 1024 * 1024, 1);
+const mib = 1024 * 1024;
+const pressure = Buffer.alloc(Math.max(mib, 145 * mib - Number(read("memory.current"))), 1);
 assert.throws(requireDecoderHeadroom, /headroom insufficient/);
+assert.equal(pressure[0], 1);
+console.log(
+  "PASS: legacy HEIF-sized reservation refuses first JPEG at bytes=" + read("memory.current"),
+);
+const raster = new Uint8Array(readFileSync("/fixtures/2560.jpg"));
+const pair = () => transformVariants(jpeg, raster);
+const a = pair(),
+  b = pair();
+await assert.rejects(pair(), /busy/);
+for (const v of await Promise.all([a, b])) {
+  const valid = v.format === "image/webp" ? cleanWebp : isCleanJpeg;
+  assert(valid(v.main) && valid(v.thumbnail));
+}
+assert.equal(pressure[pressure.length - 1], 1);
+console.log(
+  "PASS: full JPEG pairs at 512 MiB / 0.15 vCPU, one bounded waiter; current bytes=" +
+    read("memory.current"),
+);
+const high = Buffer.alloc(Math.max(mib, 242 * mib - Number(read("memory.current"))), 1);
+await assert.rejects(pair(), /headroom/);
+assert.equal(high[0], 1);
 assert.equal(pressure[0], 1);
 console.log("PASS: actual cgroup memory pressure rejects admission");
 const after = events();

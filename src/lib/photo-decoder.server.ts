@@ -2,6 +2,7 @@ import { detectImage, isCleanJpeg, MAX_PHOTO_BYTES, sourceDimensions } from "@/l
 
 type Format = "image/webp" | "image/jpeg";
 export type ImagesBinding = {
+  exclusive?<T>(work: (serial: ImagesBinding) => Promise<T>): Promise<T>;
   input(stream: ReadableStream<Uint8Array>): {
     transform(options: { width: number; height: number; fit: "scale-down" }): {
       output(options: { format: Format; quality: number }): Promise<{ response(): Response }>;
@@ -61,6 +62,10 @@ export async function transformVariants(binding: ImagesBinding, input: Uint8Arra
   if (!isCleanJpeg(input)) throw new Error("Invalid upload input");
   const source = sourceDimensions(input);
   if (!source) throw new Error("Invalid source dimensions");
+  const renderPair = (serial: ImagesBinding) => renderVariants(serial, input, source);
+  return binding.exclusive ? binding.exclusive(renderPair) : renderPair(binding);
+}
+async function renderVariants(binding: ImagesBinding, input: Uint8Array, source: [number, number]) {
   const failures: unknown[] = [];
   for (const format of ["image/webp", "image/jpeg"] as const) {
     try {
@@ -93,6 +98,14 @@ export async function transformVariants(binding: ImagesBinding, input: Uint8Arra
       const thumbnail = await render(640, 75);
       return { main, thumbnail, format };
     } catch (error) {
+      // Neither changing codec nor re-entering the queue can resolve an admission failure.
+      if (
+        error instanceof Error &&
+        (error.message.startsWith("Decoder memory") ||
+          error.message === "Decoder queue timeout" ||
+          error.message === "HEIC decoder busy")
+      )
+        throw error;
       failures.push(error);
       // Retry both variants in JPEG, never store partially validated output.
     }

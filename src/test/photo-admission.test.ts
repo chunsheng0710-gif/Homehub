@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, it } from "vitest";
-import { createPhotoAdmission } from "@/lib/photo-admission.server";
+import { createPhotoAdmission, checkHeadroom } from "@/lib/photo-admission.server";
 
 function hold() {
   let release!: () => void;
@@ -64,4 +64,24 @@ describe("bounded shared photo admission", () => {
     ).rejects.toThrow("child terminated");
     await expect(run(async () => 7)).resolves.toBe(7);
   });
+});
+
+it("budgets the actual child AS cap plus buffers without borrowing HEIF headroom", () => {
+  const M = 1024 * 1024;
+  for (const used of [113, 150, 224]) {
+    expect(() => checkHeadroom(used * M, 512 * M, "heif")).toThrow(/headroom/);
+    expect(() => checkHeadroom(used * M, 512 * M, "jpeg")).not.toThrow();
+  }
+  expect(() => checkHeadroom(224 * M + 1, 512 * M, "jpeg")).toThrow(/headroom/);
+  expect(() => checkHeadroom(225 * M, Infinity, "jpeg")).toThrow(/headroom/);
+  expect(() => checkHeadroom(113 * M, 400 * M, "jpeg")).toThrow(/headroom/);
+  expect(() => checkHeadroom(NaN, 512 * M, "jpeg")).toThrow(/accounting/);
+});
+it("rechecks the queued job's own codec after release", async () => {
+  const run = createPhotoAdmission((codec) => checkHeadroom(150 * 1048576, 512 * 1048576, codec));
+  const first = run(async () => true, true, "jpeg");
+  const second = run(async () => true, true, "heif");
+  await first;
+  await expect(second).rejects.toThrow(/headroom/);
+  await expect(run(async () => 1, true, "jpeg")).resolves.toBe(1);
 });
