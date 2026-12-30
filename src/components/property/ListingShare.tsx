@@ -29,7 +29,8 @@ export function ListingShare({ listingId }: { listingId: string }) {
     try {
       const listing = await getPublicListing(listingId);
       if (!listing || listing.id !== listingId) throw new Error("Unavailable");
-      setShare(createListingShare(listing));
+      const link = createListingShare(listing);
+      setShare({ url: link.url + "#s", text: link.text + "#s" });
       try {
         setImage(createListingShareImage(listing));
       } catch {

@@ -1,5 +1,7 @@
+import { sharedView } from "@/lib/insights.functions";
+import { useState } from "react";
 import { Heart, History } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { changeMemberFavorite, recordMemberView } from "@/lib/member-workspace.functions";
@@ -26,7 +28,14 @@ export function ListingMemberActions({
         登入後收藏物件
       </Link>
     );
-  return <MemberActions compact={compact} key={user.id} userId={user.id} listingId={listingId} />;
+  return (
+    <MemberActions
+      compact={compact}
+      key={user.id + listingId}
+      userId={user.id}
+      listingId={listingId}
+    />
+  );
 }
 
 function MemberActions({
@@ -38,6 +47,8 @@ function MemberActions({
   listingId: string;
   compact: boolean;
 }) {
+  const shared = useLocation({ select: (l) => l.hash === "s" });
+  const [consent, setConsent] = useState(false);
   const { query, data } = useMemberWorkspace(userId);
   const { busy, run } = useWorkspaceAction(userId);
   const saved = data?.favorites.some((f) => f.reference.listing_id === listingId) ?? false;
@@ -68,13 +79,28 @@ function MemberActions({
           disabled={busy || !data}
           onClick={() =>
             void run(
-              () => recordMemberView({ data: { expectedOwner: userId, listingId } }),
+              () =>
+                shared && consent
+                  ? sharedView({ data: { expectedOwner: userId, lid: listingId, consent: true } })
+                  : recordMemberView({ data: { expectedOwner: userId, listingId } }),
               "已記錄瀏覽",
             )
           }
         >
           <History /> 記錄此次瀏覽
         </Button>
+      )}
+      {!compact && shared && (
+        <label className="text-sm flex gap-2 items-center">
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          按「記錄此次瀏覽」時，同意將分享瀏覽及後續詢問納入房仲的 30
+          天統計。清除此瀏覽紀錄即可移除。
+        </label>
       )}
       {!compact && query.isError && (
         <Button onClick={() => void query.refetch()}>重試會員功能</Button>

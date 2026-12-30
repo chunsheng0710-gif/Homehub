@@ -31,7 +31,7 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
       </button>
     );
   if (!canDisplayPublicData(q) || !q.data) return <p>確認資料中…</p>;
-  const { stats: s, overview: o } = q.data;
+  const { stats: s, overview: o, referral, funnel } = q.data;
   const cells = s
     ? [
         ["今日瀏覽會員", s.views[29]],
@@ -59,6 +59,47 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
           </div>
         ))}
       </dl>
+      {referral ? (
+        <section className="space-y-2">
+          {referral.reason && (
+            <strong>房仲標記 · {referral.reason === "sold" ? "已售" : "已租"}</strong>
+          )}
+          <h4 className="font-semibold">分享連結 · 近 30 天</h4>
+          <p>
+            自願記錄 {referral.shared} 人 · 後續詢問 {referral.inquiries} 人
+          </p>
+          <p className="text-xs">
+            每位會員計一次，僅計同意且保留瀏覽紀錄者。排除本人、已撤回詢問及 QR
+            海報，無法證明成交來源。
+          </p>
+        </section>
+      ) : funnel ? (
+        <section className="space-y-2">
+          <h4 className="font-semibold">近 30 天新增物件 · 刊登轉換</h4>
+          {(
+            [
+              ["已儲存", funnel.drafts],
+              ["曾授權上架", funnel.authorized],
+              ["目前公開", funnel.online],
+            ] as const
+          ).map(([title, n]) => (
+            <div key={title}>
+              <label>
+                {title} · {n} 件
+                <progress className="block w-full" value={n} max={Math.max(1, funnel.drafts)} />
+              </label>
+            </div>
+          ))}
+          <p>
+            {funnel.drafts
+              ? "曾授權上架比例 " + ((100 * funnel.authorized) / funnel.drafts).toFixed(1) + "%"
+              : "尚無新增物件"}{" "}
+            · 以仍保留的物件計算，重複上架只計一次。
+          </p>
+        </section>
+      ) : (
+        <p>進階統計暫無法取得</p>
+      )}
       {s && (
         <>
           <div className="flex gap-0.5 items-end h-16" aria-hidden>

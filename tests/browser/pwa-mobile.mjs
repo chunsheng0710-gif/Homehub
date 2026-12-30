@@ -103,6 +103,51 @@ async function checkLogin(browser, engine, base) {
   await result.waitFor();
   await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("dialog").waitFor();
+  await page.goto(base + "/");
+  const feed = page.getByRole("group", { name: "首頁房源類型" });
+  await feed.getByRole("button", { name: "出租" }).click();
+  await page.getByRole("heading", { name: "最新出租物件" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "最新出售物件" }).count(), 0);
+  await feed.getByRole("button", { name: "出售" }).click();
+  await page.getByRole("heading", { name: "最新出售物件" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "最新出租物件" }).count(), 0);
+  const api = "http://127.0.0.1:54321";
+  await fetch(api + "/__test/member-reset", { method: "POST" });
+  await fetch(api + "/__test/listing-fixture", { method: "POST" });
+  const member = "agent";
+
+  const session = await (await fetch(api + "/__test/session?member=" + member)).json();
+  await page.route(
+    base + "/__fixture-login",
+    (route) => route.fulfill({ contentType: "text/html", body: "<title>fixture</title>" }),
+    { times: 1 },
+  );
+  await page.goto(base + "/__fixture-login");
+  await page.evaluate((s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)), session);
+  await page.goto(base + "/account");
+  await page.getByRole("heading", { name: "會員中心", exact: true }).waitFor();
+
+  await page.getByRole("link", { name: "刊登物件", exact: true }).click();
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const title = page.getByLabel("物件標題");
+  await page.getByLabel("先選相簿照片").setInputFiles({
+    name: "local.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(await page.screenshot()),
+  });
+  await page.getByText(/待上傳 1 張/).waitFor();
+  await button("下一步 · 填寫物件資料").click();
+  await title.fill("isolated");
+  await button("1 · 照片").click();
+  await page.getByText(/待上傳 1 張/).waitFor();
+  assert.ok(await title.isHidden());
+  await button("2 · 資料").click();
+  assert.equal(await title.inputValue(), "isolated");
+  await button("預覽物件").click();
+  assert.ok(await title.isVisible());
+  assert.equal(await button("儲存物件").count(), 0);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log("PASS queued file, retained title and invalid preview guard " + engine.name());
   assert.deepEqual(errors, []);
   await ctx.close();
   console.log("PASS: anonymous account redirect, login focus and cursor " + engine.name());

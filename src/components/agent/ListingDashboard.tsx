@@ -1,3 +1,4 @@
+import { closeListing } from "@/lib/insights.functions";
 import { ListingShare } from "@/components/property/ListingShare";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export function ListingDashboard({
   const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
+  const [reviewAt] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoListing, setPhotoListing] = useState<string | null>(null);
@@ -63,28 +65,39 @@ export function ListingDashboard({
   const total = counts.draft + counts.published + counts.unlisted;
   const filteredTotal = status === "all" ? total : counts[status];
 
-  async function change(id: string, publish: boolean, version: string) {
+  async function change(id: string, publish: boolean, version: string, mode?: "sale" | "rent") {
     if (publish && declaration !== userId + id + version) return;
     declare("");
     setBusy(true);
     try {
-      const result = await changeListingPublication({
-        data: publish
-          ? {
-              listingId: id,
-              expectedOwner: userId,
-              publish: true,
-              rights: "listing-rights-v1",
-              version,
-            }
-          : { listingId: id, expectedOwner: userId, publish: false },
-      });
+      const result = mode
+        ? await closeListing({ data: { expectedOwner: userId, lid: id, version, mode } })
+        : await changeListingPublication({
+            data: publish
+              ? {
+                  listingId: id,
+                  expectedOwner: userId,
+                  publish: true,
+                  rights: "listing-rights-v1",
+                  version,
+                }
+              : { listingId: id, expectedOwner: userId, publish: false },
+          });
       assertSessionOwner(userId, result.ownerId);
-      toast.success(publish ? "物件已上架" : "物件已下架");
+      toast.success(
+        mode
+          ? mode === "sale"
+            ? "已標記已售並下架"
+            : "已標記已租並下架"
+          : publish
+            ? "物件已上架"
+            : "物件已下架",
+      );
     } catch {
       toast.error("操作失敗，請確認授權、物件版本、資格及額度，或聯絡平台。");
     } finally {
       try {
+        await client.invalidateQueries({ queryKey: [...privateQueryKey("insights", userId), id] });
         await invalidatePublicListings(client);
         await client.invalidateQueries({ queryKey: key });
       } finally {
@@ -216,6 +229,34 @@ export function ListingDashboard({
               <summary className="cursor-pointer py-3 font-semibold">分享物件與 QR 海報</summary>
               <ListingShare listingId={row.id} />
             </details>
+          )}
+          {row.status === "published" && (
+            <div className="flex flex-wrap gap-2 items-center">
+              {reviewAt - Date.parse(row.updated_at) >= 30 * 86400000 && (
+                <p className="text-sm">
+                  已滿 30 天未更新，請核對委託期限及價格。系統不會自動續約。
+                </p>
+              )}
+              <Button
+                variant="outline"
+                disabled={busy || !!photoListing || editor !== undefined}
+                onClick={() => {
+                  const mode = row.transaction_type === "sale" ? "sale" : "rent";
+                  if (
+                    window.confirm(
+                      "將「" +
+                        row.title +
+                        "」標記為" +
+                        (mode === "sale" ? "已售" : "已租") +
+                        "並下架？再次上架需重新確認授權。",
+                    )
+                  )
+                    void change(row.id, false, row.updated_at, mode);
+                }}
+              >
+                標記{row.transaction_type === "sale" ? "已售" : "已租"}
+              </Button>
+            </div>
           )}
           <Performance userId={userId} lid={row.id} />
           {row.status !== "published" && (

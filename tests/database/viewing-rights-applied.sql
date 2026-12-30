@@ -41,6 +41,10 @@ INSERT INTO public.agent_applications(user_id,status) VALUES ('82000000-0000-400
 INSERT INTO public.founding_agent_benefits(user_id,founding_slot) VALUES('82000000-0000-4000-8000-000000000001',1) ON CONFLICT DO NOTHING;
 insert into auth.users(id,email) values('80000000-0000-4000-8000-000000000001','founder@example.test'); insert into public.platform_founder(user_id) values('80000000-0000-4000-8000-000000000001');
 \ir arelvoni54.sql
+\ir ../../scripts/release/arelvoni55.sql
+\ir arelvoni55.sql
+\ir ../../scripts/release/arelvoni55-rollback.sql
+do $$begin if to_regprocedure('public.av55_report(uuid)') is not null or has_schema_privilege('authenticated','av55','usage') then raise exception 'av55 rollback'; end if;end $$;
 \ir ../../scripts/release/arelvoni54-rollback.sql
 DO $$ BEGIN
  IF to_regprocedure('public.av54_drops()') IS NOT NULL
