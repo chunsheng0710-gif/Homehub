@@ -74,12 +74,12 @@ export const uploadPhoto = createServerFn({ method: "POST" })
     const photo = input.get("photo");
     if (!(photo instanceof Blob) || photo.size > MAX_PHOTO_BYTES || photo.type !== "image/jpeg")
       throw new Error("Invalid photo");
-    return { ...data, photo };
+    return { ...data, photo, revision: input.get("revision") === "private" };
   })
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);
     const { photoService } = await import("@/lib/photo-service.server");
-    const service = photoService(context.userId, data.listingId);
+    const service = photoService(context.userId, data.listingId, data.revision);
     const allowed = await context.supabase.rpc("can_manage_listing_photos", {
       _listing: data.listingId,
     });
@@ -119,6 +119,7 @@ export const uploadPhoto = createServerFn({ method: "POST" })
           },
           finish: () => service.finish(variants.format, photo.id),
           release: async () => {
+            if (data.revision) return service.releaseRevision(photo.id);
             const result = await supabaseAdmin
               .from("listing_photos")
               .delete()
@@ -136,7 +137,7 @@ export const uploadPhoto = createServerFn({ method: "POST" })
         throw error;
       });
       completed = true;
-      return { ownerId: context.userId, problem: null };
+      return { ownerId: context.userId, problem: null, photoId: photo.id };
     } finally {
       uploadFinished(completed);
     }

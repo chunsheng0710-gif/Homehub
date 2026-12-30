@@ -43,6 +43,10 @@ insert into auth.users(id,email) values('80000000-0000-4000-8000-000000000001','
 \ir arelvoni54.sql
 \ir ../../scripts/release/arelvoni55.sql
 \ir arelvoni55.sql
+\ir ../../scripts/release/listing-revisions.sql
+\ir listing-revisions.sql
+\ir ../../scripts/release/listing-revisions-rollback.sql
+do $$begin if has_function_privilege('authenticated','public.av_edit_listing(uuid,uuid,text,uuid,jsonb,text)','execute') then raise exception 'rollback'; end if; end $$;
 \ir ../../scripts/release/arelvoni55-rollback.sql
 do $$begin if to_regprocedure('public.av55_report(uuid)') is not null or has_schema_privilege('authenticated','av55','usage') then raise exception 'av55 rollback'; end if;end $$;
 \ir ../../scripts/release/arelvoni54-rollback.sql

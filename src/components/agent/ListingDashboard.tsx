@@ -1,3 +1,4 @@
+import { PublishedEditor } from "./PublishedEditor";
 import { ListingReference } from "@/components/property/ListingReference";
 import { Camera } from "lucide-react";
 import { Studio } from "./Studio";
@@ -100,6 +101,7 @@ export function ListingDashboard({
   userId: string;
   startNew?: boolean;
 }) {
+  const [revision, revise] = useState("");
   const [focusId, focusRow] = useState("");
   const [issue, setIssue] = useState({ id: "", text: "" });
   const [declaration, declare] = useState("");
@@ -143,6 +145,26 @@ export function ListingDashboard({
       focusRow("");
     }
   }, [focusId, query.data, query.isFetching, query.isError]);
+  if (revision)
+    return (
+      <PublishedEditor
+        key={userId + revision}
+        expectedOwner={userId}
+        lid={revision}
+        close={(applied) => {
+          if (applied) {
+            toast.success("公開版本已更新");
+            void invalidatePublicListings(client);
+            void client.invalidateQueries({
+              queryKey: [...privateQueryKey("insights", userId), revision],
+            });
+          }
+          void client.invalidateQueries({ queryKey: key });
+          focusRow(revision);
+          revise("");
+        }}
+      />
+    );
   if (query.isPending) return <p>載入房仲物件中…</p>;
   if (query.isError || !query.data)
     return (
@@ -449,6 +471,17 @@ export function ListingDashboard({
             )}
             {issue.id === row.id && <p role="alert">{issue.text}</p>}
           </section>
+          {row.status === "published" && (
+            <Button
+              disabled={busy || !!photoListing || editor !== undefined}
+              onClick={() => {
+                declare("");
+                revise(row.id);
+              }}
+            >
+              編輯上架物件
+            </Button>
+          )}
           {row.status === "published" && (
             <div className="rounded-xl bg-secondary px-3">
               <button

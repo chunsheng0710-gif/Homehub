@@ -11,16 +11,19 @@ const reservation = z.object({
 });
 
 // Only authenticated server handlers supply owner. Never use a client-provided id here.
-export function photoService(owner: string, listing: string) {
+export function photoService(owner: string, listing: string, revision = false) {
   async function call(mime: string | null, finish: string | null) {
     requirePhotoUploadVerified("raster");
     const db: SupabaseClient = supabaseAdmin;
-    const { data, error, status } = await db.rpc("listing_photo_service_v1", {
-      _owner: owner,
-      _listing: listing,
-      _mime: mime,
-      _finish: finish,
-    });
+    const { data, error, status } = await db.rpc(
+      revision ? "av_edit_photo" : "listing_photo_service_v1",
+      {
+        _owner: owner,
+        _listing: listing,
+        _mime: mime,
+        _finish: finish,
+      },
+    );
     if (error)
       throw new Error(
         error.message === "Editable listing required"
@@ -51,6 +54,9 @@ export function photoService(owner: string, listing: string) {
   }
   return {
     check,
+    releaseRevision: async (id: string) => {
+      if (!revision || (await call(null, id)) !== true) throw new Error("照片名額清理失敗");
+    },
     available: async () => (await check()) === "ready",
     reserve: async (mime: string) => {
       const row = reservation.parse(await call(mime, null));
