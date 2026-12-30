@@ -54,7 +54,7 @@ export function ListingEditor({
   copy?: boolean;
   listingId: string | null;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (id: string) => Promise<void>;
 }) {
   const query = useQuery({
     queryKey: [...privateQueryKey("listing-editor", userId), listingId],
@@ -131,7 +131,7 @@ function DraftForm({
   initial: Tables<"property_listings"> | undefined;
   address: string;
   onClose: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: (id: string) => Promise<void>;
 }) {
   const [step, setStep] = useState(initial || preview ? 1 : 0);
   const [transaction, setTransaction] = useState(initial?.transaction_type ?? "sale");
@@ -261,7 +261,7 @@ function DraftForm({
         setPhotosOpen(true);
       } else {
         leaving.current = true;
-        await onSaved();
+        await onSaved(saved);
       }
     } catch {
       leaving.current = false;

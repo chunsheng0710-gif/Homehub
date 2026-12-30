@@ -1,3 +1,4 @@
+import { photoTotals, publicationError } from "./publication-check";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -43,6 +44,33 @@ export const getListingDashboard = createServerFn({ method: "POST" })
     ]);
     if (draft.error || published.error || unlisted.error || benefit.error || rows.error)
       throw new Error("無法讀取物件資料");
+    // Query only identifiers from this owner's current page. Never send storage paths.
+    const ids = rows.data.map((r) => r.id);
+    const publishedIds = rows.data.filter((r) => r.status === "published").map((r) => r.id);
+    const [photos, visible] = await Promise.all([
+      ids.length
+        ? supabase
+            .from("listing_photos")
+            .select("listing_id,ready", { count: "exact" })
+            .in("listing_id", ids)
+            .eq("ready", true)
+            .limit(600)
+        : null,
+      publishedIds.length
+        ? supabase
+            .from("public_property_listings")
+            .select("id", { count: "exact" })
+            .in("id", publishedIds)
+        : null,
+    ]);
+    const totals = photoTotals(
+      ids,
+      photos && !photos.error && photos.count === photos.data?.length ? photos.data : null,
+    );
+    const publicIds =
+      visible && !visible.error && visible.count === visible.data?.length
+        ? new Set(visible.data.map((v) => v.id))
+        : null;
     const counts = {
       draft: draft.count ?? 0,
       published: published.count ?? 0,
@@ -53,7 +81,11 @@ export const getListingDashboard = createServerFn({ method: "POST" })
       counts,
       benefit: benefit.data,
       allowance: listingAllowance(benefit.data, counts.published, Date.now()),
-      rows: rows.data,
+      rows: rows.data.map((row) => ({
+        ...row,
+        photoCount: totals?.get(row.id) ?? null,
+        visible: publicIds?.has(row.id) ?? null,
+      })),
     };
   });
 
@@ -83,6 +115,8 @@ export const changeListingPublication = createServerFn({ method: "POST" })
         });
     if (result.error || (data.publish && result.data !== true)) {
       (await import("./photo-health.server")).incident("publish");
+      if (data.publish)
+        return { ownerId: userId, issue: publicationError(result.error?.message ?? "") };
       throw new Error("操作失敗，請確認刊登額度、地址及物件狀態");
     }
     return { ownerId: userId, success: true };

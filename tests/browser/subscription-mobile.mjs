@@ -207,6 +207,8 @@ try {
   await page.getByText(/可用額度 15 件｜剩餘 15 件/).waitFor();
   for (const mode of ["sale", "rent"]) {
     if (mode === "rent") {
+      await button("已上架").click();
+      await page.locator("article").filter({ hasText: "CI lifecycle sale" }).waitFor();
       await button("新增物件").click();
       await upload.click();
     }
@@ -225,9 +227,22 @@ try {
     const card = page.locator("article").filter({ hasText: "CI lifecycle " + mode });
     const publish = card.getByRole("button", { name: "上架", exact: true });
     await publish.waitFor();
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.tagName === "ARTICLE" &&
+        document.activeElement.textContent.includes("CI lifecycle"),
+    );
+    assert.equal(await button("全部").getAttribute("aria-pressed"), "true");
+    await card.getByText("尚無就緒照片").waitFor();
+    await card.getByText(/請勾選下方授權聲明/).waitFor();
+    await button("繼續刊登 · 1 件草稿").click();
+    await card.getByText("尚無就緒照片").waitFor();
+    await button("全部").click();
+    await publish.waitFor();
     assert.match(await card.innerText(), mode === "sale" ? /12,805,001/ : /20,000/);
     assert.ok(await publish.isDisabled());
     await card.getByLabel(/我已取得本物件刊登委託/).check();
+    await card.getByText(/已勾選授權/).waitFor();
     await publish.click();
     await card.getByRole("button", { name: "下架", exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -298,6 +313,7 @@ try {
   await page.getByText(/可用額度 15 件｜剩餘 0 件/).waitFor();
   const edited = page.locator("article").filter({ hasText: "CI lifecycle edited" });
   await edited.getByLabel(/我已取得本物件刊登委託/).check();
+  await edited.getByText(/刊登額度已滿/).waitFor();
   assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isDisabled());
   await page
     .locator("article")
@@ -320,6 +336,8 @@ try {
   }
   await page.reload();
   await page.getByText(/已上架 1 件｜可用額度 15 件/).waitFor();
+  assert.equal(await edited.getByLabel(/我已取得本物件刊登委託/).isChecked(), false);
+  assert.ok(await edited.getByRole("button", { name: "上架", exact: true }).isDisabled());
   console.log("PASS: 390px quota boundary 15 and slot release");
   await fetch(api + "/__test/listing-fixture?expired=1", { method: "POST" });
   await page.reload();

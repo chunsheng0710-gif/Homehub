@@ -99,6 +99,7 @@ function AccountContent({ userId }: { userId: string }) {
               <Link
                 className="grid min-h-12 place-items-center rounded-xl bg-white font-bold text-[#0B1B32]"
                 to="/agent"
+                reloadDocument
                 search={{ create: true }}
               >
                 刊登物件

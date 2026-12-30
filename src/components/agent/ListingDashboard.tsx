@@ -1,6 +1,8 @@
+import { publishHint } from "@/lib/publication-check";
+import { ratio } from "@/lib/member-picks";
 import { closeListing } from "@/lib/insights.functions";
 import { ListingShare } from "@/components/property/ListingShare";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -23,7 +25,10 @@ export function ListingDashboard({
   userId: string;
   startNew?: boolean;
 }) {
+  const [focusId, focusRow] = useState("");
+  const [issue, setIssue] = useState({ id: "", text: "" });
   const [declaration, declare] = useState("");
+  const [sharing, setSharing] = useState("");
   const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
@@ -33,6 +38,9 @@ export function ListingDashboard({
   const [photoListing, setPhotoListing] = useState<string | null>(null);
   const [copy, setCopy] = useState(false);
   const [editor, setEditor] = useState<string | null | undefined>(startNew ? null : undefined);
+  useEffect(() => {
+    if (startNew) setEditor(null);
+  }, [startNew]);
   const navigate = useNavigate();
   function closeEditor() {
     setCopy(false);
@@ -52,6 +60,15 @@ export function ListingDashboard({
     refetchInterval: 30000,
     retry: false,
   });
+  useEffect(() => {
+    if (!focusId || query.isFetching || query.isError) return;
+    const target = document.getElementById("listing-" + focusId);
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+      focusRow("");
+    }
+  }, [focusId, query.data, query.isFetching, query.isError]);
   if (query.isPending) return <p>載入房仲物件中…</p>;
   if (query.isError || !query.data)
     return (
@@ -69,6 +86,7 @@ export function ListingDashboard({
     if (publish && declaration !== userId + id + version) return;
     declare("");
     setBusy(true);
+    setIssue({ id: "", text: "" });
     try {
       const result = mode
         ? await closeListing({ data: { expectedOwner: userId, lid: id, version, mode } })
@@ -84,6 +102,10 @@ export function ListingDashboard({
               : { listingId: id, expectedOwner: userId, publish: false },
           });
       assertSessionOwner(userId, result.ownerId);
+      if ("issue" in result && typeof result.issue === "string") {
+        setIssue({ id, text: result.issue });
+        return;
+      }
       toast.success(
         mode
           ? mode === "sale"
@@ -118,7 +140,12 @@ export function ListingDashboard({
             closeEditor();
             void client.invalidateQueries({ queryKey: key });
           }}
-          onSaved={async () => {
+          onSaved={async (id) => {
+            setPage(0);
+            setStatus("all");
+            declare("");
+            focusRow(id);
+            setIssue({ id: "", text: "" });
             closeEditor();
             await client.invalidateQueries({ queryKey: key });
           }}
@@ -126,7 +153,13 @@ export function ListingDashboard({
       )}
       {photoListing && (
         <div>
-          <Button disabled={photoBusy} onClick={() => setPhotoListing(null)}>
+          <Button
+            disabled={photoBusy}
+            onClick={() => {
+              focusRow(photoListing);
+              setPhotoListing(null);
+            }}
+          >
             關閉照片管理
           </Button>
           <ListingPhotos
@@ -184,6 +217,30 @@ export function ListingDashboard({
         <p>
           已上架 {counts.published} 件｜可用額度 {allowance.limit} 件｜剩餘 {allowance.remaining} 件
         </p>
+        <label className="block text-sm">
+          已使用額度 · {ratio(counts.published, allowance.limit) ?? "暫無適用比例"}
+          <progress
+            className="block w-full"
+            max={Math.max(1, allowance.limit)}
+            value={counts.published}
+          />
+        </label>
+        <p className="text-sm">
+          目前上架占全部物件 {ratio(counts.published, total) ?? "尚無物件"} · 含草稿與已下架物件
+        </p>
+        {counts.draft > 0 && (
+          <Button
+            variant="outline"
+            disabled={busy || !!photoListing || editor !== undefined}
+            onClick={() => {
+              setStatus("draft");
+              setPage(0);
+              document.getElementById("agent-properties")?.scrollIntoView({ block: "start" });
+            }}
+          >
+            繼續刊登 · {counts.draft} 件草稿
+          </Button>
+        )}
         {benefit && (
           <p>
             創始房仲第 {benefit.founding_slot} 名｜到期：
@@ -220,18 +277,72 @@ export function ListingDashboard({
         <p className="av-empty p-6 text-center text-muted-foreground">目前沒有符合條件的物件。</p>
       )}
       {rows.map((row) => (
-        <article key={row.id} className="av-surface space-y-3 p-5">
+        <article
+          key={row.id}
+          id={"listing-" + row.id}
+          tabIndex={-1}
+          className="av-anchor av-surface space-y-3 p-5 focus:ring-2 focus:ring-sky-500"
+        >
           <h3 className="break-words font-semibold text-primary">{row.title}</h3>
           <p>
             {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜ NT${" "}
             {row.price_twd.toLocaleString("zh-TW")}
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
+          <section aria-label="刊登檢查" className="rounded-xl bg-secondary p-3 text-sm space-y-2">
+            <p className="font-semibold">
+              {row.photoCount === null
+                ? "照片數暫時無法確認"
+                : row.photoCount === 0
+                  ? "尚無就緒照片"
+                  : "已備妥 " + row.photoCount + " 張照片"}
+            </p>
+            {row.status === "published" ? (
+              row.visible === true ? (
+                <Link
+                  className="inline-block py-2 underline"
+                  to="/property/$id"
+                  params={{ id: row.id }}
+                >
+                  查看公開物件
+                </Link>
+              ) : (
+                <p>
+                  {row.visible === null
+                    ? "公開狀態暫時無法確認"
+                    : "尚未出現在公開清單，請確認刊登資格或聯絡平台。"}
+                </p>
+              )
+            ) : (
+              <>
+                {row.photoCount === 0 && (
+                  <p>建議使用「管理照片」加入獲授權的實景照，第一張為封面。</p>
+                )}
+                <p>
+                  {publishHint(
+                    allowance.active,
+                    allowance.remaining,
+                    editor !== undefined,
+                    !!photoListing,
+                    declaration === userId + row.id + row.updated_at,
+                  )}
+                </p>
+              </>
+            )}
+            {issue.id === row.id && <p role="alert">{issue.text}</p>}
+          </section>
           {row.status === "published" && (
-            <details className="rounded-xl bg-secondary px-3">
-              <summary className="cursor-pointer py-3 font-semibold">分享物件與 QR 海報</summary>
-              <ListingShare listingId={row.id} />
-            </details>
+            <div className="rounded-xl bg-secondary px-3">
+              <button
+                type="button"
+                aria-expanded={sharing === row.id}
+                onClick={() => setSharing(sharing === row.id ? "" : row.id)}
+                className="w-full text-left min-h-11 py-3 font-semibold"
+              >
+                分享物件與 QR 海報
+              </button>
+              {sharing === row.id && <ListingShare listingId={row.id} />}
+            </div>
           )}
           {row.status === "published" && (
             <div className="flex flex-wrap gap-2 items-center">
@@ -303,6 +414,8 @@ export function ListingDashboard({
             <label className="flex items-start gap-3 rounded-xl bg-secondary p-3 text-sm leading-relaxed">
               <input
                 type="checkbox"
+                autoComplete="off"
+                name={"confirm-rights-" + row.id}
                 className="mt-1 size-5 shrink-0"
                 checked={declaration === userId + row.id + row.updated_at}
                 disabled={busy}

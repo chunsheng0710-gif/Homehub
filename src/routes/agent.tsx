@@ -39,11 +39,7 @@ function AgentPage() {
       {isLoading ? (
         <p>確認登入身分中…</p>
       ) : user ? (
-        <ListingDashboard
-          startNew={create === true}
-          key={user.id + String(create)}
-          userId={user.id}
-        />
+        <ListingDashboard startNew={create === true} key={user.id} userId={user.id} />
       ) : (
         <Link
           to="/login"

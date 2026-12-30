@@ -7,12 +7,17 @@ import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
 export function Performance({ userId, lid }: { userId: string; lid: string | null }) {
   const [open, toggle] = useState(false);
   return (
-    <details onToggle={(e) => toggle(e.currentTarget.open)}>
-      <summary className="py-3 cursor-pointer font-semibold">
+    <div>
+      <button
+        className="min-h-11 py-3 cursor-pointer font-semibold"
+        type="button"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
         {lid ? "物件成效" : "今日營運快照"}
-      </summary>
+      </button>
       {open && <Numbers userId={userId} lid={lid} />}
-    </details>
+    </div>
   );
 }
 function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
@@ -52,6 +57,20 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
   return (
     <div className="space-y-3 rounded-xl bg-secondary p-3">
       <p className="text-sm">台灣時間 · {s?.day ?? o?.day}</p>
+      <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
+        <span>
+          最近讀取{" "}
+          {new Date(q.dataUpdatedAt).toLocaleTimeString("zh-TW", { timeZone: "Asia/Taipei" })} ·
+          開啟時約每 30 秒更新
+        </span>
+        <button
+          className="min-h-11 px-3 rounded-xl bg-background"
+          type="button"
+          onClick={() => void q.refetch()}
+        >
+          立即更新統計
+        </button>
+      </div>
       <dl className="grid grid-cols-2 gap-3">
         {cells.map(([label, value]) => (
           <div key={label}>
@@ -107,6 +126,7 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
               </div>
             ))}
           </div>
+          <p>曾授權物件中仍公開 {ratio(funnel.online, funnel.authorized) ?? "樣本不足"}</p>
           <p>目前公開占新增物件 {ratio(funnel.online, funnel.drafts) ?? "無法計算"}</p>
           <p>
             {funnel.drafts
@@ -120,6 +140,14 @@ function Numbers({ userId, lid }: { userId: string; lid: string | null }) {
       )}
       {s && (
         <>
+          <section aria-label="詢問成效" className="space-y-2 rounded-xl bg-background p-3">
+            <h4 className="font-semibold">
+              詢問會員中已確認看房 {ratio(s.bookings, s.contacts) ?? "樣本不足"}
+            </h4>
+            <p className="text-xs">
+              以本物件累計詢問會員為分母，計算目前有已確認看房的會員比例。每人只計一次，包含曾撤回詢問者。
+            </p>
+          </section>
           <div className="flex gap-0.5 items-end h-16" aria-hidden>
             {s.views.map((n, i) => (
               <div

@@ -215,6 +215,19 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     return true;
   }
   if (listingFixture && name === "listing_photos") {
+    const batch = url.searchParams.get("listing_id");
+    if (batch?.startsWith("in.(") && name === "listing_photos") {
+      const ids = batch.slice(4, -1).split(",");
+      if (
+        !ids.every((lid) => privateListings.some((row) => row.id === lid && row.agent_id === id))
+      ) {
+        send(403, { message: "photo ownership required" });
+        return true;
+      }
+      res.setHeader("Content-Range", "*/0");
+      send(200, []);
+      return true;
+    }
     const listing = url.searchParams.get("listing_id")?.slice(3);
     const allowed = privateListings.some((row) => row.id === listing && row.agent_id === id);
     send(allowed ? 200 : 403, allowed ? [] : { message: "photo ownership required" });
