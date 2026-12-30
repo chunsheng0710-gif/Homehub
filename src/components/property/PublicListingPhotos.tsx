@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Home } from "lucide-react";
-import { publicFreshness, canDisplayPublicData } from "@/lib/public-cache";
+import { useListingSnapshot, LISTING_RECHECK_MS } from "@/lib/use-listing-snapshot";
+import { publicFreshness } from "@/lib/public-cache";
 import { PhotoGallery } from "./PhotoGallery";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -16,10 +17,12 @@ export function PublicListingPhotos({
   cover?: boolean;
 }) {
   const base = "/api/listing-photos/" + listingId;
+  const queryKey = ["public-listings", "photos", listingId];
   const query = useQuery({
     ...publicFreshness,
     enabled: uuid.test(listingId),
-    queryKey: ["public-listings", "photos", listingId],
+    queryKey,
+    refetchInterval: LISTING_RECHECK_MS,
     queryFn: async () => {
       const response = await fetch(base, { cache: "no-store" });
       if (!response.ok) throw new Error("Photo unavailable");
@@ -33,7 +36,7 @@ export function PublicListingPhotos({
       return result.ids as string[];
     },
   });
-  const ids = canDisplayPublicData(query) ? query.data : undefined;
+  const ids = useListingSnapshot(query, queryKey);
   if (ids?.length) {
     if (cover) return <Cover key={ids.join(",")} ids={ids} base={base} title={title} />;
     return (

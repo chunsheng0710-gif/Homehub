@@ -1,11 +1,11 @@
 .atlas-page {
   min-height: 80dvh;
 }
-body:has(.atlas) {
+body:has(.atlas:not(.av-local)) {
   overflow: hidden;
 }
-body:has(.atlas) > :is(header, footer),
-body:has(.atlas) :is(header, footer):not(main *) {
+body:has(.atlas:not(.av-local)) > :is(header, footer),
+body:has(.atlas:not(.av-local)) :is(header, footer):not(main *) {
   visibility: hidden;
 }
 .atlas {
@@ -757,4 +757,36 @@ body:has(.atlas) :is(header, footer):not(main *) {
 .at-compare button strong {
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.atlas.av-local {
+  position: relative;
+  height: clamp(300px, 45svh, 440px);
+  inset: auto;
+  z-index: auto;
+  padding: 0;
+  border-radius: 18px;
+}
+.av-local .at-stage {
+  inset: 0;
+}
+.av-local dialog {
+  padding: 0;
+}
+.av-local dialog .at-tools {
+  top: max(20px, env(safe-area-inset-top));
+  bottom: auto;
+}
+.av-local .at-badge {
+  pointer-events: none;
+}
+.av-local .at-badge:disabled {
+  opacity: 1;
+  color: white;
+  background: #153654;
+  border-color: #87cefa;
+}
+.av-local .at-tools button:not(:disabled) {
+  color: #fff;
+  opacity: 1;
 }

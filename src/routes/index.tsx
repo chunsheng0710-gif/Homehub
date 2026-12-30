@@ -2,7 +2,8 @@ import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-a
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Calculator, Map, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
+import { useListingSnapshot, LISTING_RECHECK_MS } from "@/lib/use-listing-snapshot";
+import { publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { CityPulse, ContinueSearch, PriceChanges } from "@/components/home/Discovery";
 import { HERO_IMAGE } from "@/data/images";
@@ -174,18 +175,17 @@ function Home() {
         );
   }
   const [tab, setTab] = useState("all");
-  const sale = useQuery(featuredSale);
-  const rent = useQuery(featuredRent);
+  const sale = useQuery({ ...featuredSale, refetchInterval: LISTING_RECHECK_MS });
+  const rent = useQuery({ ...featuredRent, refetchInterval: LISTING_RECHECK_MS });
+  const saleReady = !!useListingSnapshot(sale, featuredSale.queryKey);
+  const rentReady = !!useListingSnapshot(rent, featuredRent.queryKey);
   const both =
-    canDisplayPublicData(sale) &&
-    canDisplayPublicData(rent) &&
-    !!sale.data?.listings.length &&
-    !!rent.data?.listings.length;
+    saleReady && rentReady && !!sale.data?.listings.length && !!rent.data?.listings.length;
   return (
     <>
       <HeroSearch />
-      {((canDisplayPublicData(sale) && !!sale.data?.listings.length) ||
-        (canDisplayPublicData(rent) && !!rent.data?.listings.length)) && (
+      {((saleReady && !!sale.data?.listings.length) ||
+        (rentReady && !!rent.data?.listings.length)) && (
         <div className="mx-auto max-w-6xl px-5 pt-6 flex flex-wrap gap-3 items-center justify-between">
           <h2 className="font-semibold text-xl">探索新上架</h2>
           <label className="text-sm">
@@ -237,7 +237,7 @@ function Home() {
               </Link>
             }
           />
-          {canDisplayPublicData(sale) && sale.data ? (
+          {saleReady && sale.data ? (
             <HomeFeed
               key={order + sale.data.listings.map((r) => r.id).join(",")}
               rows={sorted(sale.data.listings)}
@@ -265,7 +265,7 @@ function Home() {
               </Link>
             }
           />
-          {canDisplayPublicData(rent) && rent.data ? (
+          {rentReady && rent.data ? (
             <HomeFeed
               key={order + rent.data.listings.map((r) => r.id).join(",")}
               rows={sorted(rent.data.listings)}

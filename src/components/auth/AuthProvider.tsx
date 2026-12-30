@@ -44,7 +44,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") queryClient.clear();
-      else void queryClient.invalidateQueries();
+      else if (event === "SIGNED_IN" && sameSessionUser) {
+        // Refetch active public results without evicting an in-window snapshot.
+        // Private queries still follow the full invalidation path.
+        void queryClient.invalidateQueries({
+          predicate: (q) => q.queryKey[0] !== "public-listings",
+        });
+        void queryClient.refetchQueries(
+          { queryKey: ["public-listings"], type: "active" },
+          { cancelRefetch: false },
+        );
+      } else void queryClient.invalidateQueries();
       // Supabase can repeat SIGNED_IN on tab focus. Preserve the active route,
       // while queries above still revalidate ownership and signed privileges.
       if (event !== "SIGNED_IN" || !sameSessionUser) void router.invalidate();

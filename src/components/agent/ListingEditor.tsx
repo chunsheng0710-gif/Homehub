@@ -1,3 +1,7 @@
+import { ListingReference } from "@/components/property/ListingReference";
+import { ListingArea } from "@/components/property/ListingArea";
+import { ListingExtras } from "./ListingExtras";
+import { composeDetails, splitDetails, validExtras, type Extras } from "@/lib/listing-area";
 import { useBlocker } from "@tanstack/react-router";
 import { listingPriceTwd, priceInput } from "@/lib/listing-price";
 import { MOBILE_PHOTO_ACCEPT } from "@/lib/listing-photo";
@@ -141,6 +145,16 @@ function DraftForm({
   const [error, setError] = useState("");
   const [draftId, setDraftId] = useState(listingId);
   const [queue, setQueue] = useState<File[]>([]);
+  const [details] = useState(() => splitDetails(initial?.description ?? ""));
+  const [extras, setExtras] = useState(details.extras);
+  const [street, setStreet] = useState(initial?.street_label ?? "");
+  function updateExtras(value: Extras) {
+    changed.current = true;
+    editEpoch.current++;
+    setSummary("");
+    setError("");
+    setExtras(value);
+  }
   const editEpoch = useRef(0);
   const [auto, setAuto] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
@@ -173,6 +187,19 @@ function DraftForm({
     const str = (key: string) => String(data.get(key) ?? "");
     const num = (key: string) => (str(key).trim() === "" ? NaN : Number(str(key)));
     const optional = (key: string) => (str(key).trim() === "" ? null : num(key));
+    if (!validExtras(extras)) {
+      setStep(1);
+      setError(
+        "請確認地標名稱為 2 至 40 字且不含門牌，距離請填 1 至 999999 公尺或留白，管理費請填整數。",
+      );
+      return;
+    }
+    const description = composeDetails(str("description"), extras);
+    if (description.length > 10000) {
+      setStep(1);
+      setError("物件介紹及補充合計不可超過 10,000 字。");
+      return;
+    }
     const parsed = saveDraftInput.safeParse({
       listingId: draftId,
       expectedOwner: userId,
@@ -193,7 +220,7 @@ function DraftForm({
         total_floors: optional("total_floors"),
         building_age_years: optional("building_age_years"),
         has_parking: data.has("has_parking"),
-        description: str("description"),
+        description,
       },
     });
     if (!parsed.success) {
@@ -521,6 +548,7 @@ function DraftForm({
               {label}
               <input
                 name={key}
+                onChange={key === "street_label" ? (e) => setStreet(e.target.value) : undefined}
                 defaultValue={initial?.[key] ?? ""}
                 required
                 maxLength={max}
@@ -614,6 +642,8 @@ function DraftForm({
               />
             </label>
           ))}
+          <ListingArea city={city} district={district} street={street} extras={extras} />
+          <ListingExtras value={extras} change={updateExtras} />
           <details className="sm:col-span-2">
             <summary className="py-3 cursor-pointer">車位與物件介紹（選填）</summary>
             <label>
@@ -625,13 +655,16 @@ function DraftForm({
               <textarea
                 name="description"
                 maxLength={10000}
-                defaultValue={initial?.description ?? ""}
+                defaultValue={details.text}
                 className="min-h-28 rounded-lg border p-3"
               />
             </label>
           </details>
         </fieldset>
       </div>
+      {step === 2 && summary && (
+        <ListingArea city={city} district={district} street={street} extras={extras} />
+      )}
       {!preview && step !== 0 && (
         <div id="publish-2" className="scroll-mt-36 text-sm bg-secondary p-3 rounded-xl">
           {missing.length
@@ -677,6 +710,7 @@ function DraftForm({
           )}
         </p>
       )}
+      {draftId && !preview && <ListingReference id={draftId} />}
       {!preview && !draftId && step === 1 && (
         <Button
           type="button"

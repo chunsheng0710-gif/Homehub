@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
+import { useListingSnapshot, LISTING_RECHECK_MS } from "@/lib/use-listing-snapshot";
+import { publicSearchQuery } from "@/lib/public-cache";
 import { validateSearchParams, type SearchParams } from "@/lib/search-params";
 import { SearchPage } from "@/components/search/SearchPage";
 
@@ -26,8 +27,9 @@ export const Route = createFileRoute("/buy")({
 function Page() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const query = useQuery(listQuery(search));
-  const data = canDisplayPublicData(query) ? query.data : undefined;
+  const options = listQuery(search);
+  const query = useQuery({ ...options, refetchInterval: LISTING_RECHECK_MS });
+  const data = useListingSnapshot(query, options.queryKey);
   return (
     <SearchPage
       mode="sale"

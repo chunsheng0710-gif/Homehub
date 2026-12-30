@@ -112,7 +112,7 @@ export function HeroSearch() {
             <input
               id="q"
               aria-label="關鍵字"
-              placeholder="搜尋行政區、路名或社區"
+              placeholder="搜尋行政區、標題或物件編號"
               value={q}
               maxLength={60}
               onChange={(e) => setQ(e.target.value)}

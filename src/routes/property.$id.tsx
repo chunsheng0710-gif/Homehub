@@ -1,3 +1,6 @@
+import { ListingReference } from "@/components/property/ListingReference";
+import { ListingArea } from "@/components/property/ListingArea";
+import { splitDetails } from "@/lib/listing-area";
 import { RightsHelp } from "@/components/layout/RightsHelp";
 import market from "@/data/market-pilot.json";
 import { isRegisteredArea } from "@/data/administrative-areas";
@@ -6,7 +9,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { PublicListingPhotos } from "@/components/property/PublicListingPhotos";
 import { getPublicListing, type PublicListing } from "@/lib/public-listings";
-import { canDisplayPublicData, publicDetailQuery } from "@/lib/public-cache";
+import { useListingSnapshot, LISTING_RECHECK_MS } from "@/lib/use-listing-snapshot";
+import { publicDetailQuery } from "@/lib/public-cache";
 import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { ListingMemberActions } from "@/components/member/ListingMemberActions";
@@ -62,14 +66,17 @@ export const Route = createFileRoute("/property/$id")({
 
 function Page() {
   const { id } = Route.useParams();
-  const query = useQuery(publicDetailQuery(id));
+  const options = publicDetailQuery(id);
+  const query = useQuery({ ...options, refetchInterval: LISTING_RECHECK_MS });
+  const listing = useListingSnapshot(query, options.queryKey);
   if (query.isError) return <Retry onRetry={() => void query.refetch()} />;
-  if (!canDisplayPublicData(query)) return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
-  if (!query.data) return <Missing />;
-  return <PublicDetail listing={query.data} />;
+  if (listing === undefined) return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
+  if (!listing) return <Missing />;
+  return <PublicDetail key={id} listing={listing} />;
 }
 
 function PublicDetail({ listing: l }: { listing: PublicListing }) {
+  const details = splitDetails(l.description ?? "");
   const rent = l.transaction_type === "rent";
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-5 sm:px-6">
@@ -94,6 +101,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           {l.city}
           {l.district}・{l.street_label}
         </p>
+        <ListingReference id={l.id} />
         <ListingMemberActions listingId={l.id} />
       </div>
       <PropertyInfoSection
@@ -108,8 +116,17 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         ]}
       />
       <PropertyInfoSection title="物件介紹">
-        <p className="mt-3 whitespace-pre-wrap break-words">{l.description || "未提供"}</p>
+        <p className="mt-3 whitespace-pre-wrap break-words">{details.text || "未提供"}</p>
       </PropertyInfoSection>
+      <div className="av-surface p-4 sm:p-7">
+        <ListingArea
+          customRoute
+          city={l.city}
+          district={l.district}
+          street={l.street_label}
+          extras={details.extras}
+        />
+      </div>
       {!rent && l.price_twd !== null && (
         <MortgageCalculator key={l.id} initialPrice={l.price_twd} />
       )}

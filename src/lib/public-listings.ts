@@ -1,3 +1,4 @@
+import { listingIdFromRef } from "./listing-reference";
 import {
   citySearchValues,
   districtSearchValues,
@@ -65,7 +66,9 @@ export async function searchPublicListings(
   if (p.maxArea !== undefined) q = q.lte("area_ping", p.maxArea);
   if (p.beds !== undefined) q = q.gte("bedrooms", p.beds);
   // Literal title search: no user-supplied PostgREST expression or wildcard.
-  if (p.q) q = q.ilike("title", "%" + p.q.replace(/[\\%_*]/g, "\\$&") + "%");
+  const id = p.q && listingIdFromRef(p.q);
+  if (id) q = q.eq("id", id);
+  else if (p.q) q = q.ilike("title", "%" + p.q.replace(/[\\%_*]/g, "\\$&") + "%");
   const result = await q
     .order(p.column, { ascending: p.ascending, nullsFirst: false })
     .order("id", { ascending: true })

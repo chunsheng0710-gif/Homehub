@@ -1,3 +1,4 @@
+import { ListingReference } from "@/components/property/ListingReference";
 import { Camera } from "lucide-react";
 import { Studio } from "./Studio";
 import { Match } from "@/components/Match";
@@ -495,6 +496,7 @@ export function ListingDashboard({
               </Button>
             </div>
           )}
+          <ListingReference id={row.id} />
           <Performance userId={userId} lid={row.id} />
           {row.status !== "published" && (
             <Button

@@ -76,7 +76,7 @@ export function FilterPanel({
           id="f-q"
           value={search.q ?? ""}
           onChange={(e) => onChange({ q: e.target.value || undefined })}
-          placeholder="路名、社區或關鍵字"
+          placeholder="物件編號或標題關鍵字"
           className={selectCls + " placeholder:text-muted-foreground"}
         />
       </div>

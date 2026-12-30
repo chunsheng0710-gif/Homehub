@@ -22,6 +22,7 @@ export function DistrictMap({
   kind,
   setKind,
   open,
+  local = false,
 }: {
   city: string;
   district: string;
@@ -35,6 +36,7 @@ export function DistrictMap({
   kind: string;
   setKind: (k: string) => void;
   open: () => void;
+  local?: boolean;
 }) {
   const boundaries = useQuery({
     queryKey: ["boundaries", city],
@@ -171,7 +173,7 @@ export function DistrictMap({
             const name =
               label?.getAttribute("data-map-label") ??
               (e.target as Element).getAttribute("data-district");
-            if (name) {
+            if (name && !local) {
               choose(name);
               if (!zoom) resize(1);
             }
@@ -214,6 +216,8 @@ export function DistrictMap({
       ))}
       {shapes.length > 0 && (
         <button
+          type="button"
+          disabled={local}
           className="at-badge"
           style={{ left: px(focus.x), top: py(focus.y) }}
           aria-label={district + "區域摘要"}
@@ -256,6 +260,7 @@ export function DistrictMap({
       )}
       <div className="at-tools">
         <button
+          type="button"
           aria-label={wide ? "關閉" : "全螢幕"}
           ref={wide ? undefined : trigger}
           onClick={() => {
@@ -268,10 +273,11 @@ export function DistrictMap({
         >
           {wide ? <Minimize /> : <Maximize />}
         </button>
-        <button aria-label="回到選區" onClick={() => resize(1)}>
+        <button type="button" aria-label="回到選區" onClick={() => resize(1)}>
           <LocateFixed />
         </button>
         <button
+          type="button"
           disabled={zoom >= 8}
           aria-label="放大地圖"
           onClick={() => resize(zoom ? zoom * 2 : 1)}
@@ -279,6 +285,7 @@ export function DistrictMap({
           <Plus />
         </button>
         <button
+          type="button"
           disabled={!zoom}
           aria-label="縮小地圖"
           onClick={() => resize(zoom <= 0.5 ? 0 : zoom / 2)}
@@ -286,7 +293,7 @@ export function DistrictMap({
           <Minus />
         </button>
       </div>
-      <button className="at-extent" onClick={() => resize(0)}>
+      <button type="button" className="at-extent" onClick={() => resize(0)}>
         {city.endsWith("縣") ? "全縣" : "全市"}
         {zoom ? " · " + Number(zoom.toFixed(2)) + "×" : "總覽"}
       </button>
@@ -300,13 +307,16 @@ export function DistrictMap({
             map
           ) : boundaries.isError ? (
             <div role="alert">
-              無法載入區界。<button onClick={() => void boundaries.refetch()}>重新載入地圖</button>
+              無法載入區界。
+              <button type="button" onClick={() => void boundaries.refetch()}>
+                重新載入地圖
+              </button>
             </div>
           ) : (
             <p role="status">正在載入區界…</p>
           ))}
       </div>
-      <p className="at-note">行政區圖層 · 沒有可用成交座標，無法按距離查詢。</p>
+      {!local && <p className="at-note">行政區圖層 · 沒有可用成交座標，無法按距離查詢。</p>}
       <dialog
         ref={dialog}
         aria-label="全螢幕行政區地圖"
@@ -317,15 +327,17 @@ export function DistrictMap({
       >
         {wide && (
           <>
-            <select
-              aria-label="全螢幕選區"
-              value={district}
-              onChange={(e) => choose(e.target.value)}
-            >
-              {names.map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
+            {!local && (
+              <select
+                aria-label="全螢幕選區"
+                value={district}
+                onChange={(e) => choose(e.target.value)}
+              >
+                {names.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            )}
             {map}
           </>
         )}
