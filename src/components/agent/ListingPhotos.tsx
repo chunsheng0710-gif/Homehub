@@ -25,6 +25,7 @@ export function ListingPhotos({
   const running = useRef(false);
   const mounted = useRef(false);
 
+  const [selected, select] = useState<string[]>([]);
   const [progress, setProgress] = useState("");
   useEffect(() => {
     mounted.current = true;
@@ -173,6 +174,39 @@ export function ListingPhotos({
     });
   }
   const ready = photos.filter((p) => p.ready);
+  const chosen = ready.filter((photo) => selected.includes(photo.id));
+  const coverSelected = chosen.length > 0 && chosen[0]?.id === ready[0]?.id;
+  function removeSelected() {
+    if (!chosen.length || busy || query.isFetching || ready.length !== photos.length) return;
+    const warning = coverSelected ? "包含目前封面，刪除後由剩餘的第一張接替。" : "";
+    if (
+      !window.confirm(
+        "永久刪除選取的 " + chosen.length + " 張照片？" + warning + "此操作無法復原。",
+      )
+    )
+      return;
+    void act(async () => {
+      let done = 0;
+      select([]);
+      // Leave the cover until last and stop on the first ambiguous response.
+      for (const photo of [...chosen].reverse()) {
+        if (!mounted.current) return;
+        setProgress("正在刪除第 " + (done + 1) + " / " + chosen.length + " 張");
+        try {
+          const result = await deletePhoto({ data: { ...identity, photoId: photo.id } });
+          assertSessionOwner(userId, result.ownerId);
+          done++;
+        } catch {
+          setProgress("已確認刪除 " + done + " / " + chosen.length + " 張");
+          setError(
+            "無法確認下一張的刪除結果，已停止。請重新整理照片後核對，已刪除的照片無法復原。",
+          );
+          return;
+        }
+      }
+      setProgress("已刪除 " + done + " 張照片");
+    });
+  }
   return (
     <section ref={panel} className="scroll-mt-24 space-y-3 rounded-xl border p-4">
       <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
@@ -234,8 +268,42 @@ export function ListingPhotos({
         重新整理照片
       </Button>
       {error && <p role="alert">{error}</p>}
+      {chosen.length > 0 && (
+        <div className="sticky top-36 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-background p-2 shadow-sm">
+          <Button
+            type="button"
+            variant="destructive"
+            className="min-h-11"
+            disabled={busy || query.isFetching || ready.length !== photos.length}
+            onClick={removeSelected}
+          >
+            刪除所選（{chosen.length}）
+          </Button>
+          <Button type="button" variant="outline" disabled={busy} onClick={() => select([])}>
+            取消選取
+          </Button>
+          {coverSelected && <p className="text-sm">包含封面</p>}
+        </div>
+      )}
       {ready.map((photo, index) => (
         <div key={photo.id} data-photo-index={index} className="space-y-2 rounded border p-3">
+          {ready.length > 1 && (
+            <label className="inline-flex gap-2 items-center min-h-11 px-2">
+              <input
+                type="checkbox"
+                className="size-5"
+                disabled={busy || ready.length !== photos.length}
+                checked={selected.includes(photo.id)}
+                onChange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  select((prev) =>
+                    checked ? [...prev, photo.id] : prev.filter((id) => id !== photo.id),
+                  );
+                }}
+              />
+              選取第 {index + 1} 張
+            </label>
+          )}
           {ready.length > 1 && (
             <button
               type="button"
@@ -327,7 +395,7 @@ export function ListingPhotos({
           <Button
             type="button"
             variant="outline"
-            disabled={busy}
+            disabled={busy || chosen.length > 0}
             onClick={() => {
               if (window.confirm("確定刪除這張照片？"))
                 void act(() => deletePhoto({ data: { ...identity, photoId: photo.id } }));

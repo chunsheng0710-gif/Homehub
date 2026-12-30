@@ -71,7 +71,16 @@ export function FounderStorage({ userId }: { userId: string }) {
             {result.counts.total
               ? "（" + Math.round((100 * result.counts.ok) / result.counts.total) + "%）"
               : "（尚無樣本）"}{" "}
-            · 主機程序使用 {result.counts.memory} MiB
+            {result.counts.total > 0 && (
+              <span className="block font-semibold">
+                未確認成功 {result.counts.total - result.counts.ok} 次（
+                {(((result.counts.total - result.counts.ok) * 100) / result.counts.total).toFixed(
+                  1,
+                )}
+                %）
+              </span>
+            )}
+            主機程序使用 {result.counts.memory} MiB
           </p>
           <p className="text-xs">
             本次伺服器啟動後最近 12 筆異常，重啟即清除。不含相片、地址或帳號。

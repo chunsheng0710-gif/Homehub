@@ -43,6 +43,15 @@ export function InquiryWorkspace({ userId, scope }: { userId: string; scope: Inq
     }
   }
 
+  const pending =
+    data?.inquiries.filter(
+      (item) =>
+        item.status !== "withdrawn" &&
+        item.listing_visible &&
+        item.booking?.status === (scope === "agent" ? "requested" : "proposed"),
+    ) ?? [];
+  const unread =
+    scope === "agent" ? (data?.inquiries.filter((item) => item.status === "new") ?? []) : [];
   const title = scope === "consumer" ? "我的物件詢問" : "房仲 CRM 詢問案件";
   return (
     <section aria-label={title} className="av-surface mt-6 min-w-0 space-y-4 p-4 sm:p-6">
@@ -54,13 +63,37 @@ export function InquiryWorkspace({ userId, scope }: { userId: string; scope: Inq
       <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>
         重新整理詢問
       </Button>
+      {data && (unread.length > 0 || pending.length > 0) && (
+        <nav aria-label="待辦案件" className="space-y-2">
+          <p className="text-sm text-muted-foreground">最近 50 筆詢問 · 點選前往第一筆待辦</p>
+          <div className="flex flex-wrap gap-2">
+            {unread[0] && (
+              <a
+                className="rounded-xl px-4 py-3 bg-primary text-primary-foreground"
+                href={"#" + scope + "-" + unread[0].id}
+              >
+                未讀詢問 {unread.length} 件
+              </a>
+            )}
+            {pending[0] && (
+              <a
+                className="rounded-xl px-4 py-3 bg-secondary"
+                href={"#" + scope + "-" + pending[0].id}
+              >
+                {scope === "agent" ? "看房待回覆" : "改期待確認"} {pending.length} 件
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
       {data && data.inquiries.length === 0 && <p>目前沒有詢問案件</p>}
       {data && <ViewingCalendar entries={data.inquiries} scope={scope} />}
       {data?.inquiries.map((item) => (
         <article
           id={scope + "-" + item.id}
           key={item.id}
-          className="space-y-2 break-words rounded-lg border p-3 text-sm"
+          tabIndex={-1}
+          className="av-anchor target:ring-2 target:ring-sky-500 space-y-2 break-words rounded-lg border p-3 text-sm"
         >
           <p className="font-semibold">{statuses[item.status]}</p>
           {item.booking && (

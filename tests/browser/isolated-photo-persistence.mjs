@@ -292,6 +292,19 @@ try {
     assert.ok(!failed.ok);
   }
   console.log("PASS both agents blocked from service RPC and direct bucket upload");
+  const removed = [full[0].id, full[29].id];
+  await page.getByLabel("選取第 1 張", { exact: true }).check();
+  await page.getByLabel("選取第 30 張", { exact: true }).check();
+  await button("刪除所選（2）").click();
+  await page.getByText("已刪除 2 張照片", { exact: true }).waitFor();
+  await page.getByText("物件照片（28/30）").waitFor();
+  assert.deepEqual(
+    (await inventory(a)).map((r) => r.id),
+    full.filter((r) => !removed.includes(r.id)).map((r) => r.id),
+  );
+  assert.deepEqual(await inventory(b), []);
+  assert.ok(await input.isEnabled());
+  console.log("PASS bulk removal of cover and last photo, retained order and restored quota");
   await button("關閉照片管理").click();
   await button("新增物件").click();
   await button("下一步 · 填寫物件資料").click();

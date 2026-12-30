@@ -101,9 +101,15 @@ try {
   await login("agent");
   await page.goto(base + "/account");
   await visible(crm.getByText("CI private inquiry message"));
+  const jump = crm.getByRole("link", { name: "未讀詢問 1 件" });
+  await jump.click();
+  await page.waitForFunction(() =>
+    document.querySelector("article:target")?.textContent.includes("CI private inquiry message"),
+  );
   await crm.getByLabel("確認標為已讀").check();
   await crm.getByRole("button", { name: "標為已讀", exact: true }).click();
   await visible(crm.getByText("已讀", { exact: true }));
+  assert.equal(await jump.count(), 0);
   await login("a");
   await page.goto(base + "/account");
   await visible(consumer.getByText("已讀", { exact: true }));

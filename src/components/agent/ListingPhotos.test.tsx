@@ -3,12 +3,17 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ListingPhotos } from "./ListingPhotos";
 
-const { upload, prepare } = vi.hoisted(() => ({ upload: vi.fn(), prepare: vi.fn() }));
+const { upload, prepare, remove, read } = vi.hoisted(() => ({
+  upload: vi.fn(),
+  prepare: vi.fn(),
+  remove: vi.fn(),
+  read: vi.fn(),
+}));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/listing-photo.functions", () => ({
-  getPhotos: async () => ({ ownerId: "owner", photos: [], canUpload: true }),
+  getPhotos: read.mockResolvedValue({ ownerId: "owner", photos: [], canUpload: true }),
   uploadPhoto: upload,
-  deletePhoto: vi.fn(),
+  deletePhoto: remove,
   reorderPhotos: vi.fn(),
 }));
 vi.mock("@/lib/listing-photo", () => ({
@@ -60,3 +65,50 @@ it("uses only processed bytes, stops on ambiguous upload and refreshes the decla
     HTMLElement.prototype.scrollIntoView = original;
   }
 });
+
+it.each(["success", "error", "wrong-owner"])(
+  "confirms bulk deletion and leaves cover last · %s",
+  async (mode) => {
+    const client = new QueryClient();
+    remove.mockReset().mockResolvedValue({ ownerId: "owner" });
+    if (mode !== "success") {
+      remove.mockResolvedValueOnce({ ownerId: "owner" });
+      if (mode === "error") remove.mockRejectedValueOnce(new Error());
+      else remove.mockResolvedValueOnce({ ownerId: "other" });
+    }
+    read.mockResolvedValue({
+      ownerId: "owner",
+      canUpload: true,
+      photos: ["cover", "second", "third"].map((id) => ({ id, ready: true })),
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <ListingPhotos userId="owner" listingId="listing" onBusy={() => {}} />
+      </QueryClientProvider>,
+    );
+    try {
+      for (let i = 1; i <= 3; i++)
+        fireEvent.click(await view.findByLabelText("選取第 " + i + " 張"));
+      const trigger = view.getByRole("button", { name: "刪除所選（3）" });
+      fireEvent.click(trigger);
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining("包含目前封面"));
+      expect(remove).not.toHaveBeenCalled();
+      fireEvent.click(trigger);
+      await view.findByText(mode === "success" ? "已刪除 3 張照片" : "已確認刪除 1 / 3 張");
+      const ids = mode === "success" ? ["third", "second", "cover"] : ["third", "second"];
+      expect(remove.mock.calls).toEqual(
+        ids.map((photoId) => [{ data: { photoId, listingId: "listing", expectedOwner: "owner" } }]),
+      );
+      if (mode !== "success") expect(view.getByRole("alert").textContent).toContain("已停止");
+    } finally {
+      view.unmount();
+      client.clear();
+      confirm.mockRestore();
+      HTMLElement.prototype.scrollIntoView = original;
+      read.mockResolvedValue({ ownerId: "owner", photos: [], canUpload: true });
+    }
+  },
+);

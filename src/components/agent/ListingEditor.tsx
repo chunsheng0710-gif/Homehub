@@ -9,9 +9,39 @@ import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-a
 import { normalizeCity, normalizeDistrict } from "@/lib/location";
 import { Button } from "@/components/ui/button";
 import { readDraft, saveDraft } from "@/lib/listing-draft.functions";
-import { saveDraftInput } from "@/lib/listing-draft";
+import { safeListingCopy, saveDraftInput } from "@/lib/listing-draft";
 import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 import type { Tables } from "@/integrations/supabase/types";
+
+const requiredFields = {
+  title: "標題",
+  street_label: "路段",
+  city: "縣市",
+  district: "行政區",
+  exact_address: "地址",
+  price_twd: "價格",
+  area_ping: "坪數",
+  bedrooms: "房",
+  living_rooms: "廳",
+  bathrooms: "衛",
+};
+const fieldCount = Object.keys(requiredFields).length;
+function incomplete(f: HTMLFormElement) {
+  return Object.keys(requiredFields).filter((name) => {
+    const el = f.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
+    return (
+      !el?.value.trim() || !el.validity.valid || (name === "price_twd" && Number(el.value) <= 0)
+    );
+  });
+}
+function locate(f: HTMLFormElement | null, name: string) {
+  const input = f?.elements.namedItem(name);
+  if (!(input instanceof HTMLElement)) return;
+  const details = input.closest("details");
+  if (details) details.open = true;
+  input.focus({ preventScroll: true });
+  input.scrollIntoView({ block: "center" });
+}
 
 export function ListingEditor({
   userId,
@@ -113,13 +143,8 @@ function DraftForm({
   const [queue, setQueue] = useState<File[]>([]);
   const editEpoch = useRef(0);
   const [auto, setAuto] = useState(false);
-  const [missing, setMissing] = useState<string[]>(
-    listingId
-      ? []
-      : initial
-        ? ["標題", "路段", "地址"]
-        : ["標題", "路段", "行政區", "地址", "價格", "坪數"],
-  );
+  const [missing, setMissing] = useState<string[]>([]);
+  const [issue, setIssue] = useState("");
   const [summary, setSummary] = useState("");
   const [photosOpen, setPhotosOpen] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -130,6 +155,9 @@ function DraftForm({
       form.current.scrollIntoView({ block: "start" });
     }
   }, [preview, step]);
+  useEffect(() => {
+    if (form.current && step === 1) setMissing(incomplete(form.current));
+  }, [step, city, district, transaction]);
   const changed = useRef(false);
   const leaving = useRef(false);
   const hasEdits = () =>
@@ -169,12 +197,32 @@ function DraftForm({
       },
     });
     if (!parsed.success) {
+      const unsafe = ["title", "street_label", "description"].find((k) => !safeListingCopy(str(k)));
+      const field = parsed.error.issues[0]?.path.at(-1);
+      const target =
+        unsafe ??
+        (field === "exactAddress"
+          ? "exact_address"
+          : typeof field === "string" && field !== "fields"
+            ? field
+            : optional("floor") !== null &&
+                optional("total_floors") !== null &&
+                num("floor") > num("total_floors")
+              ? "floor"
+              : "title");
+      setIssue(target);
+      if (!openPhotos) locate(form.current, target);
       setError(
-        parsed.error.issues.find((issue) => issue.message.includes("外站連結"))?.message ??
-          "請確認必填欄位、價格、坪數、樓層及地址格式。",
+        target === "floor"
+          ? "所在樓層不得高於總樓層。"
+          : target === "street_label"
+            ? "公開路段請勿填寫門牌、樓層或室號。"
+            : (parsed.error.issues.find((issue) => issue.message.includes("外站連結"))?.message ??
+              "請確認必填欄位、價格、坪數、樓層及地址格式。"),
       );
       return;
     }
+    setIssue("");
     if (previewOnly) {
       setStep(2);
       setError("");
@@ -235,20 +283,10 @@ function DraftForm({
           changed.current = true;
         editEpoch.current++;
         setSummary("");
-        if (form.current) {
-          const values = new FormData(form.current);
-          setMissing(
-            Object.entries({
-              title: "標題",
-              street_label: "路段",
-              district: "行政區",
-              exact_address: "地址",
-              price_twd: "價格",
-              area_ping: "坪數",
-            })
-              .filter(([k]) => !String(values.get(k) ?? "").trim())
-              .map(([, v]) => v),
-          );
+        if (form.current && step === 1) setMissing(incomplete(form.current));
+        if (issue) {
+          setIssue("");
+          setError("");
         }
       }}
       onBlur={(e) => {
@@ -421,6 +459,32 @@ function DraftForm({
         <h3 id="publish-1" className="scroll-mt-36 font-bold">
           基本資訊
         </h3>
+        {!preview && (
+          <div className="space-y-2 rounded-xl bg-secondary p-3 text-sm">
+            <div className="flex justify-between">
+              <span>必填欄位</span>
+              <span>
+                {fieldCount - missing.length} / {fieldCount}
+              </span>
+            </div>
+            <progress
+              aria-label="必填欄位進度"
+              className="block w-full h-2"
+              value={fieldCount - missing.length}
+              max={fieldCount}
+            />
+            {missing.length > 0 && (
+              <button
+                type="button"
+                className="min-h-11 font-semibold underline"
+                disabled={locked}
+                onClick={() => locate(form.current, missing[0] ?? "title")}
+              >
+                前往待填欄位 · {requiredFields[missing[0] as keyof typeof requiredFields]}
+              </button>
+            )}
+          </div>
+        )}
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1">
             交易類型
@@ -571,7 +635,8 @@ function DraftForm({
       {!preview && step !== 0 && (
         <div id="publish-2" className="scroll-mt-36 text-sm bg-secondary p-3 rounded-xl">
           {missing.length
-            ? "尚未填寫 · " + missing.join("、")
+            ? "請確認 · " +
+              missing.map((k) => requiredFields[k as keyof typeof requiredFields]).join("、")
             : "預覽公開資訊，儲存後回清單確認刊登授權。"}{" "}
           私人地址不會顯示。
         </div>
@@ -598,7 +663,20 @@ function DraftForm({
           )}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}{" "}
+          {step === 1 && issue && (
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => locate(form.current, issue)}
+            >
+              前往修正
+            </button>
+          )}
+        </p>
+      )}
       {!preview && !draftId && step === 1 && (
         <Button
           type="button"

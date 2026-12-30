@@ -142,6 +142,9 @@ export function ListingDashboard({
         <a href="#agent-inventory">物件總覽</a>
         <a href="#agent-allowance">刊登額度</a>
         <a href="#agent-properties">物件清單</a>
+        <Link className="col-span-2 md:col-span-4" to="/account" hash="agent-contacts">
+          前往房仲詢問與看房行事曆
+        </Link>
       </nav>
       <div id="agent-tools" className="av-anchor av-action-row">
         <Button variant="outline" onClick={() => setShowPro(!showPro)}>

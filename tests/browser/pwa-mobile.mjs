@@ -151,7 +151,13 @@ async function checkLogin(browser, engine, base) {
   });
   await page.getByText(/待上傳 1 張/).waitFor();
   await button("下一步 · 填寫物件資料").click();
+  const progress = page.getByRole("progressbar", { name: "必填欄位進度" });
+  await progress.waitFor();
+  await button("前往待填欄位 · 標題").click();
+  assert.ok(await title.evaluate((e) => document.activeElement === e));
+  const before = await progress.evaluate((e) => e.value);
   await title.fill("isolated");
+  assert.equal(await progress.evaluate((e) => e.value), before + 1);
   await button("1 · 照片").click();
   await page.getByText(/待上傳 1 張/).waitFor();
   assert.ok(await title.isHidden());

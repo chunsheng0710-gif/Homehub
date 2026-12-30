@@ -26,8 +26,22 @@ export function MemberWorkspace({ userId }: { userId: string }) {
         <p role="status">正在確認會員資料及公開物件…</p>
       ) : (
         <>
+          <nav
+            aria-label="找房紀錄"
+            className="grid grid-cols-3 gap-1 rounded-xl bg-secondary text-center font-semibold text-sm"
+          >
+            <a className="py-3" href="#saved-homes">
+              收藏 {data.favorites.length}
+            </a>
+            <a className="py-3" href="#saved-searches">
+              搜尋 {data.searches.length}
+            </a>
+            <a className="py-3" href="#view-history">
+              瀏覽 {data.views.length}
+            </a>
+          </nav>
           <PriceChanges favorites={data.favorites.map((r) => r.reference.listing_id)} />
-          <section className="space-y-2">
+          <section id="saved-homes" className="av-anchor space-y-2">
             <h3 className="font-bold">我的收藏（{data.favorites.length}/200）</h3>
             {data.favorites.length === 0 && <p>尚無收藏</p>}
             {data.favorites.map(({ reference, listing }) => (
@@ -65,7 +79,7 @@ export function MemberWorkspace({ userId }: { userId: string }) {
               </div>
             ))}
           </section>
-          <section className="space-y-2">
+          <section id="saved-searches" className="av-anchor space-y-2">
             <h3 className="font-bold">儲存搜尋（{data.searches.length}/30）</h3>
             {data.searches.length === 0 && <p>尚無儲存搜尋</p>}
             {data.searches.map((search) => {
@@ -127,7 +141,7 @@ export function MemberWorkspace({ userId }: { userId: string }) {
               );
             })}
           </section>
-          <section className="space-y-2">
+          <section id="view-history" className="av-anchor space-y-2">
             <h3 className="font-bold">最近瀏覽（{data.views.length}/50）</h3>
             <p className="text-sm text-muted-foreground">僅儲存你主動記錄的物件。</p>
             {data.views.map(({ reference, listing }) => (
