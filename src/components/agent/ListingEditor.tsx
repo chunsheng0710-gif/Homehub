@@ -103,6 +103,7 @@ function DraftForm({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const [step, setStep] = useState(initial || preview ? 1 : 0);
   const [transaction, setTransaction] = useState(initial?.transaction_type ?? "sale");
   const [city, setCity] = useState(normalizeCity(initial?.city ?? "台中市"));
   const [district, setDistrict] = useState(normalizeDistrict(initial?.district ?? ""));
@@ -128,7 +129,7 @@ function DraftForm({
     if (!preview && form.current && form.current.getBoundingClientRect().top < 64) {
       form.current.scrollIntoView({ block: "start" });
     }
-  }, [preview]);
+  }, [preview, step]);
   const changed = useRef(false);
   const leaving = useRef(false);
   const hasEdits = () =>
@@ -175,6 +176,7 @@ function DraftForm({
       return;
     }
     if (previewOnly) {
+      setStep(2);
       setError("");
       const d = data;
       setSummary(
@@ -206,8 +208,10 @@ function DraftForm({
       if (draftId && saved !== draftId) throw new Error("草稿不符");
       changed.current = false;
       setDraftId(saved);
-      if (openPhotos || queue.length) setPhotosOpen(true);
-      else {
+      if (openPhotos || queue.length) {
+        setStep(0);
+        setPhotosOpen(true);
+      } else {
         leaving.current = true;
         await onSaved();
       }
@@ -273,7 +277,8 @@ function DraftForm({
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        void save(false);
+        if (step === 1) void save(false, true);
+        if (step === 2 && summary) void save(false);
       }}
       className="scroll-mt-20 space-y-4 rounded-xl border p-4"
     >
@@ -285,13 +290,23 @@ function DraftForm({
             className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 grid grid-cols-3 text-sm gap-1 bg-background py-1"
           >
             {["照片", "資料", "預覽"].map((name, i) => (
-              <a
+              <button
+                type="button"
                 key={name}
-                href={"#publish-" + i}
-                className="min-h-11 grid place-items-center rounded-xl bg-secondary font-semibold"
+                aria-current={step === i ? "step" : undefined}
+                disabled={locked || (i === 2 && step === 0)}
+                onClick={() => {
+                  editEpoch.current++;
+                  if (i === 2) void save(false, true);
+                  else setStep(i);
+                }}
+                className={
+                  "min-h-11 rounded-xl font-semibold disabled:opacity-60 " +
+                  (step === i ? "bg-primary text-primary-foreground" : "bg-secondary")
+                }
               >
                 {i + 1} · {name}
-              </a>
+              </button>
             ))}
           </nav>
           {initial && !listingId && (
@@ -304,6 +319,7 @@ function DraftForm({
       <h2 className="text-xl font-bold">{listingId ? "編輯物件" : "新增物件草稿"}</h2>
       {!preview && (
         <section
+          hidden={step !== 0}
           id="publish-0"
           style={{ scrollMarginTop: "9rem" }}
           aria-label="物件照片"
@@ -365,15 +381,19 @@ function DraftForm({
             type="button"
             className="w-full min-h-12 rounded-xl"
             disabled={locked}
-            aria-expanded={photosOpen}
+            aria-expanded={draftId ? photosOpen : undefined}
             onClick={() => {
-              if (!draftId) void save(true);
+              if (!draftId) setStep(1);
               else setPhotosOpen(!photosOpen);
             }}
           >
-            {photosOpen ? "收合照片" : draftId ? "管理照片" : "上傳照片"}
+            {photosOpen ? "收合照片" : draftId ? "管理照片" : "下一步 · 填寫物件資料"}
           </Button>
-          {!draftId && error && <p role="alert">{error}</p>}
+          {draftId && (
+            <Button type="button" disabled={locked} onClick={() => setStep(1)}>
+              下一步 · 填寫物件資料
+            </Button>
+          )}
           {photosOpen && draftId && (
             <ListingPhotos
               userId={userId}
@@ -385,172 +405,170 @@ function DraftForm({
           )}
         </section>
       )}
-      {!preview && !draftId && (
-        <label className="flex gap-2 items-center min-h-11 text-sm">
-          <input
-            type="checkbox"
-            checked={auto}
-            disabled={locked}
-            onChange={(e) => setAuto(e.target.checked)}
-          />
-          填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
-        </label>
-      )}
-      {!preview && (
-        <a href="#publish-1" className="block py-3 font-semibold text-right">
-          下一步 · 填寫物件資料 →
-        </a>
-      )}
-      <h3 id="publish-1" className="scroll-mt-36 font-bold">
-        基本資訊
-      </h3>
-      <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1">
-          交易類型
-          <select
-            value={transaction}
-            onChange={(event) => setTransaction(event.target.value === "rent" ? "rent" : "sale")}
-            className={inputClass}
-          >
-            <option value="sale">買賣</option>
-            <option value="rent">租賃</option>
-          </select>
-        </label>
-        <label className="grid gap-1">
-          房屋類型
-          <select
-            name="property_type"
-            defaultValue={initial?.property_type ?? "apartment"}
-            className={inputClass}
-          >
-            <option value="apartment">公寓</option>
-            <option value="elevator_building">電梯大樓</option>
-            <option value="townhouse">透天</option>
-            <option value="walkup">無電梯住宅</option>
-            <option value="studio">套房</option>
-          </select>
-        </label>
-        {(
-          [
-            ["title", "物件標題", 120],
-            ["street_label", "公開路段（勿填門牌）", 120],
-          ] as const
-        ).map(([key, label, max]) => (
-          <label key={key} className="grid gap-1">
-            {label}
+      <div hidden={step !== 1} className="space-y-4">
+        {" "}
+        {!preview && !draftId && (
+          <label className="flex gap-2 items-center min-h-11 text-sm">
             <input
-              name={key}
-              defaultValue={initial?.[key] ?? ""}
+              type="checkbox"
+              checked={auto}
+              disabled={locked}
+              onChange={(e) => setAuto(e.target.checked)}
+            />
+            填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
+          </label>
+        )}
+        <h3 id="publish-1" className="scroll-mt-36 font-bold">
+          基本資訊
+        </h3>
+        <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+          <label className="grid gap-1">
+            交易類型
+            <select
+              value={transaction}
+              onChange={(event) => setTransaction(event.target.value === "rent" ? "rent" : "sale")}
+              className={inputClass}
+            >
+              <option value="sale">買賣</option>
+              <option value="rent">租賃</option>
+            </select>
+          </label>
+          <label className="grid gap-1">
+            房屋類型
+            <select
+              name="property_type"
+              defaultValue={initial?.property_type ?? "apartment"}
+              className={inputClass}
+            >
+              <option value="apartment">公寓</option>
+              <option value="elevator_building">電梯大樓</option>
+              <option value="townhouse">透天</option>
+              <option value="walkup">無電梯住宅</option>
+              <option value="studio">套房</option>
+            </select>
+          </label>
+          {(
+            [
+              ["title", "物件標題", 120],
+              ["street_label", "公開路段（勿填門牌）", 120],
+            ] as const
+          ).map(([key, label, max]) => (
+            <label key={key} className="grid gap-1">
+              {label}
+              <input
+                name={key}
+                defaultValue={initial?.[key] ?? ""}
+                required
+                maxLength={max}
+                className={inputClass}
+              />
+            </label>
+          ))}
+          <label className="grid gap-1">
+            縣市
+            <select
+              name="city"
+              value={city}
+              onChange={(event) => {
+                setCity(event.target.value);
+                setDistrict("");
+              }}
               required
-              maxLength={max}
               className={inputClass}
-            />
+            >
+              <option value="">請選擇縣市</option>
+              {ADMINISTRATIVE_CITIES.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
           </label>
-        ))}
-        <label className="grid gap-1">
-          縣市
-          <select
-            name="city"
-            value={city}
-            onChange={(event) => {
-              setCity(event.target.value);
-              setDistrict("");
-            }}
-            required
-            className={inputClass}
-          >
-            <option value="">請選擇縣市</option>
-            {ADMINISTRATIVE_CITIES.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1">
-          行政區
-          <select
-            name="district"
-            value={district}
-            onChange={(event) => setDistrict(event.target.value)}
-            required
-            className={inputClass}
-          >
-            <option value="">請選擇行政區</option>
-            {districtsForCity(city).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="grid gap-1 sm:col-span-2">
-          完整地址（非公開）
-          <input
-            name="exact_address"
-            defaultValue={address}
-            required
-            maxLength={300}
-            className={inputClass}
-          />
-        </label>
-        <label key={transaction} className="grid gap-1">
-          {transaction === "sale" ? "總價（萬元）" : "月租（元）"}
-          <input
-            name="price_twd"
-            required
-            inputMode={transaction === "sale" ? "decimal" : "numeric"}
-            pattern={transaction === "sale" ? "[0-9]+([.][0-9]{1,4})?" : "[0-9]+"}
-            placeholder={
-              transaction === "sale" ? "例如 1280.5，最多 4 位小數" : "例如 20000 元／月"
-            }
-            defaultValue={
-              initial?.transaction_type === transaction
-                ? priceInput(initial.price_twd, transaction)
-                : ""
-            }
-            className={inputClass}
-          />
-        </label>
-        {(
-          [
-            ["area_ping", "坪數", 0.01, 100000, 0.01, true],
-            ["bedrooms", "房", 0, 100, 1, true],
-            ["living_rooms", "廳", 0, 100, 1, true],
-            ["bathrooms", "衛", 0, 100, 1, true],
-            ["floor", "所在樓層", -20, 200, 1, false],
-            ["total_floors", "總樓層", 1, 200, 1, false],
-            ["building_age_years", "屋齡", 0, 300, 1, false],
-          ] as const
-        ).map(([key, label, min, max, step, required]) => (
-          <label key={key} className="grid gap-1">
-            {label}
-            <input
-              name={key}
-              type="number"
-              min={min}
-              max={max}
-              step={step}
-              required={required}
-              defaultValue={initial?.[key] ?? (min === 0 && required ? 0 : "")}
+          <label className="grid gap-1">
+            行政區
+            <select
+              name="district"
+              value={district}
+              onChange={(event) => setDistrict(event.target.value)}
+              required
               className={inputClass}
-            />
-          </label>
-        ))}
-        <details className="sm:col-span-2">
-          <summary className="py-3 cursor-pointer">車位與物件介紹（選填）</summary>
-          <label>
-            <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} />{" "}
-            有車位
+            >
+              <option value="">請選擇行政區</option>
+              {districtsForCity(city).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
           </label>
           <label className="grid gap-1 sm:col-span-2">
-            物件介紹（勿填私人地址或聯絡資料）
-            <textarea
-              name="description"
-              maxLength={10000}
-              defaultValue={initial?.description ?? ""}
-              className="min-h-28 rounded-lg border p-3"
+            完整地址（非公開）
+            <input
+              name="exact_address"
+              defaultValue={address}
+              required
+              maxLength={300}
+              className={inputClass}
             />
           </label>
-        </details>
-      </fieldset>
-      {!preview && (
+          <label key={transaction} className="grid gap-1">
+            {transaction === "sale" ? "總價（萬元）" : "月租（元）"}
+            <input
+              name="price_twd"
+              required
+              inputMode={transaction === "sale" ? "decimal" : "numeric"}
+              pattern={transaction === "sale" ? "[0-9]+([.][0-9]{1,4})?" : "[0-9]+"}
+              placeholder={
+                transaction === "sale" ? "例如 1280.5，最多 4 位小數" : "例如 20000 元／月"
+              }
+              defaultValue={
+                initial?.transaction_type === transaction
+                  ? priceInput(initial.price_twd, transaction)
+                  : ""
+              }
+              className={inputClass}
+            />
+          </label>
+          {(
+            [
+              ["area_ping", "坪數", 0.01, 100000, 0.01, true],
+              ["bedrooms", "房", 0, 100, 1, true],
+              ["living_rooms", "廳", 0, 100, 1, true],
+              ["bathrooms", "衛", 0, 100, 1, true],
+              ["floor", "所在樓層", -20, 200, 1, false],
+              ["total_floors", "總樓層", 1, 200, 1, false],
+              ["building_age_years", "屋齡", 0, 300, 1, false],
+            ] as const
+          ).map(([key, label, min, max, step, required]) => (
+            <label key={key} className="grid gap-1">
+              {label}
+              <input
+                name={key}
+                type="number"
+                min={min}
+                max={max}
+                step={step}
+                required={required}
+                defaultValue={initial?.[key] ?? (min === 0 && required ? 0 : "")}
+                className={inputClass}
+              />
+            </label>
+          ))}
+          <details className="sm:col-span-2">
+            <summary className="py-3 cursor-pointer">車位與物件介紹（選填）</summary>
+            <label>
+              <input name="has_parking" type="checkbox" defaultChecked={initial?.has_parking} />{" "}
+              有車位
+            </label>
+            <label className="grid gap-1 sm:col-span-2">
+              物件介紹（勿填私人地址或聯絡資料）
+              <textarea
+                name="description"
+                maxLength={10000}
+                defaultValue={initial?.description ?? ""}
+                className="min-h-28 rounded-lg border p-3"
+              />
+            </label>
+          </details>
+        </fieldset>
+      </div>
+      {!preview && step !== 0 && (
         <div id="publish-2" className="scroll-mt-36 text-sm bg-secondary p-3 rounded-xl">
           {missing.length
             ? "尚未填寫 · " + missing.join("、")
@@ -560,18 +578,20 @@ function DraftForm({
       )}
       {!preview && (
         <>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={locked}
-            onClick={() => {
-              if (!form.current?.reportValidity()) return;
-              void save(false, true);
-            }}
-          >
-            預覽物件
-          </Button>
-          {summary && (
+          {step === 1 && (
+            <Button
+              type="button"
+              className="w-full min-h-12"
+              disabled={locked}
+              onClick={() => {
+                editEpoch.current++;
+                void save(false, true);
+              }}
+            >
+              預覽物件
+            </Button>
+          )}
+          {step === 2 && summary && (
             <p role="status" className="break-words p-4 bg-secondary rounded-xl">
               {summary} · 私人預覽，刊登前須確認授權
             </p>
@@ -579,7 +599,7 @@ function DraftForm({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      {!preview && !draftId && (
+      {!preview && !draftId && step === 1 && (
         <Button
           type="button"
           disabled={locked}
@@ -590,9 +610,11 @@ function DraftForm({
         </Button>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={locked}>
-          {preview ? "儲存物件（預覽停用）" : busy ? "儲存中…" : "儲存物件"}
-        </Button>
+        {(preview || step === 2) && (
+          <Button type="submit" disabled={locked}>
+            {preview ? "儲存物件（預覽停用）" : busy ? "儲存中…" : "儲存物件"}
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"

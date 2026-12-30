@@ -177,7 +177,7 @@ try {
   await fetch(api + "/__test/listing-fixture", { method: "POST" });
   const listingOwner = await login("agent");
   await page.getByRole("link", { name: "刊登物件", exact: true }).click();
-  const upload = button("上傳照片");
+  const upload = button("下一步 · 填寫物件資料");
   await upload.waitFor();
   assert.ok(
     await upload.evaluate((el) => {
@@ -190,7 +190,12 @@ try {
     }),
     "photo upload must be reachable above mobile navigation without scrolling",
   );
+  assert.ok(await page.getByLabel("物件標題").isHidden());
+  await upload.click();
   await page.getByLabel("物件標題").fill("CI unsaved");
+  await button("1 · 照片").click();
+  assert.ok(await page.getByLabel("物件標題").isHidden());
+  await button("2 · 資料").click();
   const warning = page.waitForEvent("dialog").then(async (d) => {
     assert.match(d.message(), /未儲存/);
     await d.dismiss();
@@ -201,7 +206,10 @@ try {
   await page.getByRole("heading", { name: "刊登額度" }).waitFor();
   await page.getByText(/可用額度 15 件｜剩餘 15 件/).waitFor();
   for (const mode of ["sale", "rent"]) {
-    if (mode === "rent") await button("新增物件").click();
+    if (mode === "rent") {
+      await button("新增物件").click();
+      await upload.click();
+    }
     await page.getByLabel("交易類型").selectOption(mode);
     await page.getByLabel("物件標題").fill("CI lifecycle " + mode);
     await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
@@ -211,6 +219,8 @@ try {
       .getByLabel(mode === "sale" ? "總價（萬元）" : "月租（元）")
       .fill(mode === "sale" ? "1280.5001" : "20000");
     await page.getByLabel("坪數").fill("20");
+    await button("預覽物件").click();
+    assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
     await button("儲存物件").click();
     const card = page.locator("article").filter({ hasText: "CI lifecycle " + mode });
     const publish = card.getByRole("button", { name: "上架", exact: true });
@@ -228,6 +238,8 @@ try {
   await sale.getByRole("button", { name: "編輯物件", exact: true }).click();
   assert.equal(await page.getByLabel("總價（萬元）").inputValue(), "1280.5001");
   await page.getByLabel("物件標題").fill("CI lifecycle edited");
+  await button("預覽物件").click();
+  assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI lifecycle edited" }).waitFor();
   const publishWithRights = async (listingId) => {

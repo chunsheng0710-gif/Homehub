@@ -53,10 +53,10 @@ try {
   page.setDefaultTimeout(20000);
   await page.goto(base + "/account");
   await page.getByRole("link", { name: "刊登物件", exact: true }).click();
-  await button("上傳照片").click();
   assert.equal(await page.getByLabel("從相簿選取").count(), 0);
   await page.getByLabel("先選相簿照片").setInputFiles("fixture.jpg");
   await page.getByText(/待上傳 1 張/).waitFor();
+  await button("下一步 · 填寫物件資料").click();
   await page.getByLabel("物件標題").fill("CI inline");
   await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
   await page.getByLabel("行政區").selectOption("西屯區");
@@ -66,11 +66,12 @@ try {
   await button("預覽物件").click();
   await page.getByText(/1280.5001 萬元/).waitFor();
   assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
+  await button("2 · 資料").click();
   if (process.env.ENGINE === "webkit") {
     await page.getByLabel(/自動建立私人草稿/).check();
     await page.getByLabel("坪數").focus();
     await page.getByLabel("坪數").blur();
-  } else await button("上傳照片").click();
+  } else await button("儲存私人草稿並上傳照片").click();
   const input = page.getByLabel("從相簿選取");
   await input.waitFor();
   await page.getByText("已上傳 1 / 1 張").waitFor();
@@ -119,6 +120,8 @@ try {
   await button("重新整理照片").click();
   assert.equal((await inventory(a))[0].id, rows[2].id);
   assert.equal(await page.getByLabel("物件標題").inputValue(), "CI inline");
+  await button("2 · 資料").click();
+  await button("預覽物件").click();
   await button("儲存物件").click();
   await button("複製為新草稿").click();
   await page.getByText(/已帶入格局/).waitFor();
@@ -132,6 +135,7 @@ try {
   console.log("PASS 5.4 safe copy, no draft on cancel and scoped metrics");
   await button("編輯物件").click();
   await page.getByLabel("物件標題").fill("CI revised");
+  await button("1 · 照片").click();
   await page
     .getByRole("region", { name: "物件照片", exact: true })
     .getByRole("button", { name: "管理照片" })
@@ -139,6 +143,8 @@ try {
   await page.getByText("物件照片（3/30）").waitFor();
   assert.equal(await page.getByLabel("物件標題").inputValue(), "CI revised");
   await button("收合照片").click();
+  await button("2 · 資料").click();
+  await button("預覽物件").click();
   await button("儲存物件").click();
   await page.getByRole("heading", { name: "CI revised" }).waitFor();
   assert.deepEqual(await drafts(), [

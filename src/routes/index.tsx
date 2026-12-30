@@ -7,7 +7,7 @@ import { DISTRICTS } from "@/data/districts";
 import { CityPulse, ContinueSearch, PriceChanges } from "@/components/home/Discovery";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
@@ -18,8 +18,8 @@ const MarketPilot = lazy(async () => ({
 const MortgageCalculator = lazy(async () => ({
   default: (await import("@/components/property/MortgageCalculator")).MortgageCalculator,
 }));
-const featuredSale = publicSearchQuery({}, "sale", 3);
-const featuredRent = publicSearchQuery({}, "rent", 3);
+const featuredSale = publicSearchQuery({}, "sale", 6);
+const featuredRent = publicSearchQuery({}, "rent", 6);
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -89,12 +89,37 @@ function Index() {
   return <Home />;
 }
 function Home() {
+  const [tab, setTab] = useState("all");
   const sale = useQuery(featuredSale);
   const rent = useQuery(featuredRent);
+  const both =
+    canDisplayPublicData(sale) &&
+    canDisplayPublicData(rent) &&
+    !!sale.data?.listings.length &&
+    !!rent.data?.listings.length;
   return (
     <>
       <HeroSearch />
-      {!!sale.data?.listings.length && (
+      {both && (
+        <div
+          role="group"
+          aria-label="首頁房源類型"
+          className="mx-auto max-w-6xl px-5 pt-6 flex gap-2"
+        >
+          {["all", "sale", "rent"].map((key, i) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              className="min-h-11 px-5 rounded-full bg-secondary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              onClick={() => setTab(key)}
+            >
+              {["全部", "出售", "出租"][i]}
+            </button>
+          ))}
+        </div>
+      )}
+      {(!both || tab !== "rent") && !!sale.data?.listings.length && (
         <section className="mx-auto max-w-6xl px-5 py-12">
           <SectionHeading
             eyebrow="FOR SALE"
@@ -120,8 +145,8 @@ function Home() {
           )}
         </section>
       )}
-      {!!rent.data?.listings.length && (
-        <section className="mx-auto max-w-6xl px-5 pb-12">
+      {(!both || tab !== "sale") && !!rent.data?.listings.length && (
+        <section className="mx-auto max-w-6xl px-5 py-8">
           <SectionHeading
             eyebrow="FOR RENT"
             title="最新出租物件"
