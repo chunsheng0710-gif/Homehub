@@ -101,7 +101,14 @@ try {
   try {
     const owner = await login("agent");
     await page.getByRole("heading", { name: "CI HEIF draft" }).waitFor({ timeout: 45000 });
-    await page.getByRole("button", { name: "管理照片", exact: true }).click();
+    const upload = page.getByRole("button", { name: "上傳照片", exact: true });
+    assert.ok(await upload.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+    await upload.click();
+    await page.getByRole("region", { name: "選擇上傳物件" }).getByText("CI HEIF draft").waitFor();
+    await page.getByRole("button", { name: "取消選擇", exact: true }).click();
+    const direct = page.getByRole("button", { name: "上傳照片及管理照片", exact: true });
+    assert.match(await direct.innerText(), /上傳照片/);
+    await direct.click();
     const locked = page.getByLabel("從相簿選取");
     await locked.waitFor({ timeout: 45000 });
     assert.ok(await locked.isDisabled());

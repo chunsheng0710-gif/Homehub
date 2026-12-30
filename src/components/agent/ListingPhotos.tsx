@@ -9,12 +9,14 @@ import { assertSessionOwner, privateQueryKey } from "@/lib/private-cache";
 export function ListingPhotos({
   userId,
   listingId,
+  listingTitle,
   onBusy,
   initialFiles,
   onConsumed,
 }: {
   userId: string;
   listingId: string;
+  listingTitle?: string;
   initialFiles?: File[];
   onConsumed?: () => void;
   onBusy: (value: boolean) => void;
@@ -234,6 +236,7 @@ export function ListingPhotos({
   }
   return (
     <section ref={panel} className="scroll-mt-24 space-y-3 rounded-xl border p-4">
+      {listingTitle && <p className="break-all font-semibold">{listingTitle}</p>}
       <h2 className="font-bold">物件照片（{photos.length}/30）</h2>
       <p className="text-sm">
         第一張為封面。請僅上傳已授權、遮蔽個資的 JPEG、PNG 或 WebP。HEIC 請先轉 JPEG。

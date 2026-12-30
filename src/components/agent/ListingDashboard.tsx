@@ -1,3 +1,4 @@
+import { Camera } from "lucide-react";
 import { Studio } from "./Studio";
 import { Match } from "@/components/Match";
 import { publishHint } from "@/lib/publication-check";
@@ -19,6 +20,77 @@ import { changeListingPublication, getListingDashboard } from "@/lib/listing-man
 
 const labels = { all: "全部", draft: "草稿", published: "已上架", unlisted: "已下架" } as const;
 type Filter = keyof typeof labels;
+
+function PhotoTargets({
+  userId,
+  initial,
+  choose,
+}: {
+  userId: string;
+  initial: "draft" | "unlisted";
+  choose: (id: string, title: string) => void;
+}) {
+  const [status, filter] = useState(initial);
+  const [page, move] = useState(0);
+  const query = useQuery(dashboardQuery(userId, status, page));
+  return (
+    <section aria-label="選擇上傳物件" className="space-y-3 rounded-2xl bg-secondary p-4">
+      <h2 className="font-semibold">選擇上傳物件</h2>
+      <div className="flex gap-2">
+        {(["draft", "unlisted"] as const).map((f) => (
+          <Button
+            key={f}
+            variant={status === f ? "default" : "outline"}
+            aria-pressed={status === f}
+            onClick={() => {
+              filter(f);
+              move(0);
+            }}
+          >
+            {f === "draft" ? "選擇草稿" : "選擇已下架"}
+          </Button>
+        ))}
+      </div>
+      {query.isPending ? (
+        <p role="status">載入物件中…</p>
+      ) : query.isError ? (
+        <Button onClick={() => void query.refetch()}>讀取失敗，重新載入物件</Button>
+      ) : (
+        <>
+          {!query.data.rows.length && <p>這頁沒有可管理照片的物件。</p>}
+          {query.data.rows.map((r) => (
+            <button
+              type="button"
+              key={r.id}
+              className="block w-full rounded-xl bg-background p-3 text-left hover:ring-2 focus-visible:ring-2"
+              onClick={() => choose(r.id, r.title)}
+            >
+              <strong className="block break-all">{r.title}</strong>
+              <span className="text-sm">
+                {r.transaction_type === "sale" ? "買賣" : "租賃"} · NT$
+                {r.price_twd.toLocaleString("zh-TW")} ·{" "}
+                {r.photoCount === null ? "照片數待確認" : r.photoCount + " / 30 張"}
+              </span>
+            </button>
+          ))}
+          {(page > 0 || query.data.counts[status] > 20) && (
+            <div className="flex justify-between">
+              <Button disabled={!page} onClick={() => move(page - 1)}>
+                前一批
+              </Button>
+              <Button
+                disabled={(page + 1) * 20 >= query.data.counts[status] || page >= 10000}
+                onClick={() => move(page + 1)}
+              >
+                下一批
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 export function ListingDashboard({
   userId,
@@ -51,17 +123,16 @@ export function ListingDashboard({
   }
   const client = useQueryClient();
   const key = privateQueryKey("listing-dashboard", userId);
-  const query = useQuery({
-    queryKey: [...key, status, page],
-    queryFn: async () => {
-      const data = await getListingDashboard({ data: { status, page } });
-      assertSessionOwner(userId, data.ownerId);
-      return data;
-    },
-    staleTime: 0,
-    refetchInterval: 30000,
-    retry: false,
-  });
+  const query = useQuery(dashboardQuery(userId, status, page));
+  const [picking, pick] = useState(false);
+  const [photoTitle, titlePhotos] = useState("");
+  function openPhotos(id: string, title: string) {
+    declare("");
+    pick(false);
+    focusRow("");
+    titlePhotos(title);
+    setPhotoListing(id);
+  }
   useEffect(() => {
     if (!focusId || query.isFetching || query.isError) return;
     const target = document.getElementById("listing-" + focusId);
@@ -167,10 +238,53 @@ export function ListingDashboard({
           <ListingPhotos
             onBusy={setPhotoBusy}
             key={photoListing}
+            listingTitle={photoTitle}
             userId={userId}
             listingId={photoListing}
           />
         </div>
+      )}
+      <div id="agent-tools" className="av-anchor av-action-row">
+        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
+          {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
+        </Button>
+        {editor === undefined && !photoListing && (
+          <Button
+            className="min-h-12 rounded-xl px-5"
+            disabled={busy || photoBusy}
+            aria-expanded={picking}
+            onClick={() => {
+              declare("");
+              if (!counts.draft && !counts.unlisted) {
+                pick(false);
+                setEditor(null);
+              } else pick(!picking);
+            }}
+          >
+            <Camera aria-hidden="true" />
+            {picking ? "取消選擇" : "上傳照片"}
+          </Button>
+        )}
+        {editor === undefined && (
+          <Button
+            className="min-h-11 rounded-xl"
+            disabled={!!photoListing || busy}
+            onClick={() => {
+              declare("");
+              pick(false);
+              setEditor(null);
+            }}
+          >
+            新增物件
+          </Button>
+        )}
+      </div>
+      {picking && editor === undefined && !photoListing && !busy && (
+        <PhotoTargets
+          userId={userId}
+          initial={counts.draft ? "draft" : "unlisted"}
+          choose={openPhotos}
+        />
       )}
       <nav aria-label="房仲工作台快速導覽" className="av-quick-nav">
         <a href="#agent-tools">專業工具</a>
@@ -181,23 +295,6 @@ export function ListingDashboard({
           前往房仲詢問與看房行事曆
         </Link>
       </nav>
-      <div id="agent-tools" className="av-anchor av-action-row">
-        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
-          {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
-        </Button>
-        {editor === undefined && (
-          <Button
-            className="min-h-11 rounded-xl"
-            disabled={!!photoListing || busy}
-            onClick={() => {
-              declare("");
-              setEditor(null);
-            }}
-          >
-            新增物件
-          </Button>
-        )}
-      </div>
       {showPro && <AgentProWorkspace key={userId} userId={userId} />}
       <div id="agent-inventory" className="av-anchor grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
@@ -265,6 +362,7 @@ export function ListingDashboard({
             key={filter}
             className="min-h-11 rounded-lg"
             variant={filter === status ? "default" : "outline"}
+            disabled={!!photoListing}
             aria-pressed={filter === status}
             onClick={() => {
               setStatus(filter);
@@ -286,6 +384,23 @@ export function ListingDashboard({
           className="av-anchor av-surface space-y-3 p-5 focus:ring-2 focus:ring-sky-500"
         >
           <h3 className="break-words font-semibold text-primary">{row.title}</h3>
+          {row.status !== "published" && (
+            <Button
+              variant="outline"
+              aria-label={row.photoCount === 0 ? "上傳照片及管理照片" : "管理照片"}
+              className={
+                row.photoCount === 0
+                  ? "w-full min-h-20 flex-wrap rounded-xl border-dashed border-sky-500 bg-sky-500/10 text-primary"
+                  : "min-h-11 rounded-xl"
+              }
+              disabled={photoBusy || busy || editor !== undefined || !!photoListing}
+              onClick={() => openPhotos(row.id, row.title)}
+            >
+              <Camera aria-hidden="true" />
+              {row.photoCount === 0 ? "上傳照片" : "管理照片"}{" "}
+              {row.photoCount !== null && <span>{row.photoCount} / 30</span>}
+            </Button>
+          )}
           <p>
             {row.transaction_type === "sale" ? "買賣" : "租賃"}｜{labels[row.status]}｜ NT${" "}
             {row.price_twd.toLocaleString("zh-TW")}
@@ -394,18 +509,7 @@ export function ListingDashboard({
               複製為新草稿
             </Button>
           )}
-          {row.status !== "published" && (
-            <Button
-              variant="outline"
-              disabled={photoBusy || busy || editor !== undefined}
-              onClick={() => {
-                declare("");
-                setPhotoListing(row.id);
-              }}
-            >
-              管理照片
-            </Button>
-          )}
+
           {row.status !== "published" && (
             <Button
               variant="outline"
@@ -447,13 +551,17 @@ export function ListingDashboard({
         </article>
       ))}
       <div className="flex items-center justify-between">
-        <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+        <Button
+          variant="outline"
+          disabled={!!photoListing || page === 0}
+          onClick={() => setPage((p) => p - 1)}
+        >
           上一頁
         </Button>
         <span>第 {page + 1} 頁</span>
         <Button
           variant="outline"
-          disabled={(page + 1) * 20 >= filteredTotal || page >= 10000}
+          disabled={!!photoListing || (page + 1) * 20 >= filteredTotal || page >= 10000}
           onClick={() => setPage((p) => p + 1)}
         >
           下一頁
@@ -461,4 +569,18 @@ export function ListingDashboard({
       </div>
     </div>
   );
+}
+
+function dashboardQuery(userId: string, status: Filter, page: number) {
+  return {
+    queryKey: [...privateQueryKey("listing-dashboard", userId), status, page],
+    queryFn: async () => {
+      const data = await getListingDashboard({ data: { status, page } });
+      assertSessionOwner(userId, data.ownerId);
+      return data;
+    },
+    staleTime: 0,
+    refetchInterval: 30000,
+    retry: false,
+  };
 }

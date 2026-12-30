@@ -158,7 +158,9 @@ try {
   await page.goto(base + "/agent");
   await page.getByText("請先登入房仲帳號").waitFor();
   await login("agent");
-  await button("管理照片").click();
+  await button("上傳照片").click();
+  const targets = page.getByRole("region", { name: "選擇上傳物件" });
+  await targets.getByRole("button", { name: /3 \/ 30 張/ }).click();
   await page.getByText("物件照片（3/30）").waitFor();
   for (let i = 0; i < 3; i++) {
     await button("預覽縮圖").nth(i).click();
