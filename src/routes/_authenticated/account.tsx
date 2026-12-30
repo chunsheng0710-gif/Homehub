@@ -1,3 +1,4 @@
+import { Match } from "@/components/Match";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -210,6 +211,7 @@ function AccountContent({ userId }: { userId: string }) {
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && (
         <div id="account-search" className="av-anchor">
+          <Match key={"match" + userId} userId={userId} />
           <MemberWorkspace key={userId} userId={userId} />
         </div>
       )}

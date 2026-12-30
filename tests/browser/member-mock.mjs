@@ -860,3 +860,27 @@ export async function memberMock(req, url, send, rows, hidden, res) {
   result(data[name]);
   return true;
 }
+
+export function publicFixtureHomes() {
+  return privateListings
+    .filter((h) => listingFixture && h.status === "published")
+    .map((h) =>
+      Object.fromEntries(
+        [
+          "id",
+          "city",
+          "district",
+          "title",
+          "transaction_type",
+          "price_twd",
+          "area_ping",
+          "bedrooms",
+          "living_rooms",
+          "bathrooms",
+          "building_age_years",
+          "has_parking",
+          "updated_at",
+        ].map((k) => [k, h[k] ?? null]),
+      ),
+    );
+}

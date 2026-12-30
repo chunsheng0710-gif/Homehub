@@ -249,6 +249,92 @@ try {
   }
   await page.getByText(/可用額度 15 件｜剩餘 13 件/).waitFor();
   const sale = page.locator("article").filter({ hasText: "CI lifecycle sale" });
+  const studio = sale.getByRole("button", { name: /Studio ·/ });
+  await studio.click();
+  assert.ok(await button("製作預覽").isDisabled());
+  await sale.getByLabel(/我已取得所選素材/).check();
+  const picture = sale.getByAltText("行銷海報預覽");
+  for (const [theme, format, w, h] of [
+    ["深海軍藍", "IG · Threads", 1080, 1350],
+    ["純白建築", "限時動態", 1080, 1920],
+    ["黑金典藏", "LINE 方形", 1080, 1080],
+    ["暖調日光", "A4 直式", 1654, 2339],
+    ["商務曜藍", "LINE 方形", 1080, 1080],
+  ]) {
+    await sale.getByLabel("海報風格").selectOption(theme);
+    await sale.getByLabel("輸出尺寸").selectOption(format);
+    await button("製作預覽").click();
+    await picture.waitFor();
+    assert.deepEqual(
+      await picture.evaluate(async (img) => {
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+      }),
+      [w, h],
+    );
+  }
+  const dl = page.waitForEvent("download");
+  await button("下載 PNG 海報").click();
+  assert.match((await dl).suggestedFilename(), /1080x1080.png$/);
+  await sale.getByLabel(/使用公開封面/).check();
+  assert.ok(await button("製作預覽").isDisabled());
+  await sale.getByLabel(/我已取得所選素材/).check();
+  await button("製作預覽").click();
+  await sale.getByText(/請確認物件仍公開且有可用封面/).waitFor();
+  const basePhoto = "**/api/listing-photos/**";
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 300;
+    c.height = 180;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#85aabc";
+    ctx.fillRect(0, 0, 300, 180);
+    return c.toDataURL().split(",")[1];
+  });
+  await page.route(basePhoto, (r) =>
+    r.request().url().endsWith("/main")
+      ? r.fulfill({ body: Buffer.from(png, "base64"), contentType: "image/png" })
+      : r.fulfill({ json: { ids: ["00000000-0000-4000-8000-000000000001"] } }),
+  );
+  await button("製作預覽").click();
+  await picture.waitFor();
+  await page.unroute(basePhoto);
+  await button("下載 PNG 海報").click();
+  await sale.getByText(/請確認物件仍公開且有可用封面/).waitFor();
+  assert.equal(await picture.count(), 0);
+  console.log("PASS Studio sizes, themes, download, consent, synthetic cover and stale refusal");
+  await login("a");
+  const match = page.getByRole("button", { name: /Match · 反向找房/ });
+  await match.click();
+  await page.getByLabel("目標縣市").selectOption("台中市");
+  await page.getByLabel("目標行政區").selectOption("西屯區");
+  await page.getByLabel("預算上限（萬元）").fill("1300");
+  await page.getByLabel(/我同意向有符合物件/).check();
+  await button("發布匿名需求").click();
+  await button("結束並刪除需求").waitFor();
+  await login("b");
+  await match.click();
+  await button("發布匿名需求").waitFor();
+  assert.equal(await button("結束並刪除需求").count(), 0);
+  await login("agent");
+  await page.goto(base + "/agent");
+  await sale.getByRole("button", { name: /Match · 找合適買方/ }).click();
+  await button("推薦這間物件").click();
+  await sale.getByText("已送出推薦").waitFor();
+  assert.equal(await button("推薦這間物件").count(), 0);
+  await login("a");
+  await match.click();
+  await button("接受推薦").click();
+  await page.getByRole("link", { name: "聯絡房仲或預約看房" }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button("略過").click();
+  await page.getByText(/尚無符合且公開的推薦/).waitFor();
+  page.once("dialog", (d) => d.accept());
+  await button("結束並刪除需求").click();
+  await button("發布匿名需求").waitFor();
+  console.log("PASS Match buyer isolation, listing recommendation, accept, dismiss, erase");
+  await login("agent");
+  await page.goto(base + "/agent");
   await sale.getByRole("button", { name: "下架", exact: true }).click();
   await sale.getByRole("button", { name: "編輯物件", exact: true }).click();
   assert.equal(await page.getByLabel("總價（萬元）").inputValue(), "1280.5001");

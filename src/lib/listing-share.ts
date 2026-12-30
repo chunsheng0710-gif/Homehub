@@ -3,7 +3,12 @@ import { isPublicListingId, type PublicListing } from "@/lib/public-listings";
 
 const publicOrigin = "https://arelvoni.onrender.com";
 
-export function createListingShare(listing: PublicListing) {
+export function createListingShare(
+  listing: Pick<
+    PublicListing,
+    "id" | "transaction_type" | "city" | "district" | "price_twd" | "area_ping"
+  >,
+) {
   if (!isPublicListingId(listing.id)) throw new Error("Invalid public listing ID");
   const url = new URL("/property/" + listing.id, publicOrigin).href;
   const title = listing.transaction_type === "sale" ? "出售物件" : "出租物件";

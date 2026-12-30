@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { memberMock } from "./member-mock.mjs";
+import { memberMock, publicFixtureHomes } from "./member-mock.mjs";
 
 const rows = Array.from({ length: 24 }, (_, index) => {
   const n = index + 1;
@@ -123,6 +123,7 @@ createServer(async (req, res) => {
   }
   if (unavailable) return send(503, { message: "Synthetic outage" });
   let result = (districtMode ? districtRows : rows).filter((r) => !hidden.has(r.id));
+  if (url.searchParams.has("id")) result.push(...publicFixtureHomes());
   for (const [key, value] of url.searchParams) {
     if (!Object.hasOwn(rows[0], key)) continue;
     const dot = value.indexOf(".");

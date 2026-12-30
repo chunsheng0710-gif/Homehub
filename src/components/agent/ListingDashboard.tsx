@@ -1,3 +1,5 @@
+import { Studio } from "./Studio";
+import { Match } from "@/components/Match";
 import { publishHint } from "@/lib/publication-check";
 import { ratio } from "@/lib/member-picks";
 import { closeListing } from "@/lib/insights.functions";
@@ -342,6 +344,12 @@ export function ListingDashboard({
                 分享物件與 QR 海報
               </button>
               {sharing === row.id && <ListingShare listingId={row.id} />}
+              {row.visible === true && (
+                <Studio key={row.id + row.updated_at} userId={userId} lid={row.id} />
+              )}
+              {row.visible === true && row.transaction_type === "sale" && (
+                <Match key={userId + row.id} userId={userId} lid={row.id} />
+              )}
             </div>
           )}
           {row.status === "published" && (
