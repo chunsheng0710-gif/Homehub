@@ -1,3 +1,6 @@
+import { sendInput } from "./quick-replies";
+import { chatFor, clearChat, sendQuick } from "./quick-replies.server";
+import type { InquiryScope } from "./inquiries";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { viewingChange } from "@/lib/inquiries";
 import { createServerFn } from "@tanstack/react-start";
@@ -30,26 +33,60 @@ export const createInquiry = createServerFn({ method: "POST" })
     return { ownerId: context.userId };
   });
 
+async function scopedRows(
+  rpc: SupabaseClient,
+  data: { expectedOwner: string; scope: InquiryScope },
+) {
+  const result = await rpc.rpc(
+    import.meta.env["VITE_VIEWING_WORKFLOW"] === "1"
+      ? "my_viewing_inquiries"
+      : "my_listing_inquiries",
+    {
+      _expected: data.expectedOwner,
+      _scope: data.scope,
+    },
+  );
+  if (result.error) throw new Error("無法讀取詢問");
+  const response = inquiryResults.parse(result.data);
+  assertSessionOwner(data.expectedOwner, response.ownerId);
+  if (response.scope !== data.scope) throw new Error("詢問範圍不符");
+
+  return response;
+}
+async function approved(rpc: SupabaseClient, owner: string) {
+  const r = await rpc
+    .from("agent_applications")
+    .select("status")
+    .eq("user_id", owner)
+    .maybeSingle();
+  return !r.error && r.data?.status === "approved";
+}
+export const sendReply = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((v) => sendInput.parse(v))
+  .handler(async ({ context, data }) => {
+    assertSessionOwner(data.expectedOwner, context.userId);
+    const result = await scopedRows(context.supabase, data);
+    if (data.scope === "agent" && !(await approved(context.supabase, context.userId)))
+      throw Error("無法確認資格");
+    return { ownerId: context.userId, sent: sendQuick(data, result.inquiries) };
+  });
 export const getInquiries = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => inquiryRead.parse(input))
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);
     const rpc: SupabaseClient = context.supabase;
-    const result = await rpc.rpc(
-      import.meta.env["VITE_VIEWING_WORKFLOW"] === "1"
-        ? "my_viewing_inquiries"
-        : "my_listing_inquiries",
-      {
-        _expected: context.userId,
-        _scope: data.scope,
-      },
-    );
-    if (result.error) throw new Error("無法讀取詢問");
-    const response = inquiryResults.parse(result.data);
-    assertSessionOwner(context.userId, response.ownerId);
-    if (response.scope !== data.scope) throw new Error("詢問範圍不符");
-    return response;
+    const response = await scopedRows(rpc, data);
+    const canChat = data.scope === "consumer" || (await approved(rpc, context.userId));
+    return {
+      ...response,
+      canChat,
+      inquiries: response.inquiries.map((item) => ({
+        ...item,
+        replies: canChat ? chatFor(item) : [],
+      })),
+    };
   });
 
 export const updateInquiry = createServerFn({ method: "POST" })
@@ -64,6 +101,7 @@ export const updateInquiry = createServerFn({ method: "POST" })
       _to: data.to,
     });
     if (result.error || result.data !== true) throw new Error("無法更新詢問");
+    if (data.to === "withdrawn" || data.to === "closed") clearChat(data.inquiryId);
     return { ownerId: context.userId };
   });
 

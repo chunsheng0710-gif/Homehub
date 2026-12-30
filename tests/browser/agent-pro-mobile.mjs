@@ -100,6 +100,11 @@ try {
   });
   await visible(row);
   await visible(row.getByText("回訪日期已到，請確認客戶需求。"));
+  const follow = page.getByRole("region", { name: "本頁回訪" });
+  await follow.getByRole("button", { name: /未來七天/ }).click();
+  await visible(follow.getByText("本頁沒有符合的回訪。"));
+  await follow.getByRole("button", { name: /逾期/ }).click();
+  await visible(row);
   const due = button("只看到期");
   await due.click();
   assert.equal(await due.getAttribute("aria-pressed"), "true");

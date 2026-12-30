@@ -105,6 +105,10 @@ try {
   await page.goto(base + "/account");
   const consumer = page.getByRole("region", { name: "我的物件詢問" });
   await visible(consumer.getByText("CI private inquiry message"));
+  await consumer.getByRole("button", { name: "快捷訊息", exact: true }).click();
+  await consumer.getByRole("button", { name: /傳送「請問物件還在嗎/ }).click();
+  await visible(consumer.getByText("請問物件還在嗎？", { exact: true }));
+  await control("/__test/listing-fixture");
   await login("b");
   await page.goto(base + "/account");
   await visible(consumer.getByText("目前沒有詢問案件"));
@@ -112,9 +116,14 @@ try {
   await page.goto(base + "/account");
   const crm = page.getByRole("region", { name: "房仲 CRM 詢問案件" });
   await visible(crm.getByText("目前沒有詢問案件"));
+  assert.equal(await page.getByText("請問物件還在嗎？", { exact: true }).count(), 0);
   await login("agent");
   await page.goto(base + "/account");
   await visible(crm.getByText("CI private inquiry message"));
+  await crm.getByRole("link", { name: "對方已回覆 1 件" }).click();
+  await visible(crm.getByText("請問物件還在嗎？", { exact: true }));
+  await crm.getByRole("button", { name: /傳送「收到/ }).click();
+  await visible(crm.getByText("收到，我會確認物件現況", { exact: true }));
   const jump = crm.getByRole("link", { name: "未讀詢問 1 件" });
   await jump.click();
   await page.waitForFunction(() =>
@@ -127,12 +136,21 @@ try {
   await login("a");
   await page.goto(base + "/account");
   await visible(consumer.getByText("已讀", { exact: true }));
+  await visible(
+    page
+      .getByRole("region", { name: "通知中心" })
+      .getByRole("link", { name: /我的詢問.*1 件提醒/ }),
+  );
+  await consumer.getByRole("link", { name: "對方已回覆 1 件" }).click();
+  await visible(consumer.getByText("收到，我會確認物件現況", { exact: true }));
   await consumer.getByLabel("確認撤回詢問").check();
   await consumer.getByRole("button", { name: "撤回詢問", exact: true }).click();
   await visible(consumer.getByText("已撤回", { exact: true }));
   await login("agent");
   await page.goto(base + "/account");
   await visible(crm.getByText("詢問內容已撤回"));
+  assert.equal(await crm.getByText("快捷訊息", { exact: true }).count(), 0);
+  console.log("PASS ephemeral two-way inquiry replies and withdrawal");
   assert.equal(await crm.getByText("CI private inquiry message").count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await control("/__test/reset");

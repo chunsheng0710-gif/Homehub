@@ -165,6 +165,14 @@ function HomeFeed({ rows, label }: { rows: PublicListing[]; label: string }) {
 }
 
 function Home() {
+  const [order, sort] = useState("latest");
+  function sorted(rows: PublicListing[]) {
+    return order === "latest"
+      ? rows
+      : [...rows].sort((a, b) =>
+          order === "area" ? (b.area_ping ?? 0) - (a.area_ping ?? 0) : a.price_twd - b.price_twd,
+        );
+  }
   const [tab, setTab] = useState("all");
   const sale = useQuery(featuredSale);
   const rent = useQuery(featuredRent);
@@ -176,6 +184,25 @@ function Home() {
   return (
     <>
       <HeroSearch />
+      {((canDisplayPublicData(sale) && !!sale.data?.listings.length) ||
+        (canDisplayPublicData(rent) && !!rent.data?.listings.length)) && (
+        <div className="mx-auto max-w-6xl px-5 pt-6 flex flex-wrap gap-3 items-center justify-between">
+          <h2 className="font-semibold text-xl">探索新上架</h2>
+          <label className="text-sm">
+            每類最新 6 件內排序{" "}
+            <select
+              aria-label="首頁物件排序"
+              className="min-h-11 rounded-xl px-2 bg-secondary text-base"
+              value={order}
+              onChange={(e) => sort(e.target.value)}
+            >
+              <option value="latest">最新優先</option>
+              <option value="price">低價優先</option>
+              <option value="area">大坪數優先</option>
+            </select>
+          </label>
+        </div>
+      )}
       {both && (
         <div
           role="group"
@@ -212,8 +239,8 @@ function Home() {
           />
           {canDisplayPublicData(sale) && sale.data ? (
             <HomeFeed
-              key={sale.data.listings.map((r) => r.id).join(",")}
-              rows={sale.data.listings}
+              key={order + sale.data.listings.map((r) => r.id).join(",")}
+              rows={sorted(sale.data.listings)}
               label="出售"
             />
           ) : (
@@ -240,8 +267,8 @@ function Home() {
           />
           {canDisplayPublicData(rent) && rent.data ? (
             <HomeFeed
-              key={rent.data.listings.map((r) => r.id).join(",")}
-              rows={rent.data.listings}
+              key={order + rent.data.listings.map((r) => r.id).join(",")}
+              rows={sorted(rent.data.listings)}
               label="出租"
             />
           ) : (

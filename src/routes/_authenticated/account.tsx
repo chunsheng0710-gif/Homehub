@@ -17,7 +17,7 @@ import { MfaSettings } from "@/components/auth/MfaSettings";
 import { getMyAccount } from "@/lib/account.functions";
 import { FounderHQ } from "@/components/founder/FounderHQ";
 import { MemberWorkspace } from "@/components/member/MemberWorkspace";
-import { InquiryWorkspace } from "@/components/member/InquiryWorkspace";
+import { InquiryWorkspace, NoticeLink } from "@/components/member/InquiryWorkspace";
 import { OwnSubscriptions } from "@/components/agent/OwnSubscriptions";
 import { AgentQualification } from "@/components/agent/AgentQualification";
 import { AdminReview } from "@/components/agent/AdminReview";
@@ -136,6 +136,23 @@ function AccountContent({ userId }: { userId: string }) {
         </nav>
       )}
 
+      {data.profile.status === "active" && (
+        <section aria-label="通知中心" className="rounded-2xl mt-4 p-4 bg-secondary space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-semibold">通知中心</h2>
+            <a className="underline py-2 text-sm" href="#my-alerts">
+              新上架與收藏降價
+            </a>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <NoticeLink userId={userId} scope="consumer" />
+            {data.roles.includes("agent") && <NoticeLink userId={userId} scope="agent" />}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            各取最近 50 件，含新詢問、待確認看房或對方最後回覆。同一案件只計一次。
+          </p>
+        </section>
+      )}
       <div className="av-surface mt-6 p-5 md:p-8">
         <div className="flex items-center gap-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">

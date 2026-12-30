@@ -1,3 +1,4 @@
+import { followWindow } from "@/lib/quick-replies";
 import { ContactEditor } from "./ContactEditor";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ const fieldClass = "min-h-11 w-full rounded-lg border bg-background px-3 text-ba
 const buttonClass = "min-h-11 rounded-lg border px-4 py-2 font-medium disabled:opacity-50";
 
 export function AgentProWorkspace({ userId }: { userId: string }) {
+  const [period, selectPeriod] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
   const [prioritize, setPrioritize] = useState(false);
   const [page, setPage] = useState(0);
@@ -52,7 +54,11 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
           (isDue(a) && isDue(b) ? String(a.follow_up_on).localeCompare(String(b.follow_up_on)) : 0),
       )
     : clients;
-  const visibleClients = dueOnly ? ordered.filter(isDue) : ordered;
+  const visibleClients = period
+    ? ordered.filter((c) => followWindow(c.follow_up_on, c.stage, today) === period)
+    : dueOnly
+      ? ordered.filter(isDue)
+      : ordered;
   const refresh = () => cache.invalidateQueries({ queryKey: key });
   return (
     <section className="min-w-0 space-y-6">
@@ -62,6 +68,34 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
           只記錄已取得同意的客戶。回訪日期是後台提醒，不會自動發送訊息。
         </p>
 
+        {clients.length > 0 && (
+          <section aria-label="本頁回訪" className="space-y-2">
+            <p className="text-sm">本頁回訪 · 台灣時間 {today}，再點一次顯示全部</p>
+            <div className="grid grid-cols-3 gap-1">
+              {(["逾期", "今天", "未來七天"] as const).map((p) => (
+                <button
+                  key={p}
+                  className="rounded-xl bg-secondary p-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                  type="button"
+                  aria-pressed={period === p}
+                  onClick={() => {
+                    setDueOnly(false);
+                    selectPeriod(period === p ? "" : p);
+                  }}
+                >
+                  {p}
+                  <strong className="block text-xl">
+                    {
+                      clients.filter((c) => followWindow(c.follow_up_on, c.stage, today) === p)
+                        .length
+                    }
+                  </strong>
+                </button>
+              ))}
+            </div>
+            {period && !visibleClients.length && <p role="status">本頁沒有符合的回訪。</p>}
+          </section>
+        )}
         {clients.length === 0 && <p>目前沒有客戶資料。</p>}
         {clients.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary p-3">
@@ -71,7 +105,10 @@ export function AgentProWorkspace({ userId }: { userId: string }) {
                 buttonClass + " aria-pressed:bg-primary aria-pressed:text-primary-foreground"
               }
               aria-pressed={dueOnly}
-              onClick={() => setDueOnly(!dueOnly)}
+              onClick={() => {
+                selectPeriod("");
+                setDueOnly(!dueOnly);
+              }}
             >
               只看到期
             </button>

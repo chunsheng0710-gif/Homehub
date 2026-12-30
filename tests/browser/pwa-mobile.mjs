@@ -118,6 +118,11 @@ async function checkLogin(browser, engine, base) {
     }),
     ["none", "rgb(255, 255, 255)", "rgb(21, 54, 84)", true],
   );
+  const sort = page.getByRole("combobox", { name: "首頁物件排序" });
+  for (const order of ["price", "area", "latest"]) {
+    await sort.selectOption(order);
+    assert.equal(await sort.inputValue(), order);
+  }
   const feed = page.getByRole("group", { name: "首頁房源類型" });
   const next = page.getByRole("button", { name: "出售下一間" });
   const rail = page.locator(".res-feed > .grid").first();
