@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import catalog from "@/data/history-lock.json";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -149,16 +150,22 @@ export function CityPulse() {
             <p className="text-xs tracking-widest text-[#87CEFA]">AREA REPORT · {year}</p>
             <h2 className="text-xl font-semibold mt-1">成交樣本較多的區域</h2>
           </div>
-          <select
-            aria-label="探索城市"
-            className="min-h-11 bg-[#153654] rounded-xl px-3"
-            value={city}
-            onChange={(e) => select(e.target.value)}
-          >
-            {cities.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              aria-label="探索城市"
+              className="min-h-11 appearance-none bg-[#153654] text-white rounded-xl pl-4 pr-10"
+              value={city}
+              onChange={(e) => select(e.target.value)}
+            >
+              {cities.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 -translate-y-1/2 right-3 size-4 text-white"
+            />
+          </div>
         </div>
         <p className="text-sm text-slate-300 mt-4">四類住宅 · 每坪成交單價中位數</p>
         <div className="my-4 grid gap-3 md:grid-cols-3 min-h-36">

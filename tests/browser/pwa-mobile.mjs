@@ -104,6 +104,20 @@ async function checkLogin(browser, engine, base) {
   await page.getByRole("button", { name: "篩選", exact: true }).click();
   await page.getByRole("dialog").waitFor();
   await page.goto(base + "/");
+  const city = page.getByRole("combobox", { name: "探索城市" });
+  await city.waitFor();
+  assert.deepEqual(
+    await city.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [
+        style.appearance,
+        style.color,
+        style.backgroundColor,
+        el.getBoundingClientRect().height >= 44,
+      ];
+    }),
+    ["none", "rgb(255, 255, 255)", "rgb(21, 54, 84)", true],
+  );
   const feed = page.getByRole("group", { name: "首頁房源類型" });
   await feed.getByRole("button", { name: "出租" }).click();
   await page.getByRole("heading", { name: "最新出租物件" }).waitFor();
