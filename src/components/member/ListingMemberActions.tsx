@@ -48,6 +48,7 @@ function MemberActions({
   compact: boolean;
 }) {
   const shared = useLocation({ select: (l) => l.hash === "s" });
+  const [recording, setRecording] = useState(false);
   const [consent, setConsent] = useState(false);
   const { query, data } = useMemberWorkspace(userId);
   const { busy, run } = useWorkspaceAction(userId);
@@ -77,18 +78,29 @@ function MemberActions({
         <Button
           variant="outline"
           disabled={busy || !data}
-          onClick={() =>
-            void run(
-              () =>
-                shared && consent
-                  ? sharedView({ data: { expectedOwner: userId, lid: listingId, consent: true } })
-                  : recordMemberView({ data: { expectedOwner: userId, listingId } }),
-              "已記錄瀏覽",
-            )
-          }
+          aria-busy={recording}
+          onClick={async () => {
+            setRecording(true);
+            try {
+              await run(
+                () =>
+                  shared && consent
+                    ? sharedView({ data: { expectedOwner: userId, lid: listingId, consent: true } })
+                    : recordMemberView({ data: { expectedOwner: userId, listingId } }),
+                "已記錄瀏覽",
+              );
+            } finally {
+              setRecording(false);
+            }
+          }}
         >
           <History /> 記錄此次瀏覽
         </Button>
+      )}
+      {recording && (
+        <p role="status" className="w-full text-sm text-muted-foreground">
+          正在記錄瀏覽，請稍候再離開。
+        </p>
       )}
       {!compact && shared && (
         <label className="text-sm flex gap-2 items-center">

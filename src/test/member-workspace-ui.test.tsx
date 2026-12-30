@@ -102,6 +102,27 @@ describe("member workspace interface", () => {
     expect(consent ? m.view : m.shared).not.toHaveBeenCalled();
   });
 
+  it("signals a pending explicit view and prevents duplicate records", async () => {
+    let finish!: () => void;
+    m.view.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ownerId: a });
+        }),
+    );
+    render(wrap(<ListingMemberActions listingId={listing} />));
+    const button = await screen.findByRole("button", { name: "記錄此次瀏覽" });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(screen.getByText(/正在記錄瀏覽/)).toBeVisible();
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(m.view).toHaveBeenCalledTimes(1);
+    finish();
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByText(/正在記錄瀏覽/)).toBeNull();
+  });
+
   it("records history only after an explicit click", async () => {
     render(wrap(<ListingMemberActions listingId={listing} />));
     const button = await screen.findByRole("button", { name: "記錄此次瀏覽" });

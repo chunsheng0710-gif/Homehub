@@ -38,6 +38,7 @@ try {
   await button("取消收藏").click({ timeout: 45000 });
   await button("收藏物件").click({ timeout: 45000 });
   await button("記錄此次瀏覽").click({ timeout: 45000 });
+  await visible(page.getByText("已記錄瀏覽", { exact: true }));
   await page.goto(base + "/buy?city=台中市");
   await page.getByLabel("搜尋名稱").fill("CI A private search");
   await button("儲存搜尋").click();
