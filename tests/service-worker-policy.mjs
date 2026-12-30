@@ -4,6 +4,7 @@ import { runInNewContext } from "node:vm";
 const handlers = new Map();
 const origin = "https://app.example.test";
 let network = 0;
+let upstream;
 let activated = 0;
 runInNewContext(readFileSync("public/sw.js", "utf8"), {
   self: {
@@ -18,6 +19,7 @@ runInNewContext(readFileSync("public/sw.js", "utf8"), {
   Response,
   fetch() {
     network++;
+    if (upstream) return Promise.resolve(upstream);
     return Promise.reject(new Error("Disconnected"));
   },
 });
@@ -87,3 +89,18 @@ for (const from of ["https://outside.example.test", origin]) {
 console.log(
   "PASS: offline response excludes accounts, private URLs, credentials and cross-origin updates",
 );
+
+for (const status of [200, 401, 403, 404, 429, 500, 502, 503, 504]) {
+  upstream = new Response("upstream", { status });
+  const reply = await simulate("/buy?q=sentinel");
+  assert.equal(reply.status, status);
+  if ([502, 503, 504].includes(status)) {
+    assert.equal(reply.headers.get("cache-control"), "no-store");
+    const body = await reply.text();
+    assert.match(body, /服務暫時無法使用/);
+    assert.doesNotMatch(body, /sentinel|upstream/);
+    assert.match(reply.headers.get("content-security-policy"), /default-src 'none'/);
+  } else assert.equal(reply, upstream);
+}
+assert.equal(network, 15);
+console.log("PASS public gateway failures retain HTTP status without automatic retries");

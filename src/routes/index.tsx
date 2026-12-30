@@ -1,15 +1,16 @@
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Calculator, Map, ArrowRight } from "lucide-react";
+import { Calculator, Map, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { canDisplayPublicData, publicSearchQuery } from "@/lib/public-cache";
 import { DISTRICTS } from "@/data/districts";
 import { CityPulse, ContinueSearch, PriceChanges } from "@/components/home/Discovery";
 import { HERO_IMAGE } from "@/data/images";
 import { HeroSearch } from "@/components/home/HeroSearch";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useRef } from "react";
 
 import { SectionHeading } from "@/components/home/SectionHeading";
+import type { PublicListing } from "@/lib/public-listings";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
 const MarketPilot = lazy(async () => ({
@@ -26,18 +27,17 @@ export const Route = createFileRoute("/")({
     links: [{ rel: "canonical", href: "https://arelvoni.onrender.com/" }],
     meta: [
       { property: "og:url", content: "https://arelvoni.onrender.com/" },
-      { title: "ARELVONI 寓序里｜台中買屋・租屋找房平台" },
+      { title: "ARELVONI 寓序里｜全台買屋・租屋與區域行情" },
       {
         name: "description",
-        content:
-          "ARELVONI 寓序里：從台中出發的買屋、租屋平台，西屯、南屯、北屯、西區、北區、太平好房一次看。",
+        content: "在寓序里依縣市、行政區與預算找房，查看公開房源、比較區域成交行情並試算房貸。",
       },
-      { property: "og:title", content: "ARELVONI 寓序里｜台中買屋・租屋找房平台" },
-      { property: "og:description", content: "從台中出發的買屋、租屋平台。" },
+      { property: "og:title", content: "ARELVONI 寓序里｜全台買屋・租屋與區域行情" },
+      { property: "og:description", content: "依縣市與預算探索買屋、租屋及實價行情。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { property: "og:image", content: HERO_IMAGE },
-      { name: "twitter:image", content: HERO_IMAGE },
+      { property: "og:image", content: new URL(HERO_IMAGE, "https://arelvoni.onrender.com").href },
+      { name: "twitter:image", content: new URL(HERO_IMAGE, "https://arelvoni.onrender.com").href },
     ],
   }),
   component: Index,
@@ -88,6 +88,82 @@ function Index() {
     );
   return <Home />;
 }
+function HomeFeed({ rows, label }: { rows: PublicListing[]; label: string }) {
+  const feed = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(0);
+  function move(delta: number) {
+    const rail = feed.current?.querySelector<HTMLElement>(":scope > .grid");
+    const target = rail?.children[page + delta];
+    if (!rail || !target) return;
+    rail.scrollBy({
+      left: target.getBoundingClientRect().left - rail.getBoundingClientRect().left,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+  return (
+    <div>
+      <div
+        ref={feed}
+        className="res-feed"
+        onScrollCapture={(event) => {
+          const rail = event.target;
+          if (
+            !(rail instanceof HTMLElement) ||
+            rail.parentElement !== feed.current ||
+            rail.children.length < 2
+          )
+            return;
+          const stride =
+            rail.children[1]!.getBoundingClientRect().left -
+            rail.children[0]!.getBoundingClientRect().left;
+          if (stride > 0)
+            setPage(Math.min(rows.length - 1, Math.max(0, Math.round(rail.scrollLeft / stride))));
+        }}
+      >
+        <PublicListingGrid listings={rows} />
+      </div>
+      {rows.length > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-3 md:hidden">
+          <button
+            type="button"
+            aria-label={label + "上一間"}
+            disabled={page === 0}
+            onClick={() => move(-1)}
+            className="size-11 rounded-full grid place-items-center bg-secondary disabled:opacity-40"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          <div className="flex items-center gap-2 text-sm tabular-nums" aria-live="polite">
+            {rows.map((row, i) => (
+              <span
+                aria-hidden="true"
+                key={row.id}
+                className={
+                  i === page
+                    ? "w-5 h-1.5 rounded-full bg-sky-600"
+                    : "size-1.5 rounded-full bg-muted-foreground/40"
+                }
+              />
+            ))}{" "}
+            {page + 1} / {rows.length}
+          </div>
+          <button
+            type="button"
+            aria-label={label + "下一間"}
+            disabled={page === rows.length - 1}
+            onClick={() => move(1)}
+            className="size-11 rounded-full grid place-items-center bg-secondary disabled:opacity-40"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Home() {
   const [tab, setTab] = useState("all");
   const sale = useQuery(featuredSale);
@@ -104,7 +180,7 @@ function Home() {
         <div
           role="group"
           aria-label="首頁房源類型"
-          className="mx-auto max-w-6xl px-5 pt-6 flex gap-2"
+          className="mx-auto max-w-6xl px-5 pt-6 flex gap-2 scroll-mt-20"
         >
           {["all", "sale", "rent"].map((key, i) => (
             <button
@@ -120,7 +196,7 @@ function Home() {
         </div>
       )}
       {(!both || tab !== "rent") && !!sale.data?.listings.length && (
-        <section className="mx-auto max-w-6xl px-5 py-12">
+        <section className="mx-auto max-w-6xl px-5 py-7">
           <SectionHeading
             eyebrow="FOR SALE"
             title="最新出售物件"
@@ -135,9 +211,11 @@ function Home() {
             }
           />
           {canDisplayPublicData(sale) && sale.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={sale.data.listings} />
-            </div>
+            <HomeFeed
+              key={sale.data.listings.map((r) => r.id).join(",")}
+              rows={sale.data.listings}
+              label="出售"
+            />
           ) : (
             <p className="py-6 text-sm text-muted-foreground">
               {sale.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
@@ -161,14 +239,32 @@ function Home() {
             }
           />
           {canDisplayPublicData(rent) && rent.data ? (
-            <div className="res-feed">
-              <PublicListingGrid listings={rent.data.listings} />
-            </div>
+            <HomeFeed
+              key={rent.data.listings.map((r) => r.id).join(",")}
+              rows={rent.data.listings}
+              label="出租"
+            />
           ) : (
             <p className="py-6 text-sm text-muted-foreground">
               {rent.isError ? "暫時無法取得公開物件" : "正在確認公開物件…"}
             </p>
           )}
+        </section>
+      )}
+      {(sale.isError || rent.isError) && (
+        <section className="mx-auto max-w-6xl px-5 py-3" role="status">
+          <p className="text-sm">部分房源暫時無法讀取，請稍後再試。</p>
+          <button
+            type="button"
+            disabled={sale.isFetching || rent.isFetching}
+            className="min-h-11 font-semibold underline"
+            onClick={() => {
+              if (sale.isError) void sale.refetch();
+              if (rent.isError) void rent.refetch();
+            }}
+          >
+            重新讀取房源
+          </button>
         </section>
       )}
       <PriceChanges />

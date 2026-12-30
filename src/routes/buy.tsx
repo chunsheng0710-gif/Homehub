@@ -15,7 +15,7 @@ export const Route = createFileRoute("/buy")({
       { title: "買屋搜尋｜ARELVONI 寓序里" },
       { name: "description", content: "依行政區、總價、坪數與房數搜尋出售公開物件。" },
       { property: "og:title", content: "買屋搜尋｜ARELVONI 寓序里" },
-      { property: "og:description", content: "依行政區、總價、坪數與房數搜尋台中出售公開物件。" },
+      { property: "og:description", content: "依行政區、總價、坪數與房數搜尋全台出售公開物件。" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

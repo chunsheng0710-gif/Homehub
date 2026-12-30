@@ -119,6 +119,11 @@ async function checkLogin(browser, engine, base) {
     ["none", "rgb(255, 255, 255)", "rgb(21, 54, 84)", true],
   );
   const feed = page.getByRole("group", { name: "首頁房源類型" });
+  const next = page.getByRole("button", { name: "出售下一間" });
+  await next.click();
+  await page.waitForFunction(() => document.querySelector(".res-feed > .grid")?.scrollLeft > 100);
+  await page.getByRole("button", { name: "出售上一間" }).click();
+  await page.waitForFunction(() => document.querySelector(".res-feed > .grid")?.scrollLeft === 0);
   await feed.getByRole("button", { name: "出租" }).click();
   await page.getByRole("heading", { name: "最新出租物件" }).waitFor();
   assert.equal(await page.getByRole("heading", { name: "最新出售物件" }).count(), 0);

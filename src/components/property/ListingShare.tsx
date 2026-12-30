@@ -69,9 +69,15 @@ export function ListingShare({ listingId }: { listingId: string }) {
           type="button"
           className="min-h-11 rounded-xl border px-4"
           onClick={() => {
-            void navigator.share({ title: "ARELVONI 寓序里", url: share.url }).catch((e) => {
-              if (e?.name !== "AbortError") setMessage("無法開啟分享選單，請改用複製連結。");
-            });
+            void navigator
+              .share({
+                title: "ARELVONI 寓序里",
+                text: share.text.slice(0, -share.url.length).trim(),
+                url: share.url,
+              })
+              .catch((e) => {
+                if (e?.name !== "AbortError") setMessage("無法開啟分享選單，請改用複製連結。");
+              });
           }}
         >
           系統分享
@@ -79,6 +85,9 @@ export function ListingShare({ listingId }: { listingId: string }) {
       )}
       {share && (
         <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            用系統分享選擇 LINE、Facebook 或 Threads。若未顯示目標 App，可複製文案後自行貼上。
+          </p>
           <label className="block text-sm">
             分享文案
             <textarea

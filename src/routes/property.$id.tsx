@@ -24,12 +24,37 @@ export const Route = createFileRoute("/property/$id")({
     if (!listing) throw notFound();
     return listing;
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: loaderData ? `${loaderData.title}｜ARELVONI 寓序里` : "物件資訊｜ARELVONI 寓序里" },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
+  head: ({ loaderData }) => {
+    const url = loaderData ? "https://arelvoni.onrender.com/property/" + loaderData.id : null;
+    const summary = loaderData
+      ? loaderData.city +
+        loaderData.district +
+        " · " +
+        (loaderData.transaction_type === "sale" ? "出售開價" : "月租開價") +
+        " " +
+        formatPrice(loaderData.price_twd, loaderData.transaction_type) +
+        " · " +
+        formatArea(loaderData.area_ping)
+      : "";
+    return {
+      links: url ? [{ rel: "canonical", href: url }] : [],
+      meta: [
+        {
+          title: loaderData ? `${loaderData.title}｜ARELVONI 寓序里` : "物件資訊｜ARELVONI 寓序里",
+        },
+        { name: "robots", content: "noindex" },
+        ...(url
+          ? [
+              { name: "description", content: summary },
+              { property: "og:url", content: url },
+              { property: "og:title", content: "寓序里｜公開物件" },
+              { property: "og:description", content: summary },
+              { name: "twitter:card", content: "summary" },
+            ]
+          : []),
+      ],
+    };
+  },
   component: Page,
   notFoundComponent: Missing,
   errorComponent: LoadError,

@@ -181,7 +181,11 @@ try {
     });
     Object.defineProperty(navigator, "share", {
       configurable: true,
-      value: async ({ files }) => {
+      value: async ({ files, url, text }) => {
+        if (url) {
+          window.__shared = { url, text };
+          return;
+        }
         const bytes = new Uint8Array(await files[0].arrayBuffer());
         window.__poster = [...bytes.slice(0, 8)];
       },
@@ -189,6 +193,10 @@ try {
   });
   await page.getByText("分享物件與 QR 海報", { exact: true }).click();
   await button("產生分享文案").click();
+  await button("系統分享").click();
+  const shared = await page.evaluate(() => window.__shared);
+  assert.ok(shared.url.endsWith("/property/" + id + "#s"));
+  assert.ok(!shared.text.includes("Synthetic private") && !shared.text.includes("https://"));
   await button("分享 QR 海報").click();
   await page.waitForFunction(() => window.__poster);
   assert.deepEqual(await page.evaluate(() => window.__poster), [137, 80, 78, 71, 13, 10, 26, 10]);
@@ -209,6 +217,12 @@ try {
   const shareText = await page.getByLabel("分享文案").inputValue();
   assert.ok(shareText.endsWith("/property/" + id + "#s"));
   await login("otherAgent", "/property/" + id + "#s");
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute("content"), "noindex");
+  assert.ok(
+    !(
+      await page.locator('meta[property="og:description"]').last().getAttribute("content")
+    ).includes("Synthetic private"),
+  );
   const consent = page.getByRole("checkbox", { name: /按「記錄此次瀏覽」/ });
   await consent.waitFor();
   assert.ok(!(await consent.isChecked()));
