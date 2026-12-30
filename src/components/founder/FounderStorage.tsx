@@ -1,4 +1,3 @@
-import { Performance } from "@/components/agent/Performance";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { checkPhotoSystem } from "@/lib/photo-health.functions";
@@ -48,7 +47,6 @@ export function FounderStorage({ userId }: { userId: string }) {
   }
   return (
     <section className="rounded-2xl bg-secondary p-4 space-y-3" aria-label="創辦人照片診斷">
-      <Performance userId={userId} lid={null} />
       <h3 className="font-bold">私人儲存測試</h3>
       <p className="text-sm">
         用系統測試圖驗證轉檔和私人儲存。不建立物件、不占名額，無須房仲資格。房仲本人與草稿權限仍須另行確認。

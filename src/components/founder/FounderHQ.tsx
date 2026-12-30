@@ -1,3 +1,4 @@
+import { Performance } from "@/components/agent/Performance";
 import { FounderStorage } from "./FounderStorage";
 import { CarinaAccess } from "./CarinaAccess";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,6 +88,7 @@ export function FounderHQ({ userId }: { userId: string }) {
         <a href="#founder-photo-check">照片安全</a>
       </nav>
       <div id="founder-overview" className="av-anchor">
+        <Performance userId={userId} lid={null} />
         <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
       </div>
       <div id="founder-review" className="av-anchor">
@@ -205,11 +207,35 @@ function FounderPanel({
                 }).format(query.dataUpdatedAt)}
               </time>
             </p>
-            {data.pendingApplications > 0 && (
-              <a href="#founder-review" className="block rounded-xl bg-secondary p-3 font-medium">
-                有 {data.pendingApplications} 件申請等候審核 →
-              </a>
-            )}
+            <section
+              className="grid gap-2 bg-secondary rounded-2xl p-4 text-sm"
+              aria-label="營運待辦"
+            >
+              <h4 className="font-semibold">優先處理</h4>
+              {data.pendingApplications === 0 && <p>目前沒有等候審核的申請。</p>}
+              {data.pendingApplications > 0 && (
+                <a href="#founder-review" className="block rounded-xl bg-secondary p-3 font-medium">
+                  有 {data.pendingApplications} 件申請等候審核 →
+                </a>
+              )}
+              {data.publishedListings === 0 && (
+                <p>目前沒有公開物件。可先確認刊登流程與照片服務。</p>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <a href="#founder-photo-check" className="bg-background rounded-xl p-3 text-center">
+                  照片異常紀錄
+                </a>
+                <a
+                  href={data.publishedListings ? "#founder-operations" : "#founder-preview"}
+                  className="bg-background rounded-xl p-3 text-center"
+                >
+                  {data.publishedListings ? "查核物件" : "預覽刊登流程"}
+                </a>
+              </div>
+              {data.viewing && data.viewing.inquiries > 0 && data.viewing.requested === 0 && (
+                <p>目前的詢問尚未產生看房申請。</p>
+              )}
+            </section>
             <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {[

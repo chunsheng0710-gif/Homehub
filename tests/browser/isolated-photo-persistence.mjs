@@ -168,6 +168,26 @@ try {
   await page.getByLabel(/我已取得本物件刊登委託/).check();
   await button("上架").click();
   await button("下架").waitFor({ timeout: 5000 });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: ({ files }) => files[0].type === "image/png",
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ files }) => {
+        const bytes = new Uint8Array(await files[0].arrayBuffer());
+        window.__poster = [...bytes.slice(0, 8)];
+      },
+    });
+  });
+  await page.getByText("分享物件與 QR 海報", { exact: true }).click();
+  await button("產生分享文案").click();
+  await button("分享 QR 海報").click();
+  await page.waitForFunction(() => window.__poster);
+  assert.deepEqual(await page.evaluate(() => window.__poster), [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.ok(!(await page.getByLabel("分享文案").inputValue()).includes("Synthetic private"));
+  console.log("PASS published dashboard share text and PNG, simulated device share");
   const published = await fetch(endpoint);
   assert.equal(published.status, 200);
   assert.deepEqual((await published.json()).ids, [rows[2].id, rows[0].id, rows[1].id]);
@@ -182,6 +202,7 @@ try {
   console.log("PASS cover order, publication, six public variants, metadata");
   await button("下架").click();
   await button("管理照片").waitFor();
+  assert.equal(await page.getByText("分享物件與 QR 海報", { exact: true }).count(), 0);
   assert.equal((await fetch(endpoint + "/" + rows[0].id + "/main")).status, 404);
   console.log("PASS unlisted no longer accessible");
   await button("管理照片").click();

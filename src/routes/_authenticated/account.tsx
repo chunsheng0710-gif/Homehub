@@ -78,9 +78,6 @@ function AccountContent({ userId }: { userId: string }) {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-primary">會員中心</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            管理你的帳號、收藏、找房紀錄與房仲服務。
-          </p>
         </div>
         <Button
           variant="outline"
@@ -95,7 +92,7 @@ function AccountContent({ userId }: { userId: string }) {
       {data.profile.status === "active" && (
         <section
           aria-label="房仲刊登服務"
-          className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-2xl bg-primary p-4 text-primary-foreground"
+          className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-primary p-2 text-primary-foreground"
         >
           {data.roles.includes("agent") && data.agentApplication?.status === "approved" ? (
             <>
@@ -107,12 +104,12 @@ function AccountContent({ userId }: { userId: string }) {
                 刊登物件
               </Link>
               <Link className="grid min-h-11 place-items-center font-semibold" to="/agent">
-                房仲後台 · 草稿與照片管理
+                房仲後台
               </Link>
             </>
           ) : (
             <a
-              className="grid sm:col-span-2 min-h-11 place-items-center font-semibold"
+              className="grid col-span-2 min-h-11 place-items-center font-semibold"
               href="#account-qualification"
             >
               {data.agentApplication?.status === "pending"
@@ -131,6 +128,7 @@ function AccountContent({ userId }: { userId: string }) {
           <a href="#account-search">找房中心</a>
           <a href="#account-inquiries">物件詢問</a>
           {data.roles.includes("agent") && <a href="#agent-contacts">房仲詢問</a>}
+          {data.roles.includes("agent") && <a href="#account-plan">刊登方案</a>}
           <a href="#account-security">帳號安全</a>
           <a href="#account-qualification">
             {data.roles.includes("agent") ? "房仲資格" : "房仲申請"}
@@ -152,35 +150,38 @@ function AccountContent({ userId }: { userId: string }) {
             </p>
           </div>
         </div>
-        <dl className="mt-5 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2">
-          <div className="flex items-start gap-3">
-            <Mail className="mt-0.5 size-4 shrink-0 text-sky-deep" />
-            <div>
-              <dt className="text-muted-foreground">電子信箱</dt>
-              <dd className="mt-1 break-all font-medium text-foreground">{data.profile.email}</dd>
+        <details className="mt-2">
+          <summary className="py-3 cursor-pointer font-semibold">查看信箱、註冊日期與身分</summary>
+          <dl className="grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2">
+            <div className="flex items-start gap-3">
+              <Mail className="mt-0.5 size-4 shrink-0 text-sky-deep" />
+              <div>
+                <dt className="text-muted-foreground">電子信箱</dt>
+                <dd className="mt-1 break-all font-medium text-foreground">{data.profile.email}</dd>
+              </div>
             </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <CalendarDays className="mt-0.5 size-4 shrink-0 text-sky-deep" />
-            <div>
-              <dt className="text-muted-foreground">加入日期</dt>
-              <dd className="mt-1 font-medium text-foreground">
-                {new Intl.DateTimeFormat("zh-TW", { dateStyle: "long" }).format(
-                  new Date(data.profile.created_at),
-                )}
-              </dd>
+            <div className="flex items-start gap-3">
+              <CalendarDays className="mt-0.5 size-4 shrink-0 text-sky-deep" />
+              <div>
+                <dt className="text-muted-foreground">加入日期</dt>
+                <dd className="mt-1 font-medium text-foreground">
+                  {new Intl.DateTimeFormat("zh-TW", { dateStyle: "long" }).format(
+                    new Date(data.profile.created_at),
+                  )}
+                </dd>
+              </div>
             </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-deep" />
-            <div>
-              <dt className="text-muted-foreground">帳號角色</dt>
-              <dd className="mt-1 font-medium text-foreground">
-                {data.roles.map((role) => roleNames[role]).join("、") || "一般會員"}
-              </dd>
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-sky-deep" />
+              <div>
+                <dt className="text-muted-foreground">帳號角色</dt>
+                <dd className="mt-1 font-medium text-foreground">
+                  {data.roles.map((role) => roleNames[role]).join("、") || "一般會員"}
+                </dd>
+              </div>
             </div>
-          </div>
-        </dl>
+          </dl>
+        </details>
       </div>
 
       {data.profile.status === "active" && (
@@ -205,7 +206,9 @@ function AccountContent({ userId }: { userId: string }) {
         </section>
       )}
       {data.profile.status === "active" && data.roles.includes("agent") && (
-        <OwnSubscriptions key={userId} userId={userId} />
+        <div id="account-plan" className="av-anchor">
+          <OwnSubscriptions key={userId} userId={userId} />
+        </div>
       )}
 
       <div id="account-qualification" className="av-anchor av-surface mt-6 p-5 md:p-8">
@@ -218,7 +221,9 @@ function AccountContent({ userId }: { userId: string }) {
               {data.roles.includes("agent") ? "我的房仲資格" : "申請成為房仲"}
             </h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              核准後可從本頁上方進入房仲後台，儲存草稿後即可管理照片。
+              {data.roles.includes("agent")
+                ? "查看資格狀態與審核紀錄。"
+                : "核准後即可在會員中心刊登物件。"}
             </p>
           </div>
         </div>

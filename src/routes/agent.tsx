@@ -31,7 +31,7 @@ function AgentPage() {
     );
   return (
     <section className="mx-auto max-w-5xl space-y-6 px-5 py-6 md:py-10">
-      <div className="av-page-heading">
+      <div className={create ? "sr-only" : "av-page-heading"}>
         <p className="av-kicker text-sky-deep">AGENT WORKSPACE</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-primary">房仲物件管理</h1>
         <p className="mt-2 text-sm text-muted-foreground">管理授權物件、刊登額度與專業服務。</p>
@@ -46,7 +46,7 @@ function AgentPage() {
         />
       ) : (
         <Link
-          to="/auth"
+          to="/login"
           className="inline-flex min-h-11 items-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
         >
           請先登入房仲帳號

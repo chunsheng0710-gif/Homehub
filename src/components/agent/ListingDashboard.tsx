@@ -1,3 +1,4 @@
+import { ListingShare } from "@/components/property/ListingShare";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -94,30 +95,6 @@ export function ListingDashboard({
 
   return (
     <div className="space-y-6">
-      <nav aria-label="房仲工作台快速導覽" className="av-quick-nav">
-        <a href="#agent-tools">專業工具</a>
-        <a href="#agent-inventory">物件總覽</a>
-        <a href="#agent-allowance">刊登額度</a>
-        <a href="#agent-properties">物件清單</a>
-      </nav>
-      <div id="agent-tools" className="av-anchor av-action-row">
-        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
-          {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
-        </Button>
-        {editor === undefined && (
-          <Button
-            className="min-h-11 rounded-xl"
-            disabled={!!photoListing || busy}
-            onClick={() => {
-              declare("");
-              setEditor(null);
-            }}
-          >
-            新增物件
-          </Button>
-        )}
-      </div>
-      {showPro && <AgentProWorkspace key={userId} userId={userId} />}
       {editor !== undefined && (
         <ListingEditor
           key={editor ?? "new"}
@@ -147,6 +124,30 @@ export function ListingDashboard({
           />
         </div>
       )}
+      <nav aria-label="房仲工作台快速導覽" className="av-quick-nav">
+        <a href="#agent-tools">專業工具</a>
+        <a href="#agent-inventory">物件總覽</a>
+        <a href="#agent-allowance">刊登額度</a>
+        <a href="#agent-properties">物件清單</a>
+      </nav>
+      <div id="agent-tools" className="av-anchor av-action-row">
+        <Button variant="outline" onClick={() => setShowPro(!showPro)}>
+          {showPro ? "關閉 Agent Pro" : "開啟 Agent Pro"}
+        </Button>
+        {editor === undefined && (
+          <Button
+            className="min-h-11 rounded-xl"
+            disabled={!!photoListing || busy}
+            onClick={() => {
+              declare("");
+              setEditor(null);
+            }}
+          >
+            新增物件
+          </Button>
+        )}
+      </div>
+      {showPro && <AgentProWorkspace key={userId} userId={userId} />}
       <div id="agent-inventory" className="av-anchor grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           ["全部", total],
@@ -210,6 +211,12 @@ export function ListingDashboard({
             {row.price_twd.toLocaleString("zh-TW")}
             {row.transaction_type === "rent" ? "/月" : ""}｜{row.area_ping} 坪
           </p>
+          {row.status === "published" && (
+            <details className="rounded-xl bg-secondary px-3">
+              <summary className="cursor-pointer py-3 font-semibold">分享物件與 QR 海報</summary>
+              <ListingShare listingId={row.id} />
+            </details>
+          )}
           <Performance userId={userId} lid={row.id} />
           {row.status !== "published" && (
             <Button

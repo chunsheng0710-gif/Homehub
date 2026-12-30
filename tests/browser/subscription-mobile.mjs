@@ -177,6 +177,27 @@ try {
   await fetch(api + "/__test/listing-fixture", { method: "POST" });
   const listingOwner = await login("agent");
   await page.getByRole("link", { name: "刊登物件", exact: true }).click();
+  const upload = button("上傳照片");
+  await upload.waitFor();
+  assert.ok(
+    await upload.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      return (
+        rect.top >= 0 &&
+        rect.bottom <= innerHeight - 64 &&
+        el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+      );
+    }),
+    "photo upload must be reachable above mobile navigation without scrolling",
+  );
+  await page.getByLabel("物件標題").fill("CI unsaved");
+  const warning = page.waitForEvent("dialog").then(async (d) => {
+    assert.match(d.message(), /未儲存/);
+    await d.dismiss();
+  });
+  await button("取消").click();
+  await warning;
+  assert.equal(await page.getByLabel("物件標題").inputValue(), "CI unsaved");
   await page.getByRole("heading", { name: "刊登額度" }).waitFor();
   await page.getByText(/可用額度 15 件｜剩餘 15 件/).waitFor();
   for (const mode of ["sale", "rent"]) {

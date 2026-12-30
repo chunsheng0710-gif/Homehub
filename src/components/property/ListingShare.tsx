@@ -8,6 +8,19 @@ export function ListingShare({ listingId }: { listingId: string }) {
   const [image, setImage] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  async function sharePoster() {
+    try {
+      const bytes = Uint8Array.from(atob(image.split(",")[1]!), (c) => c.charCodeAt(0));
+      const file = new File([bytes], "arelvoni-listing.png", { type: "image/png" });
+      if (!navigator.canShare?.({ files: [file] })) {
+        setMessage("此裝置請先儲存圖片，再到通訊軟體分享。");
+        return;
+      }
+      await navigator.share({ files: [file] });
+    } catch (e) {
+      if (!(e instanceof Error && e.name === "AbortError")) setMessage("請先儲存圖片再分享。");
+    }
+  }
   async function prepare() {
     setBusy(true);
     setShare(null);
@@ -17,7 +30,11 @@ export function ListingShare({ listingId }: { listingId: string }) {
       const listing = await getPublicListing(listingId);
       if (!listing || listing.id !== listingId) throw new Error("Unavailable");
       setShare(createListingShare(listing));
-      setImage(createListingShareImage(listing));
+      try {
+        setImage(createListingShareImage(listing));
+      } catch {
+        setMessage("目前無法建立圖片，可複製下方文案或連結。");
+      }
     } catch {
       setMessage("目前無法確認物件公開狀態，未產生分享文案。");
     } finally {
@@ -73,6 +90,15 @@ export function ListingShare({ listingId }: { listingId: string }) {
           {image && (
             <>
               <img src={image} alt="物件分享卡與 QR Code" className="w-full max-w-sm rounded-lg" />
+              {typeof navigator.canShare === "function" && (
+                <button
+                  type="button"
+                  className="rounded-xl bg-primary text-primary-foreground min-h-11 px-4 mr-2"
+                  onClick={() => void sharePoster()}
+                >
+                  分享 QR 海報
+                </button>
+              )}
               <a href={image} download="arelvoni-listing.png" className="inline-block underline">
                 儲存圖片分享卡
               </a>

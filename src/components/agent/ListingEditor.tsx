@@ -1,8 +1,9 @@
+import { useBlocker } from "@tanstack/react-router";
 import { listingPriceTwd, priceInput } from "@/lib/listing-price";
 import { MOBILE_PHOTO_ACCEPT } from "@/lib/listing-photo";
 import { ListingPhotos } from "./ListingPhotos";
 import { readDraftInput } from "@/lib/listing-draft";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { normalizeCity, normalizeDistrict } from "@/lib/location";
@@ -100,6 +101,32 @@ function DraftForm({
   const [photoBusy, setPhotoBusy] = useState(false);
   const saving = useRef(false);
   const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!preview && form.current && form.current.getBoundingClientRect().top < 64) {
+      form.current.scrollIntoView({ block: "start" });
+    }
+  }, [preview]);
+  const changed = useRef(false);
+  const leaving = useRef(false);
+  const hasEdits = () =>
+    !leaving.current &&
+    !preview &&
+    (changed.current || queue.length > 0 || saving.current || photoBusy);
+  const confirmLeave = () =>
+    !hasEdits() || window.confirm("尚有未儲存的編輯或未完成的照片。確定要離開嗎？");
+  useBlocker({
+    disabled: preview,
+    enableBeforeUnload: hasEdits,
+    shouldBlockFn: ({ current, next }) => {
+      if (next.pathname === "/login" || next.pathname === "/auth") return false;
+      if (
+        current.pathname === next.pathname &&
+        JSON.stringify(current.search) === JSON.stringify(next.search)
+      )
+        return false;
+      return !confirmLeave();
+    },
+  });
   const locked = preview || busy || photoBusy;
   async function save(openPhotos: boolean, previewOnly = false) {
     if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
@@ -167,10 +194,15 @@ function DraftForm({
       assertSessionOwner(userId, result.ownerId);
       const saved = readDraftInput.parse({ listingId: result.listingId }).listingId;
       if (draftId && saved !== draftId) throw new Error("草稿不符");
+      changed.current = false;
       setDraftId(saved);
       if (openPhotos || queue.length) setPhotosOpen(true);
-      else await onSaved();
+      else {
+        leaving.current = true;
+        await onSaved();
+      }
     } catch {
+      leaving.current = false;
       setError("儲存失敗，請確認房仲資格及物件狀態。");
     } finally {
       saving.current = false;
@@ -184,7 +216,9 @@ function DraftForm({
       onFocusCapture={() => {
         editEpoch.current++;
       }}
-      onChange={() => {
+      onChange={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest("fieldset"))
+          changed.current = true;
         editEpoch.current++;
         setSummary("");
         if (form.current) {
@@ -231,11 +265,14 @@ function DraftForm({
         event.preventDefault();
         void save(false);
       }}
-      className="space-y-4 rounded-xl border p-4"
+      className="scroll-mt-20 space-y-4 rounded-xl border p-4"
     >
       {!preview && (
         <>
-          <nav aria-label="刊登步驟" className="grid grid-cols-3 text-sm gap-1">
+          <nav
+            aria-label="刊登步驟"
+            className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 grid grid-cols-3 text-sm gap-1 bg-background py-1"
+          >
             {["照片", "資料", "預覽"].map((name, i) => (
               <a
                 key={name}
@@ -257,14 +294,14 @@ function DraftForm({
       {!preview && (
         <section
           id="publish-0"
-          style={{ scrollMarginTop: "6rem" }}
+          style={{ scrollMarginTop: "9rem" }}
           aria-label="物件照片"
           className="rounded-xl bg-secondary p-3 space-y-3"
         >
           <h3 className="font-bold">物件照片</h3>
           <p className="text-sm leading-relaxed" role="status">
             {!draftId
-              ? "可先挑選已授權且遮蔽個資的照片。填完必填資料並儲存私人草稿後才會上傳，離開前請先儲存。"
+              ? "選擇已授權、已遮蔽個資的照片。填完資料並儲存私人草稿後才會上傳。"
               : "照片會直接存入這筆物件。文字修改請按「儲存物件」。"}
           </p>
           {!draftId && (
@@ -273,7 +310,7 @@ function DraftForm({
                 {["先選相簿照片", "先拍照"].map((label, i) => (
                   <label
                     key={label}
-                    className="relative min-h-11 p-3 rounded-lg bg-background focus-within:ring-2"
+                    className="relative flex-1 text-center min-h-12 px-1 py-3 rounded-xl font-semibold bg-background focus-within:ring-2"
                   >
                     {label}
                     <input
@@ -348,7 +385,12 @@ function DraftForm({
           填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
         </label>
       )}
-      <h3 id="publish-1" className="scroll-mt-24 font-bold">
+      {!preview && (
+        <a href="#publish-1" className="block py-3 font-semibold text-right">
+          下一步 · 填寫物件資料 →
+        </a>
+      )}
+      <h3 id="publish-1" className="scroll-mt-36 font-bold">
         基本資訊
       </h3>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
@@ -498,7 +540,7 @@ function DraftForm({
         </details>
       </fieldset>
       {!preview && (
-        <div id="publish-2" className="scroll-mt-24 text-sm bg-secondary p-3 rounded-xl">
+        <div id="publish-2" className="scroll-mt-36 text-sm bg-secondary p-3 rounded-xl">
           {missing.length
             ? "尚未填寫 · " + missing.join("、")
             : "預覽公開資訊，儲存後回清單確認刊登授權。"}{" "}
@@ -540,7 +582,16 @@ function DraftForm({
         <Button type="submit" disabled={locked}>
           {preview ? "儲存物件（預覽停用）" : busy ? "儲存中…" : "儲存物件"}
         </Button>
-        <Button type="button" variant="outline" disabled={busy || photoBusy} onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || photoBusy}
+          onClick={() => {
+            if (!confirmLeave()) return;
+            leaving.current = true;
+            onClose();
+          }}
+        >
           {draftId && !listingId ? "返回草稿清單" : "取消"}
         </Button>
       </div>

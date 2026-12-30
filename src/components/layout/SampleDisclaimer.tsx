@@ -1,6 +1,9 @@
+import { useLocation } from "@tanstack/react-router";
 import { Info } from "lucide-react";
 
 export function SampleDisclaimer() {
+  const path = useLocation({ select: (location) => location.pathname });
+  if (["/login", "/account", "/agent"].includes(path)) return null;
   return (
     <div className="bg-sky-soft text-primary">
       <p className="mx-auto flex max-w-6xl items-start gap-2 px-5 py-2 text-xs leading-relaxed">
