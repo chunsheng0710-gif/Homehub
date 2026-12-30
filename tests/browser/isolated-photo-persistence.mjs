@@ -206,6 +206,39 @@ try {
       assert.ok(image.length > 30 && !image.includes("private-test") && !image.includes("EXIF"));
     }
   console.log("PASS cover order, publication, six public variants, metadata");
+  const shareText = await page.getByLabel("分享文案").inputValue();
+  assert.ok(shareText.endsWith("/property/" + id + "#s"));
+  await login("otherAgent", "/property/" + id + "#s");
+  const consent = page.getByRole("checkbox", { name: /按「記錄此次瀏覽」/ });
+  await consent.waitFor();
+  assert.ok(!(await consent.isChecked()));
+  await consent.check();
+  await button("記錄此次瀏覽").click();
+  await page.getByText("已記錄瀏覽", { exact: true }).first().waitFor();
+  const inquiry = await fetch(api + "/rest/v1/rpc/create_listing_inquiry", {
+    method: "POST",
+    headers: { ...b, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      _expected: "82000000-0000-4000-8000-000000000002",
+      _listing: id,
+      _message: "synthetic inquiry",
+      _consent: "inquiry-v1",
+    }),
+  });
+  assert.ok(inquiry.ok);
+  await login("agent");
+  await page.getByText("物件成效", { exact: true }).click();
+  await page.getByText(/自願記錄 1 人 · 後續詢問 1 人/).waitFor();
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("標記已售").click();
+  await button("上架").waitFor();
+  await page.getByText(/房仲標記 · 已售/).waitFor();
+  assert.equal((await fetch(endpoint)).status, 404);
+  await page.getByLabel(/我已取得本物件刊登委託/).check();
+  await button("上架").click();
+  await button("下架").waitFor();
+  await page.getByText(/房仲標記 · 已售/).waitFor({ state: "hidden" });
+  console.log("PASS referral, inquiry, owner closure and reauthorization");
   await button("下架").click();
   await button("管理照片").waitFor();
   assert.equal(await page.getByText("分享物件與 QR 海報", { exact: true }).count(), 0);
@@ -259,6 +292,30 @@ try {
     assert.ok(!failed.ok);
   }
   console.log("PASS both agents blocked from service RPC and direct bucket upload");
+  await button("關閉照片管理").click();
+  await button("新增物件").click();
+  await button("下一步 · 填寫物件資料").click();
+  await page.getByLabel("交易類型").selectOption("rent");
+  await page.getByLabel("物件標題").fill("CI rental");
+  await page.getByLabel("公開路段（勿填門牌）").fill("合成路");
+  await page.getByLabel("行政區").selectOption("西屯區");
+  await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
+  await page.getByLabel("月租（元）").fill("22000");
+  await page.getByLabel("坪數").fill("20");
+  await button("預覽物件").click();
+  await page.getByText(/22000 元\/月/).waitFor();
+  await button("儲存物件").click();
+  const rental = page.locator("article").filter({ hasText: "CI rental" });
+  await rental.getByLabel(/我已取得本物件刊登委託/).check();
+  await rental.getByRole("button", { name: "上架", exact: true }).click();
+  await rental.getByRole("button", { name: "標記已租", exact: true }).click();
+  await rental.getByRole("button", { name: "上架", exact: true }).waitFor();
+  await rental.getByText("物件成效", { exact: true }).click();
+  await rental.getByText(/房仲標記 · 已租/).waitFor();
+  const rented = (await drafts()).find((r) => r.title === "CI rental");
+  assert.equal(rented.price_twd, 22000);
+  assert.equal(rented.status, "unlisted");
+  console.log("PASS monthly rent, leased marker and atomic withdrawal");
   if (process.env.FOUNDER_STORAGE_TEST === "loopback-only") {
     assert.equal(await button("測試照片上傳").count(), 0);
     await login("founder&aal=aal1", "/account");

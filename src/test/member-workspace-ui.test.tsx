@@ -9,6 +9,8 @@ const m = vi.hoisted(() => ({
   favorite: vi.fn(),
   save: vi.fn(),
   view: vi.fn(),
+  shared: vi.fn(),
+  hash: "",
   clear: vi.fn(),
   remove: vi.fn(),
 }));
@@ -16,8 +18,11 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ user: m.user, isLoading: false }),
 }));
 vi.mock("@tanstack/react-router", () => ({
+  useLocation: ({ select }: { select: (l: { hash: string }) => boolean }) =>
+    select({ hash: m.hash }),
   Link: ({ children }: { children: ReactNode }) => <a href="#test">{children}</a>,
 }));
+vi.mock("@/lib/insights.functions", () => ({ sharedView: m.shared }));
 vi.mock("@/lib/member-workspace.functions", () => ({
   getMemberWorkspace: m.get,
   changeMemberFavorite: m.favorite,
@@ -38,9 +43,10 @@ let client: QueryClient;
 beforeEach(() => {
   vi.resetAllMocks();
   m.user = { id: a };
+  m.hash = "";
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   m.get.mockImplementation(async ({ data }) => empty(data.expectedOwner));
-  for (const fn of [m.favorite, m.save, m.view, m.clear, m.remove]) {
+  for (const fn of [m.favorite, m.save, m.view, m.shared, m.clear, m.remove]) {
     fn.mockResolvedValue({ ownerId: a });
   }
 });
@@ -81,6 +87,19 @@ describe("member workspace interface", () => {
     expect(m.favorite).toHaveBeenLastCalledWith({
       data: { expectedOwner: a, listingId: listing, save: false },
     });
+  });
+
+  it.each([false, true])("attributes shared history only with consent %s", async (consent) => {
+    m.hash = "s";
+    render(wrap(<ListingMemberActions listingId={listing} />));
+    const check = await screen.findByRole("checkbox");
+    await waitFor(() => expect(check).toBeEnabled());
+    expect(check).not.toBeChecked();
+    if (consent) fireEvent.click(check);
+    expect(m.shared).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "記錄此次瀏覽" }));
+    await waitFor(() => expect(consent ? m.shared : m.view).toHaveBeenCalledTimes(1));
+    expect(consent ? m.view : m.shared).not.toHaveBeenCalled();
   });
 
   it("records history only after an explicit click", async () => {
