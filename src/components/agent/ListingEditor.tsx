@@ -63,6 +63,29 @@ export function ListingEditor({
   );
 }
 
+// Read-only founder previews do not install router or window navigation guards.
+function DraftExitGuard({
+  hasEdits,
+  confirmLeave,
+}: {
+  hasEdits: () => boolean;
+  confirmLeave: () => boolean;
+}) {
+  useBlocker({
+    enableBeforeUnload: hasEdits,
+    shouldBlockFn: ({ current, next }) => {
+      if (next.pathname === "/login" || next.pathname === "/auth") return false;
+      if (
+        current.pathname === next.pathname &&
+        JSON.stringify(current.search) === JSON.stringify(next.search)
+      )
+        return false;
+      return !confirmLeave();
+    },
+  });
+  return null;
+}
+
 function DraftForm({
   preview = false,
   userId,
@@ -114,19 +137,6 @@ function DraftForm({
     (changed.current || queue.length > 0 || saving.current || photoBusy);
   const confirmLeave = () =>
     !hasEdits() || window.confirm("尚有未儲存的編輯或未完成的照片。確定要離開嗎？");
-  useBlocker({
-    disabled: preview,
-    enableBeforeUnload: hasEdits,
-    shouldBlockFn: ({ current, next }) => {
-      if (next.pathname === "/login" || next.pathname === "/auth") return false;
-      if (
-        current.pathname === next.pathname &&
-        JSON.stringify(current.search) === JSON.stringify(next.search)
-      )
-        return false;
-      return !confirmLeave();
-    },
-  });
   const locked = preview || busy || photoBusy;
   async function save(openPhotos: boolean, previewOnly = false) {
     if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
@@ -269,6 +279,7 @@ function DraftForm({
     >
       {!preview && (
         <>
+          <DraftExitGuard hasEdits={hasEdits} confirmLeave={confirmLeave} />
           <nav
             aria-label="刊登步驟"
             className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 grid grid-cols-3 text-sm gap-1 bg-background py-1"
