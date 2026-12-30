@@ -120,10 +120,21 @@ async function checkLogin(browser, engine, base) {
   );
   const feed = page.getByRole("group", { name: "首頁房源類型" });
   const next = page.getByRole("button", { name: "出售下一間" });
+  const rail = page.locator(".res-feed > .grid").first();
+  // Poll in Node. Older Playwright waitForFunction evaluates strings under page CSP.
+  async function waitScroll(test) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (test(await rail.evaluate((el) => el.scrollLeft))) return;
+      await page.waitForTimeout(50);
+    }
+    assert.fail("Listing carousel failed to move");
+  }
   await next.click();
-  await page.waitForFunction(() => document.querySelector(".res-feed > .grid")?.scrollLeft > 100);
-  await page.getByRole("button", { name: "出售上一間" }).click();
-  await page.waitForFunction(() => document.querySelector(".res-feed > .grid")?.scrollLeft === 0);
+  await waitScroll((left) => left > 180);
+  const previous = page.getByRole("button", { name: "出售上一間" });
+  await previous.click();
+  await waitScroll((left) => left === 0);
+  assert.ok(await previous.isDisabled());
   await feed.getByRole("button", { name: "出租" }).click();
   await page.getByRole("heading", { name: "最新出租物件" }).waitFor();
   assert.equal(await page.getByRole("heading", { name: "最新出售物件" }).count(), 0);
