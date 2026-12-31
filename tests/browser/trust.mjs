@@ -92,10 +92,23 @@ for (const engine of [chromium, webkit]) {
       await page.getByText(/已記錄 · 案號/).waitFor();
       await button("讀取我的案件").click();
       await page.getByText("隔離環境照片授權疑義").waitFor();
-      await page.evaluate(() => {
-        localStorage.removeItem("sb-127-auth-token");
-      });
-      await page.reload();
+      await page.route(api + "/auth/v1/logout*", (r) =>
+        r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*" } }),
+      );
+      await page.goto(base + "/account");
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole("main").getByRole("button", { name: "登出", exact: true }).click();
+      await page.waitForFunction(() => !localStorage.getItem("sb-127-auth-token"));
+      await page.goBack();
+      await page.goto(url);
+      assert.ok(
+        await page.evaluate(
+          () =>
+            ![localStorage, sessionStorage].some((s) =>
+              JSON.stringify(s).includes("隔離環境照片授權疑義"),
+            ),
+        ),
+      );
       await page.getByText("登入後送件與查詢紀錄").waitFor();
       assert.equal(await page.getByText("隔離環境照片授權疑義").count(), 0);
       console.log("PASS trust guest, member, report, logout", engineName);

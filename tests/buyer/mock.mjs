@@ -51,18 +51,24 @@ createServer(async (req, res) => {
     }
     const uid = owner(req);
     if (!uid) return send(401, { message: "unauthorized" });
-    const {_owner,_action:a}=JSON.parse(body.toString());
-    if(_owner!==uid)return send(403,{message:"owner"});
-    if(a.op==="create"){
-      const id=randomUUID();
-      plans.set(id,{id,user_id:uid,payload:a.payload,version:1});
-    }else if(a.op==="update"||a.op==="delete"){
-      const row=plans.get(a.id);
-      if(!row||row.user_id!==uid||a.version!==row.version)return send(403,{message:"version"});
-      if(a.op==="delete")plans.delete(a.id);
-      else plans.set(a.id,{...row,payload:a.payload,version:a.version+1});
+    const { _owner, _action: a } = JSON.parse(body.toString());
+    if (_owner !== uid) return send(403, { message: "owner" });
+    if (a.op === "create") {
+      const id = randomUUID();
+      plans.set(id, { id, user_id: uid, payload: a.payload, version: 1 });
+    } else if (a.op === "update" || a.op === "delete") {
+      const row = plans.get(a.id);
+      if (!row || row.user_id !== uid || a.version !== row.version)
+        return send(403, { message: "version" });
+      if (a.op === "delete") plans.delete(a.id);
+      else plans.set(a.id, { ...row, payload: a.payload, version: a.version + 1 });
     }
-    return send(200,[...plans.values()].filter(r=>r.user_id===uid).map(({id,payload,version})=>({id,payload,version})));
+    return send(
+      200,
+      [...plans.values()]
+        .filter((r) => r.user_id === uid)
+        .map(({ id, payload, version }) => ({ id, payload, version })),
+    );
   } catch (e) {
     res.statusCode = 500;
     res.end(JSON.stringify({ message: String(e) }));

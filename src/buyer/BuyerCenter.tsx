@@ -731,7 +731,9 @@ export function PlanEditor({
             <div key={e.key} className="rounded-xl border p-3">
               <strong>{alertLabels[e.type]}</strong> · {new Date(e.at).toLocaleString("zh-TW")}
               <p>
-                {e.type === "price" && homes.some(h=>h.id===e.listingId) ? value(e.before, " 元") + " → " + value(e.after, " 元") : ""}
+                {e.type === "price" && homes.some((h) => h.id === e.listingId)
+                  ? value(e.before, " 元") + " → " + value(e.after, " 元")
+                  : ""}
               </p>
               <Link className="underline" to="/property/$id" params={{ id: e.listingId }}>
                 確認物件狀態

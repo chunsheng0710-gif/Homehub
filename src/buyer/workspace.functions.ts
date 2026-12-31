@@ -36,7 +36,7 @@ export const buyerWorkspace = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .single();
     if (profile.error || profile.data.status !== "active") throw new Error("會員資格無效");
-    const result=await db.rpc("av_my_plans",{_owner:context.userId,_action:data.action});
+    const result = await db.rpc("av_my_plans", { _owner: context.userId, _action: data.action });
     if (result.error) throw new Error("無法讀取私人買房計畫");
     return {
       ownerId: context.userId,
