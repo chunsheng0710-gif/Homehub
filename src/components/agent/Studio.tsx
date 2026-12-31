@@ -1,5 +1,3 @@
-import { getPublicListing } from "@/lib/public-listings";
-import { adLines } from "@/lib/ad-credit";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { runMatch } from "@/lib/buyer-match.functions";
@@ -42,14 +40,8 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
         data: { expectedOwner: userId, action: { op: "studio", lid } },
       });
       if (info.kind !== "studio") throw Error("Unavailable");
-      const listing = await getPublicListing(lid);
-      if (!listing || !adLines(listing.ad_credit) || listing.updated_at !== info.home.updated_at) {
-        set(undefined);
-        say("請先補正經紀業與人員證照署名，並核對公開版本。");
-        return;
-      }
       const id = photo ? await coverId(lid) : null;
-      const version = JSON.stringify([info.home, listing.ad_credit, id, format, theme]);
+      const version = JSON.stringify([info.home, id, format, theme]);
       if (download) {
         if (!preview || version !== preview.version) {
           set(undefined);
@@ -63,13 +55,7 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
         link.click();
         link.remove();
       } else {
-        const blob = await poster(
-          { ...info.home, ad_credit: listing.ad_credit },
-          null,
-          theme,
-          format,
-          id,
-        );
+        const blob = await poster(info.home, null, theme, format, id);
         if (!document.hidden) set({ url: URL.createObjectURL(blob), version });
       }
     } catch {
@@ -77,7 +63,7 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
       say(
         photo
           ? "請確認物件仍公開且有可用封面，或取消使用封面再試。"
-          : "無法製作，請確認網路、房仲資格與物件上架狀態。",
+          : "無法製作，請確認廣告署名已查核、物件仍公開及網路正常。",
       );
     } finally {
       lock.current = false;

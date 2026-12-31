@@ -450,6 +450,15 @@ export async function memberMock(req, url, send, rows, hidden, res) {
           return true;
         }
         existing.status = input._publish ? "published" : "unlisted";
+        existing.ad_credit = input._publish
+          ? {
+              agency: "合成經紀業",
+              staff: "測試員",
+              kind: "不動產經紀人",
+              number: "合成字第123號",
+              franchise: false,
+            }
+          : null;
         send(200, true);
       }
       return true;
@@ -868,6 +877,7 @@ export function publicFixtureHomes() {
       Object.fromEntries(
         [
           "id",
+          "ad_credit",
           "city",
           "district",
           "title",

@@ -68,9 +68,23 @@ it("rejects a stale login, suspended member, unapproved or spoofed agent and hid
   }
 });
 it("never includes a private card name in Studio", async () => {
-  await expect(request({ op: "studio", lid })).resolves.toEqual({
-    kind: "studio",
-    home: { id: lid },
-    name: null,
-  });
+  await expect(request({ op: "studio", lid })).rejects.toThrow("廣告署名未確認");
+  const home = {
+    id: lid,
+    updated_at: "2026-01-01T00:00:00Z",
+    ad_credit: {
+      agency: "合成經紀業",
+      staff: "測試員",
+      kind: "不動產經紀人",
+      number: "合成字第123號",
+      franchise: false,
+    },
+  };
+  await expect(request({ op: "studio", lid }, { public_property_listings: home })).resolves.toEqual(
+    {
+      kind: "studio",
+      home,
+      name: null,
+    },
+  );
 });

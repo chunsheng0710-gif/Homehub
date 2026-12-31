@@ -1,3 +1,4 @@
+import { adSchema } from "./ad-credit";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -52,16 +53,20 @@ export const runMatch = createServerFn({ method: "POST" })
         throw Error("無管理權限");
       const home = await visible(a.lid);
       if (a.op === "studio") {
-        const card = await db
-          .from("agent_pro_cards")
-          .select("public_name,opted_in")
-          .eq("owner_id", userId)
-          .eq("opted_in", true)
+        const meta = await db
+          .from("public_property_listings")
+          .select("id,updated_at,ad_credit")
+          .eq("id", a.lid)
           .maybeSingle();
+        const record = z
+          .object({ id: z.literal(a.lid), updated_at: z.string(), ad_credit: adSchema })
+          .safeParse(meta.data);
+        if (meta.error || !record.success || record.data.updated_at !== home.updated_at)
+          throw Error("廣告署名未確認");
         return {
           kind: "studio" as const,
-          home,
-          name: !card.error && card.data?.opted_in ? card.data.public_name : null,
+          home: { ...home, ad_credit: record.data.ad_credit },
+          name: null,
         };
       }
       if (a.op === "send") board.send(userId, home, a.rid);
