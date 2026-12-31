@@ -36,7 +36,9 @@ for (const [name, engine] of selected) {
       const ready = (l) => l.waitFor({ state: "visible" });
       async function login(member) {
         const session = await (await fetch(api + "/__test/session?member=" + member)).json();
-        await page.goto(base + "/buy");
+        // Use a static same-origin document, so a previous client-side auth redirect
+        // cannot race the test's session setup (notably WebKit).
+        await page.goto(base + "/robots.txt", { waitUntil: "load" });
         await page.evaluate(
           (s) => localStorage.setItem("sb-127-auth-token", JSON.stringify(s)),
           session,
@@ -45,7 +47,9 @@ for (const [name, engine] of selected) {
       }
       // Logged-out route must never show the private center.
       await page.goto(base + "/buyer");
-      await page.waitForURL(/\/login/);
+      await page.waitForURL(/\/login/, { waitUntil: "load" });
+      await ready(page.getByRole("heading", { name: "歡迎回來" }));
+      await page.waitForLoadState("networkidle");
       await login("a");
       await ready(page.getByRole("heading", { name: "我的購屋決策中心" }));
       const title = "CI buyer " + name + " " + width;
