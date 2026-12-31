@@ -175,6 +175,7 @@ function DraftForm({
     changed.current = true;
     editEpoch.current++;
     setSummary("");
+    setAutoStatus("有尚未儲存的修改");
     setError("");
     setExtras(value);
   }
@@ -337,7 +338,7 @@ function DraftForm({
         if (event.target instanceof HTMLElement && event.target.closest("fieldset"))
           changed.current = true;
         editEpoch.current++;
-        setAutoStatus("");
+        if (changed.current) setAutoStatus("有尚未儲存的修改");
         setSummary("");
         if (form.current && step === 1) {
           setMissing(incomplete(form.current));
@@ -760,6 +761,17 @@ function DraftForm({
         </p>
       )}
       {draftId && !preview && <ListingReference id={draftId} />}
+      {!preview && draftId && step === 1 && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={locked}
+          className="w-full min-h-11"
+          onClick={() => void save(false, false, true)}
+        >
+          {busy ? "儲存中…" : "儲存私人草稿 · 留在本頁"}
+        </Button>
+      )}
       {!preview && !draftId && step === 1 && (
         <Button
           type="button"

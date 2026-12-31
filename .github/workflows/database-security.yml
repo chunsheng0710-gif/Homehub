@@ -1,7 +1,7 @@
 name: HOMEHUB database security
 on:
   push:
-    branches: [main, 'ci/**']
+    branches: [main, 'ci/**', 'feature/arelvoni-product-experience']
   pull_request:
     branches: [main]
   workflow_dispatch:

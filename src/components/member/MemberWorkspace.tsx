@@ -3,7 +3,7 @@ import { PriceChanges } from "@/components/home/Discovery";
 import { Watchlist, type PickMode } from "./Watchlist";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
+import { formatOptionalArea, formatPrice } from "@/lib/format";
 import { savedFilters } from "@/lib/member-workspace";
 import {
   changeMemberFavorite,
@@ -71,20 +71,31 @@ export function MemberWorkspace({ userId }: { userId: string }) {
             <h3 className="font-bold">我的收藏（{data.favorites.length}/200）</h3>
             {data.favorites.length === 0 && <p>尚無收藏</p>}
             {data.favorites.map(({ reference, listing }) => (
-              <div key={reference.listing_id} className="space-y-2 rounded-lg border p-3">
+              <div
+                key={reference.listing_id}
+                className="flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-xl border p-3"
+              >
                 {listing ? (
                   <Link
-                    className="block break-words underline"
+                    className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-1 break-words font-semibold"
                     to="/property/$id"
                     params={{ id: listing.id }}
                   >
-                    {listing.title}・{formatPrice(listing.price_twd, listing.transaction_type)}
+                    <span className="underline">{listing.title}</span>
+                    <span className="text-primary tabular-nums">
+                      {formatPrice(listing.price_twd, listing.transaction_type)}
+                    </span>
+                    <span className="text-xs font-normal text-muted-foreground">
+                      {listing.city}
+                      {listing.district} · {formatOptionalArea(listing.area_ping)}
+                    </span>
                   </Link>
                 ) : (
                   <p>物件已不公開</p>
                 )}
                 <Button
                   variant="outline"
+                  className="min-h-11 shrink-0"
                   disabled={busy}
                   onClick={() =>
                     void run(

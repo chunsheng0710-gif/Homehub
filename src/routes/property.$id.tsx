@@ -9,7 +9,7 @@ import { splitDetails } from "@/lib/listing-area";
 import { RightsHelp } from "@/components/layout/RightsHelp";
 import { DistrictSales } from "@/components/property/DistrictSales";
 import { isRegisteredArea } from "@/data/administrative-areas";
-import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useLocation, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { PublicListingPhotos } from "@/components/property/PublicListingPhotos";
@@ -23,8 +23,15 @@ import { ListingInquiry } from "@/components/member/ListingInquiry";
 import { PropertyInfoSection } from "@/components/property/PropertyInfoSection";
 import { MortgageCalculator } from "@/components/property/MortgageCalculator";
 import { ListingShare } from "@/components/property/ListingShare";
+import { validateSearchParams, type SearchParams } from "@/lib/search-params";
 
 export const Route = createFileRoute("/property/$id")({
+  validateSearch: (raw: Record<string, unknown>): { returnSearch?: SearchParams | undefined } => {
+    const value = raw["returnSearch"];
+    return value && typeof value === "object" && !Array.isArray(value)
+      ? { returnSearch: validateSearchParams(value as Record<string, unknown>) }
+      : {};
+  },
   staleTime: 0,
   preloadStaleTime: 0,
   gcTime: 0,
@@ -75,23 +82,49 @@ export const Route = createFileRoute("/property/$id")({
 
 function Page() {
   const { id } = Route.useParams();
+  const { returnSearch } = Route.useSearch();
   const options = publicDetailQuery(id);
   const query = useQuery({ ...options, refetchInterval: LISTING_RECHECK_MS });
   const listing = useListingSnapshot(query, options.queryKey);
   if (query.isError) return <Retry onRetry={() => void query.refetch()} />;
   if (listing === undefined) return <p className="p-8 text-center">正在確認物件公開狀態…</p>;
   if (!listing) return <Missing />;
-  return <PublicDetail key={id} listing={listing} />;
+  return <PublicDetail key={id} listing={listing} returnSearch={returnSearch} />;
 }
 
-function PublicDetail({ listing: l }: { listing: PublicListing }) {
+function PublicDetail({
+  listing: l,
+  returnSearch,
+}: {
+  listing: PublicListing;
+  returnSearch?: SearchParams | undefined;
+}) {
+  const router = useRouter();
+  const fromSearch = useLocation({ select: (location) => location.state.productSearchOrigin });
   const details = splitDetails(l.description ?? "");
   const info = report(l);
   const rent = l.transaction_type === "rent";
+  const hasDistrict = l.city && l.district && isRegisteredArea(l.city, l.district);
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-5 sm:px-6">
       <Link
         to={rent ? "/rent" : "/buy"}
+        search={returnSearch ?? {}}
+        onClick={(event) => {
+          if (
+            returnSearch &&
+            fromSearch &&
+            router.history.canGoBack() &&
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey &&
+            !event.shiftKey
+          ) {
+            event.preventDefault();
+            router.history.back();
+          }
+        }}
         className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary"
       >
         <ArrowLeft className="size-4" /> 返回搜尋
@@ -145,6 +178,34 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
               {new Date(l.updated_at).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" })}
             </p>
           )}
+          <dl className="grid grid-cols-2 gap-2 border-t pt-3 text-sm" aria-label="看房決策摘要">
+            {info.rows
+              .filter((row) => ["管理費", "可交屋時間"].includes(row.label))
+              .map((row) => (
+                <div key={row.label} className="min-w-0 rounded-xl bg-secondary p-3">
+                  <dt className="text-xs text-muted-foreground">{row.label}</dt>
+                  <dd className="mt-1 break-words font-semibold">
+                    {row.value}
+                    {row.state === "待確認" && row.value !== row.state ? " · 待確認" : ""}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+          {(info.flags.length > 0 || info.missing.length > 0) && (
+            <a href="#disclosure" className="block rounded-xl border p-3 text-sm font-medium">
+              {info.flags.length > 0 && (
+                <span className="block font-bold">
+                  {info.flags.map((row) => row.label + "：" + row.value).join("、")}
+                </span>
+              )}
+              {info.missing.length > 0 && (
+                <span className="block text-muted-foreground">
+                  {info.missing.length} 項資訊需向房仲確認
+                </span>
+              )}
+              <span className="mt-1 inline-block underline">查看屋況及核對清單</span>
+            </a>
+          )}
           <ListingReference id={l.id} />
           <ListingMemberActions listingId={l.id} />
         </div>
@@ -153,7 +214,9 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       <nav aria-label="物件快速導覽" className="flex flex-wrap gap-2 text-sm">
         {[
           ["#home-spec", "房屋資訊"],
+          ["#disclosure", "屋況與清單"],
           ["#home-area", "周邊機能"],
+          ...(hasDistrict ? [["#home-sales", "區域成交"]] : []),
           ...(!rent ? [["#home-cost", "購屋成本"]] : []),
           ["#contact-agent", "聯絡房仲"],
         ].map(([href, name]) => (
@@ -200,8 +263,10 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           />
         </div>
       )}
-      {l.city && l.district && isRegisteredArea(l.city, l.district) && (
-        <DistrictSales key={l.id} city={l.city} district={l.district} />
+      {hasDistrict && (
+        <div id="home-sales" className="scroll-mt-24">
+          <DistrictSales key={l.id} city={l.city} district={l.district} />
+        </div>
       )}
       <RightsHelp listingId={l.id} />
       <ListingShare key={"share-" + l.id} listingId={l.id} />

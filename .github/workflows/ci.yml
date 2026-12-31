@@ -1,7 +1,7 @@
 name: HOMEHUB CI
 on:
   push:
-    branches: [main, 'ci/**']
+    branches: [main, 'ci/**', 'feature/arelvoni-product-experience']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -82,7 +82,7 @@ jobs:
             sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
           fi
           /tmp/homehub-browser/node_modules/.bin/playwright install --with-deps chromium webkit
-          cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs tests/browser/photo-selection-mobile.mjs tests/browser/agent-pro-mobile.mjs /tmp/homehub-browser/
+          cp tests/browser/csp-production.mjs tests/browser/mobile.mjs tests/browser/member-mobile.mjs tests/browser/founder-mobile.mjs tests/browser/subscription-mobile.mjs tests/browser/photo-selection-mobile.mjs tests/browser/agent-pro-mobile.mjs tests/browser/product-experience.mjs tests/browser/product-map-mock.mjs /tmp/homehub-browser/
           node tests/browser/mock-supabase.mjs >/tmp/homehub-mock.log 2>&1 &
           mock_pid=$!
           VITE_VIEWING_WORKFLOW=1 bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
@@ -98,6 +98,7 @@ jobs:
           node /tmp/homehub-browser/subscription-mobile.mjs
           node /tmp/homehub-browser/photo-selection-mobile.mjs
           node /tmp/homehub-browser/agent-pro-mobile.mjs
+          node /tmp/homehub-browser/product-experience.mjs
           if [ "$GITHUB_REF" = "refs/heads/ci/arelvoni-4-consolidated" ]; then
             python3 scripts/accept-market-official.py
             kill "$vite_pid"
@@ -112,6 +113,17 @@ jobs:
             MARKET_OFFICIAL_ACCEPTANCE=1 node /tmp/homehub-browser/mobile.mjs
             git diff --exit-code -- src/data/market-pilot.json
           fi
+          kill "$vite_pid"
+          wait "$vite_pid" || true
+          # Fabricated string only; the test intercepts every map request, never contacting Google.
+          VITE_GOOGLE_MAPS_EMBED_KEY="AIza$(printf '%035d' 0)" VITE_VIEWING_WORKFLOW=1 bun run dev --host 127.0.0.1 --port 5173 --strictPort >/tmp/homehub-vite.log 2>&1 &
+          vite_pid=$!
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5173/buy >/dev/null; then break; fi
+            kill -0 "$vite_pid" || exit 1
+            sleep 1
+          done
+          node /tmp/homehub-browser/product-map-mock.mjs
       - name: Original WebKit and Chromium photo regression (390px, offline)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

@@ -3,18 +3,19 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ListingPhotos } from "./ListingPhotos";
 
-const { upload, prepare, remove, read } = vi.hoisted(() => ({
+const { upload, prepare, remove, read, reorder } = vi.hoisted(() => ({
   upload: vi.fn(),
   prepare: vi.fn(),
   remove: vi.fn(),
   read: vi.fn(),
+  reorder: vi.fn(),
 }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/listing-photo.functions", () => ({
   getPhotos: read.mockResolvedValue({ ownerId: "owner", photos: [], canUpload: true }),
   uploadPhoto: upload,
   deletePhoto: remove,
-  reorderPhotos: vi.fn(),
+  reorderPhotos: reorder,
 }));
 vi.mock("@/lib/listing-photo", () => ({
   MOBILE_PHOTO_ACCEPT: "image/jpeg,image/png,image/webp",
@@ -51,6 +52,8 @@ it("uses only processed bytes, stops on ambiguous upload and refreshes the decla
     await waitFor(() => expect(busy).toHaveBeenLastCalledWith(false));
     expect(prepare).toHaveBeenCalledTimes(2);
     expect(upload).toHaveBeenCalledTimes(2);
+    expect(view.getByRole("progressbar", { name: "本批已確認上傳" })).toHaveAttribute("value", "1");
+    expect(view.getByRole("progressbar", { name: "本批已確認上傳" })).toHaveAttribute("max", "3");
     const data: FormData = upload.mock.calls[0]![0].data;
     expect(data.get("expectedOwner")).toBe("owner");
     expect(data.get("listingId")).toBe("listing");
@@ -112,3 +115,35 @@ it.each(["success", "error", "wrong-owner"])(
     }
   },
 );
+
+it("moves a photo backward without bypassing the owner-scoped reorder action", async () => {
+  const client = new QueryClient();
+  reorder.mockReset().mockResolvedValue({ ownerId: "owner" });
+  read.mockResolvedValue({
+    ownerId: "owner",
+    canUpload: true,
+    photos: ["cover", "second", "third"].map((id) => ({ id, ready: true })),
+  });
+  const original = HTMLElement.prototype.scrollIntoView;
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  const view = render(
+    <QueryClientProvider client={client}>
+      <ListingPhotos userId="owner" listingId="listing" onBusy={() => {}} />
+    </QueryClientProvider>,
+  );
+  try {
+    const buttons = await view.findAllByRole("button", { name: "向後移動" });
+    expect(buttons[2]).toBeDisabled();
+    fireEvent.click(buttons[0]!);
+    await waitFor(() =>
+      expect(reorder).toHaveBeenCalledWith({
+        data: { listingId: "listing", expectedOwner: "owner", ids: ["second", "cover", "third"] },
+      }),
+    );
+  } finally {
+    view.unmount();
+    client.clear();
+    HTMLElement.prototype.scrollIntoView = original;
+    read.mockResolvedValue({ ownerId: "owner", photos: [], canUpload: true });
+  }
+});
