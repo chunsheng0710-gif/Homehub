@@ -263,7 +263,9 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
         <p className="text-xs tracking-widest text-[#87CEFA]">ARELVONI · 已上架</p>
         <h2 className="my-2 text-xl font-bold">{preview ? "預覽修改結果" : "編輯上架物件"}</h2>
         <p>目前公開 · {amount(state.live.price)}</p>
-        <p className="mt-2 text-sm">修改只存私人草稿，確認更新後才會公開。</p>
+        <p className="mt-2 text-sm">
+          修改只存私人草稿。待儲存後，回物件清單開啟「廣告署名與送審」，選擇修改稿。核准後再回來確認更新。
+        </p>
       </div>
       {facts && <ReportBadge facts={{ ...facts, description: draft.description }} />}
       <p role="status" className="text-sm">

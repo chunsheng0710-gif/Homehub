@@ -479,6 +479,10 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         existing.ad_credit = input._publish
           ? {
               agency: "合成經紀業",
+              branch: "合成分店",
+              permit: "許可字第456號",
+              broker: "測試員",
+              cert: "合成字第123號",
               staff: "測試員",
               kind: "不動產經紀人",
               number: "合成字第123號",

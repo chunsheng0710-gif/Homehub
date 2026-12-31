@@ -51,6 +51,9 @@ insert into auth.users(id,email) values('80000000-0000-4000-8000-000000000001','
 \ir ../../supabase/migrations/20261229152500_agent_registry_checks.sql
 \ir ../../scripts/release/agent-reopen.sql
 \ir agent-reopen.sql
+\ir ../../scripts/release/ad-proof.sql
+\ir ad-proof.sql
+\ir ../../scripts/release/ad-proof-rollback.sql
 \ir ../../scripts/release/agent-reopen-rollback.sql
 \ir ../../scripts/release/ad-credit-rollback.sql
 \ir ../../scripts/release/listing-revisions-rollback.sql

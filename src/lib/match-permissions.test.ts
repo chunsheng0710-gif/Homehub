@@ -74,6 +74,10 @@ it("never includes a private card name in Studio", async () => {
     updated_at: "2026-01-01T00:00:00Z",
     ad_credit: {
       agency: "合成經紀業",
+      branch: "合成分店",
+      permit: "許可字第456號",
+      broker: "測試員",
+      cert: "合成字第123號",
       staff: "測試員",
       kind: "不動產經紀人",
       number: "合成字第123號",

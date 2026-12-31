@@ -11,10 +11,9 @@ export function AdCredit({ credit }: { credit: unknown }) {
           <strong>
             {lines[0]} · {lines[1]}
           </strong>
-          <p>{lines[2]}</p>
-          <p>
-            {lines[3]} · {lines[4]}
-          </p>
+          {lines.slice(2).map((line, i) => (
+            <p key={i}>{line}</p>
+          ))}
         </>
       ) : (
         <p>經紀業及人員證照資料待補正，暫停產生分享廣告。</p>

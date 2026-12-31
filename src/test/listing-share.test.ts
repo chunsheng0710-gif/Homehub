@@ -7,6 +7,10 @@ const listing: PublicListing = {
   title: "CI synthetic",
   ad_credit: {
     agency: "合成經紀業",
+    branch: "合成分店",
+    permit: "許可字第456號",
+    broker: "測試經紀人",
+    cert: "簽章字第789號",
     staff: "測試員",
     kind: "不動產經紀營業員",
     number: "測試字第123號",
@@ -64,8 +68,30 @@ it("blocks incomplete ads and rejects contact or internal fields", () => {
   expect(createListingShare(listing).text).toContain("不動產經紀營業員證明");
   const broker = createListingShare({
     ...listing,
-    ad_credit: { ...(listing.ad_credit as object), kind: "不動產經紀人", franchise: false },
+    ad_credit: {
+      ...(listing.ad_credit as object),
+      kind: "不動產經紀人",
+      broker: "測試員",
+      cert: "測試字第123號",
+      franchise: false,
+    },
   }).text;
   expect(broker).toContain("非加盟經營");
   expect(broker).toContain("不動產經紀人證書");
+});
+it("requires the permit and separate signatory and excludes private references", () => {
+  const credit = listing.ad_credit as Record<string, unknown>;
+  for (const key of ["branch", "permit", "cert", "broker"])
+    expect(() =>
+      createListingShare({ ...listing, ad_credit: { ...credit, [key]: null } }),
+    ).toThrow();
+  for (const field of [
+    { cert: credit["number"] },
+    { mandate: "PRIVATE" },
+    { signature: "PRIVATE" },
+  ])
+    expect(() => createListingShare({ ...listing, ad_credit: { ...credit, ...field } })).toThrow();
+  const text = createListingShare(listing).text;
+  for (const value of ["簽章經紀人", "刊登營業員", "簽章字第789號", "許可字第456號", "非政府認證"])
+    expect(text).toContain(value);
 });

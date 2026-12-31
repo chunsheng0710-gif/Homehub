@@ -1,3 +1,4 @@
+import { AdCase } from "../founder/AdReview";
 import { PublishedEditor } from "./PublishedEditor";
 import { ListingReference } from "@/components/property/ListingReference";
 import { Camera } from "lucide-react";
@@ -451,7 +452,7 @@ export function ListingDashboard({
                 <p>
                   {row.visible === null
                     ? "公開狀態暫時無法確認"
-                    : "尚未出現在公開清單，請確認刊登資格或聯絡平台。"}
+                    : "尚未出現在公開清單，請先開啟「廣告署名與送審」核對簽章、效期與補件原因，再確認刊登資格。"}
                 </p>
               )
             ) : (
@@ -531,6 +532,7 @@ export function ListingDashboard({
             </div>
           )}
           <ListingReference id={row.id} />
+          <AdCase key={userId + row.id + row.updated_at} lid={row.id} />
           <Performance userId={userId} lid={row.id} />
           {row.status !== "published" && (
             <Button

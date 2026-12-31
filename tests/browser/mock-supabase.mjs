@@ -26,6 +26,10 @@ const rows = Array.from({ length: 24 }, (_, index) => {
         ? null
         : {
             agency: "合成經紀業",
+            branch: "合成分店",
+            permit: "許可字第456號",
+            broker: "測試經紀人",
+            cert: "簽章字第789號",
             staff: "測試員",
             kind: "不動產經紀營業員",
             number: "測試字第123號",

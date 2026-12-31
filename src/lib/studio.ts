@@ -113,7 +113,7 @@ export async function poster(
       ? formatLayout(h.bedrooms, h.living_rooms, h.bathrooms)
       : "格局未提供";
   line(formatArea(h.area_ping) + "   ·   " + layout, 64, base + 251, 38, ink, 650);
-  credit.forEach((v, i) => line(v, 64, base + 307 + 46 * i, 32, ink, i < 3 ? 650 : 950));
+  credit.forEach((v, i) => line(v, 64, base + 294 + 35 * i, 28, ink, i < 3 ? 650 : 950));
   const matrix = listingQrMatrix(createListingShare(h).url);
   ctx.resetTransform();
   const cell = Math.floor((260 * s) / 41),

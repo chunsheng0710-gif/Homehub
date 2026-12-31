@@ -12,7 +12,7 @@ export function createListingShareImage(listing: PublicListing): string {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   ctx.fillStyle = "#142942";
-  ctx.fillRect(0, 0, 1080, 1080);
+  ctx.fillRect(0, 0, 1080, canvas.height);
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 64px sans-serif";
   ctx.fillText("ARELVONI 寓序里", 64, 110, 952);
@@ -41,7 +41,7 @@ export function createListingShareImage(listing: PublicListing): string {
   ctx.font = "28px sans-serif";
   ctx.fillText("資訊及狀態以網站為準", 560, 720, 450);
   ctx.fillText("不含私人聯絡資料", 560, 765, 450);
-  ctx.font = "bold 36px sans-serif";
-  requireAd(listing.ad_credit).forEach((label, i) => ctx.fillText(label, 64, 1050 + i * 59, 952));
+  ctx.font = "bold 31px sans-serif";
+  requireAd(listing.ad_credit).forEach((label, i) => ctx.fillText(label, 64, 1020 + i * 48, 952));
   return canvas.toDataURL("image/png");
 }
