@@ -61,6 +61,10 @@ for (const engine of [chromium, webkit]) {
       await button("全螢幕").click();
       await button("關閉").click();
       await page.getByText("設備、管理費與採光（選填）").click();
+      await page.getByText(/建物與屋況揭露/).click();
+      await page.getByLabel("漏水紀錄").selectOption("有紀錄");
+      await page.getByLabel("壁癌現況").selectOption("待確認");
+      await page.getByText("留意 · 曾有漏水紀錄", { exact: true }).waitFor();
       await page.getByLabel("陽台", { exact: true }).check();
       await page.getByLabel("管理費（元/月）").fill("2000");
       await button("＋ 新增附近機能").click();
@@ -84,15 +88,32 @@ for (const engine of [chromium, webkit]) {
       await page.getByLabel("地標名稱").waitFor();
       assert.equal(await page.getByLabel("地標名稱").inputValue(), "合成車站");
       assert.equal(await page.getByLabel("開車（公尺）").inputValue(), "950");
+      await page.getByText(/建物與屋況揭露/).click();
+      assert.equal(await page.getByLabel("漏水紀錄").inputValue(), "有紀錄");
+      assert.equal(await page.getByLabel("壁癌現況").inputValue(), "待確認");
       console.log("PASS persisted extras + private address excluded + route toggle", engineName);
       const id = "12345678-1234-4234-8234-000000000001";
       await page.goto(base + "/property/" + id);
       await button("展開區域地圖").click();
       await button("放大地圖").waitFor();
+      await page.getByText("查看各項揭露與計算方式").click();
+      await page.getByText("已提供 3／15 項").waitFor();
+      await page.getByText(/看房核對清單/).click();
+      await page.getByLabel(/每月管理費多少/).check();
+      await page.getByText(/剩 11 題/).waitFor();
+      await page.getByText("加計管理費與購屋成本").click();
+      await page.getByLabel("管理費（元／月）").fill("2000");
+      await page.getByLabel(/稅費、保險與維護/).fill("12000");
+      await page.getByLabel(/裝潢與一次性支出/).fill("300000");
+      await page
+        .getByText(/500,000 元/)
+        .first()
+        .waitFor();
+
       const ref = (await page.getByRole("button", { name: /複製物件編號/ }).innerText()).match(
         /AV-[A-Z0-9-]+/,
       )[0];
-      for (const width of [320, 768, 1440, 390]) {
+      for (const width of [320, 375, 430, 768, 1440, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await overflow();
         if (process.env.AREA_SHOTS === "1")

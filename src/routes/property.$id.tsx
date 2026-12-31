@@ -1,3 +1,5 @@
+import { report } from "@/lib/listing-completeness";
+import { ListingReport } from "@/components/property/ListingReport";
 import { ListingReference } from "@/components/property/ListingReference";
 import { ListingArea } from "@/components/property/ListingArea";
 import { splitDetails } from "@/lib/listing-area";
@@ -77,6 +79,7 @@ function Page() {
 
 function PublicDetail({ listing: l }: { listing: PublicListing }) {
   const details = splitDetails(l.description ?? "");
+  const info = report(l);
   const rent = l.transaction_type === "rent";
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-5 py-5 sm:px-6">
@@ -86,39 +89,92 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
       >
         <ArrowLeft className="size-4" /> 返回搜尋
       </Link>
-      <div className="overflow-hidden rounded-2xl">
-        <PublicListingPhotos listingId={l.id} title={l.title} />
+      <div className="grid min-w-0 items-center gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <div className="min-w-0 overflow-hidden rounded-2xl">
+          <PublicListingPhotos listingId={l.id} title={l.title} />
+        </div>
+        <div className="av-surface min-w-0 space-y-3 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-xs font-semibold text-primary">
+              {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
+            </p>
+            <a
+              href="#disclosure"
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary"
+            >
+              補充資訊 {info.percent}% <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+          <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+            {l.title}
+          </h1>
+          <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-5xl">
+            {formatPrice(l.price_twd, l.transaction_type)}
+          </p>
+          <p className="break-words text-sm text-muted-foreground">
+            {l.city}
+            {l.district}・{l.street_label}
+          </p>
+          <p className="flex flex-wrap gap-2 text-sm font-medium">
+            {[
+              formatArea(l.area_ping),
+              formatLayout(l.bedrooms, l.living_rooms, l.bathrooms),
+              l.building_age_years == null ? "屋齡待確認" : "屋齡 " + l.building_age_years + " 年",
+            ].map((x) => (
+              <span key={x} className="rounded-xl bg-secondary px-3 py-2">
+                {x}
+              </span>
+            ))}
+          </p>
+          {!rent && l.area_ping > 0 && (
+            <p className="text-sm text-muted-foreground">
+              開價約 {(l.price_twd / l.area_ping / 10000).toFixed(1)} 萬／坪 · 依刊登總價與坪數計算
+            </p>
+          )}
+          {l.updated_at && (
+            <p className="text-xs text-muted-foreground">
+              資料更新 ·{" "}
+              {new Date(l.updated_at).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" })}
+            </p>
+          )}
+          <ListingReference id={l.id} />
+          <ListingMemberActions listingId={l.id} />
+        </div>
       </div>
-      <div className="av-surface space-y-3 p-5 sm:p-7">
-        <p className="inline-flex rounded-full bg-sky-soft px-3 py-1 text-xs font-semibold text-primary">
-          {rent ? "出租" : "出售"}・{PROPERTY_TYPE_NAMES[l.property_type]}
-        </p>
-        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{l.title}</h1>
-        <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-5xl">
-          {formatPrice(l.price_twd, l.transaction_type)}
-        </p>
-        <p className="break-words text-sm text-muted-foreground">
-          {l.city}
-          {l.district}・{l.street_label}
-        </p>
-        <ListingReference id={l.id} />
-        <ListingMemberActions listingId={l.id} />
+      <ListingReport key={l.id + l.updated_at} facts={l} />
+      <nav aria-label="物件快速導覽" className="flex flex-wrap gap-2 text-sm">
+        {[
+          ["#home-spec", "房屋資訊"],
+          ["#home-area", "周邊機能"],
+          ...(!rent ? [["#home-cost", "購屋成本"]] : []),
+          ["#contact-agent", "聯絡房仲"],
+        ].map(([href, name]) => (
+          <a
+            key={href}
+            href={href}
+            className="inline-flex min-h-11 items-center rounded-full bg-secondary px-4 font-semibold"
+          >
+            {name}
+          </a>
+        ))}
+      </nav>
+      <div id="home-spec" className="scroll-mt-24">
+        <PropertyInfoSection
+          title="房屋資訊"
+          facts={[
+            ["坪數", formatArea(l.area_ping)],
+            ["格局", formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)],
+            ["樓層", l.floor === null ? "未提供" : String(l.floor)],
+            ["總樓層", l.total_floors === null ? "未提供" : String(l.total_floors)],
+            ["屋齡", l.building_age_years === null ? "未提供" : `${l.building_age_years} 年`],
+            ["車位", l.has_parking ? "有" : "無"],
+          ]}
+        />
       </div>
-      <PropertyInfoSection
-        title="房屋資訊"
-        facts={[
-          ["坪數", formatArea(l.area_ping)],
-          ["格局", formatLayout(l.bedrooms, l.living_rooms, l.bathrooms)],
-          ["樓層", l.floor === null ? "未提供" : String(l.floor)],
-          ["總樓層", l.total_floors === null ? "未提供" : String(l.total_floors)],
-          ["屋齡", l.building_age_years === null ? "未提供" : `${l.building_age_years} 年`],
-          ["車位", l.has_parking ? "有" : "無"],
-        ]}
-      />
       <PropertyInfoSection title="物件介紹">
         <p className="mt-3 whitespace-pre-wrap break-words">{details.text || "未提供"}</p>
       </PropertyInfoSection>
-      <div className="av-surface p-4 sm:p-7">
+      <div id="home-area" className="av-surface scroll-mt-24 p-4 sm:p-7">
         <ListingArea
           customRoute
           city={l.city}
@@ -128,7 +184,13 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         />
       </div>
       {!rent && l.price_twd !== null && (
-        <MortgageCalculator key={l.id} initialPrice={l.price_twd} />
+        <div id="home-cost" className="scroll-mt-24">
+          <MortgageCalculator
+            key={l.id + l.price_twd + details.extras.fee}
+            initialPrice={l.price_twd}
+            management={details.extras.fee}
+          />
+        </div>
       )}
       {l.city && l.district && isRegisteredArea(l.city, l.district) && (
         <a

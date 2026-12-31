@@ -1,3 +1,5 @@
+import { ReportBadge } from "@/components/property/ListingReport";
+import { report } from "@/lib/listing-completeness";
 import { ListingMemberActions } from "@/components/member/ListingMemberActions";
 import { Layers, Car, Maximize2, BedDouble } from "lucide-react";
 import { useState } from "react";
@@ -121,6 +123,7 @@ export function PublicListingGrid({
                     }) +
                     " 刊登"}
               </p>
+              <ReportBadge facts={l} />
               {tools && (
                 <div className="relative z-10 grid grid-cols-2 gap-2 pt-1">
                   <button
@@ -191,8 +194,22 @@ export function PublicListingGrid({
                     {row.city}
                     {row.district}
                   </p>
+                  <ReportBadge facts={row} />
                   <dl className="space-y-2 text-sm">
                     {[
+                      ...report(row)
+                        .rows.filter((x) =>
+                          [
+                            "管理費",
+                            "主要採光面",
+                            "漏水紀錄",
+                            "壁癌現況",
+                            "增建情形",
+                            "租約現況",
+                            "可交屋時間",
+                          ].includes(x.label),
+                        )
+                        .map((x) => [x.label, x.value]),
                       ["坪數", formatArea(row.area_ping)],
                       ["格局", formatLayout(row.bedrooms, row.living_rooms, row.bathrooms)],
                       ["樓層", row.floor === null ? "未提供" : row.floor + " 樓"],

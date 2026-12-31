@@ -52,14 +52,19 @@ export function PublicListingPhotos({
     return (
       <div
         aria-label="照片載入中"
-        className={cover ? "av-skeleton av-cover" : "av-skeleton aspect-[5/2] rounded-xl"}
+        className={
+          cover
+            ? "av-skeleton aspect-[16/10]"
+            : "av-skeleton aspect-[4/3] md:aspect-[16/9] rounded-xl"
+        }
       />
     );
   if (query.isError)
     return (
       <div
         className={
-          "av-photo-empty grid place-items-center text-sm " + (cover ? "av-cover" : "aspect-[5/2]")
+          "av-photo-empty grid content-center justify-items-center gap-2 text-sm " +
+          (cover ? "aspect-[16/10]" : "aspect-[4/3] md:aspect-[16/9]")
         }
       >
         暫時無法載入照片
@@ -72,7 +77,7 @@ export function PublicListingPhotos({
     <div
       className={
         "av-photo-empty flex items-center justify-center gap-2 rounded-xl text-muted-foreground " +
-        (cover ? "av-cover" : "aspect-[5/2]")
+        (cover ? "aspect-[16/10]" : "aspect-[4/3] md:aspect-[16/9]")
       }
     >
       <Home className="size-8" /> 尚無公開照片
@@ -83,7 +88,7 @@ export function PublicListingPhotos({
 function Cover({ ids, base, title }: { ids: string[]; base: string; title: string }) {
   const [index, setIndex] = useState(0);
   return (
-    <div className="av-cover relative">
+    <div className="av-cover relative" style={{ height: "auto", aspectRatio: "16 / 10" }}>
       <div
         className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         tabIndex={0}

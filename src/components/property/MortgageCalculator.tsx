@@ -6,7 +6,13 @@ const currency = (value: number) =>
 
 const inputClass = "h-12 w-full min-w-0 rounded-xl border bg-background px-3 text-base";
 
-export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?: number }) {
+export function MortgageCalculator({
+  initialPrice = 10000000,
+  management,
+}: {
+  initialPrice?: number;
+  management?: string;
+}) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [price, setPrice] = useState(String(initialPrice / 10000));
@@ -16,6 +22,10 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
   const [graceMonths, setGraceMonths] = useState("0");
   const [method, setMethod] = useState<"annuity" | "principal">("annuity");
   const [month, setMonth] = useState(1);
+  const [fee, setFee] = useState(management ?? "");
+  const [annual, setAnnual] = useState("");
+  const [setup, setSetup] = useState("");
+  const costOk = (v: string) => /^\d{1,9}$/.test(v);
   const [income, setIncome] = useState("");
   const values = [price, ratio, annualRate, years, graceMonths];
   const amount = Number(price) * 10000;
@@ -55,6 +65,46 @@ export function MortgageCalculator({ initialPrice = 10000000 }: { initialPrice?:
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
       <h2 className="text-xl font-semibold text-primary">房貸試算</h2>
+      <details className="rounded-xl bg-secondary/60 p-4">
+        <summary className="cursor-pointer py-2 font-semibold">加計管理費與購屋成本</summary>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { label: "管理費（元／月）", v: fee, set: setFee },
+            { label: "稅費、保險與維護（元／年）", v: annual, set: setAnnual },
+            { label: "裝潢與一次性支出（元）", v: setup, set: setSetup },
+          ].map(({ label, v, set }) => (
+            <label key={label} className="text-sm">
+              {label}
+              <input
+                inputMode="numeric"
+                className={inputClass}
+                value={v}
+                placeholder="請自行估算"
+                maxLength={9}
+                onChange={(e) => set(e.target.value)}
+              />
+            </label>
+          ))}
+        </div>
+        <p className="mt-3 text-sm">
+          {management ? "管理費預填刊登者資料，可自行調整。" : ""}請輸入整數，無費用請填
+          0。只計入已列支出，未含其他交易費用。
+        </p>
+        <div className="mt-3 grid gap-3 font-semibold sm:grid-cols-2" aria-live="polite">
+          <p>
+            寬限期後首月支出約
+            <br />
+            {result && costOk(fee) && costOk(annual)
+              ? currency(result.firstPayment + Number(fee) + Number(annual) / 12)
+              : "待補齊月費與年費"}
+          </p>
+          <p>
+            頭期款加一次性支出
+            <br />
+            {result && costOk(setup) ? currency(downPayment + Number(setup)) : "待補齊一次性支出"}
+          </p>
+        </div>
+      </details>
       <p className="text-sm text-muted-foreground">
         以下為自行設定的試算條件，不代表銀行報價或核貸承諾。
       </p>

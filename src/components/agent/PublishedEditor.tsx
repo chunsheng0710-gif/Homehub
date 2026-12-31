@@ -1,3 +1,8 @@
+import { ReportBadge } from "@/components/property/ListingReport";
+import type { Facts } from "@/lib/listing-completeness";
+import { composeDetails, splitDetails, validExtras, type Extras } from "@/lib/listing-area";
+import { ListingExtras } from "./ListingExtras";
+
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { useBlocker } from "@tanstack/react-router";
@@ -15,7 +20,7 @@ import { uploadPhoto } from "@/lib/listing-photo.functions";
 import { assertSessionOwner } from "@/lib/private-cache";
 
 type Identity = { expectedOwner: string; lid: string };
-type Props = Identity & { close: (applied: boolean) => void };
+type Props = Identity & { facts: Facts | undefined; close: (applied: boolean) => void };
 function Thumbnail({ identity, id }: { identity: Identity; id: string }) {
   const [url, setUrl] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +64,7 @@ function Thumbnail({ identity, id }: { identity: Identity; id: string }) {
     </div>
   );
 }
-export function PublishedEditor({ expectedOwner, lid, close }: Props) {
+export function PublishedEditor({ expectedOwner, lid, close, facts }: Props) {
   const [initial, set] = useState<RevisionState | null>(null);
   const [failed, fail] = useState(false);
   useEffect(() => {
@@ -90,11 +95,16 @@ export function PublishedEditor({ expectedOwner, lid, close }: Props) {
         </Button>
       </div>
     );
-  return <Editor {...{ initial, expectedOwner, lid, close }} />;
+  return <Editor {...{ initial, expectedOwner, lid, close, facts }} />;
 }
-function Editor({ expectedOwner, lid, initial, close }: Props & { initial: RevisionState }) {
+function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial: RevisionState }) {
   const [state, set] = useState(initial);
   const [draft, edit] = useState(initial.draft ?? initial.live);
+  const [details, detail] = useState(() => splitDetails(draft.description));
+  function updateDetails(text: string, extras: Extras) {
+    detail({ text, extras });
+    edit({ ...draft, description: composeDetails(text, extras) });
+  }
   const [raw, price] = useState(priceInput(draft.price, state.mode));
   const [preview, show] = useState(false);
   const [rights, declare] = useState(false);
@@ -109,13 +119,15 @@ function Editor({ expectedOwner, lid, initial, close }: Props & { initial: Revis
   const amount = (value: number) => priceInput(value, state.mode) + " " + unit;
   const dirty = !sameRevision(draft, state.draft ?? state.live);
   const changed = !sameRevision(draft, state.live);
-  const valid = revisionInput.safeParse({
-    ...identity,
-    action: "save",
-    token: state.token,
-    payload: draft,
-    rights: false,
-  }).success;
+  const valid =
+    validExtras(details.extras) &&
+    revisionInput.safeParse({
+      ...identity,
+      action: "save",
+      token: state.token,
+      payload: draft,
+      rights: false,
+    }).success;
   const confirmExit = () => !busy && (!dirty || window.confirm("尚有未儲存的修改，確定離開？"));
   useBlocker({
     enableBeforeUnload: () => dirty || busy,
@@ -123,6 +135,7 @@ function Editor({ expectedOwner, lid, initial, close }: Props & { initial: Revis
   });
   function replace(d: Revision) {
     edit(d);
+    detail(splitDetails(d.description));
     price(priceInput(d.price, state.mode));
     declare(false);
   }
@@ -245,6 +258,7 @@ function Editor({ expectedOwner, lid, initial, close }: Props & { initial: Revis
         <p>目前公開 · {amount(state.live.price)}</p>
         <p className="mt-2 text-sm">修改只存私人草稿，確認更新後才會公開。</p>
       </div>
+      {facts && <ReportBadge facts={{ ...facts, description: draft.description }} />}
       <p role="status" className="text-sm">
         {progress ||
           (saving
@@ -252,7 +266,7 @@ function Editor({ expectedOwner, lid, initial, close }: Props & { initial: Revis
             : dirty
               ? valid
                 ? "尚未儲存"
-                : "請確認價格、標題與文案，勿填外站連結或精確座標。"
+                : "請確認價格、標題與補充資料，文案合計限一萬字。勿填外站連結或精確座標。"
               : state.draft
                 ? "私人草稿已儲存"
                 : "與公開版本一致")}
@@ -309,11 +323,18 @@ function Editor({ expectedOwner, lid, initial, close }: Props & { initial: Revis
               className={field}
               rows={6}
               maxLength={10000}
-              value={draft.description}
-              onChange={(e) => edit({ ...draft, description: e.target.value })}
+              value={details.text}
+              onChange={(e) => updateDetails(e.target.value, details.extras)}
             />
           </label>
-          <p className="text-sm">請保留物件補充的欄位格式。勿公開精確地址或私人聯絡資料。</p>
+          <p className="text-sm">勿公開精確地址或私人聯絡資料。</p>
+          <ListingExtras
+            value={details.extras}
+            change={(extras) => updateDetails(details.text, extras)}
+          />
+          {!validExtras(details.extras) && (
+            <p role="alert">請確認管理費、地標名稱及路程。未完成的地標可移除。</p>
+          )}
           <label>
             新增物件照片（含備用 {state.pool.length}/30）
             <input

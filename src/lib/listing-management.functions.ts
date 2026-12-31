@@ -29,7 +29,9 @@ export const getListingDashboard = createServerFn({ method: "POST" })
         .eq("status", status);
     let list = supabase
       .from("property_listings")
-      .select("id, title, status, transaction_type, price_twd, area_ping, updated_at")
+      .select(
+        "id, title, status, transaction_type, price_twd, area_ping, updated_at, floor, total_floors, building_age_years",
+      )
       .eq("agent_id", userId);
     if (data.status !== "all") list = list.eq("status", data.status);
     const [draft, published, unlisted, benefit, rows] = await Promise.all([

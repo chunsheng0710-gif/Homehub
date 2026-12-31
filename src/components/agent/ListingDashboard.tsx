@@ -151,6 +151,7 @@ export function ListingDashboard({
         key={userId + revision}
         expectedOwner={userId}
         lid={revision}
+        facts={query.data?.rows.find((row) => row.id === revision)}
         close={(applied) => {
           if (applied) {
             toast.success("公開版本已更新");

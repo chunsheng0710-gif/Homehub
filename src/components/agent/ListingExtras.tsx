@@ -1,3 +1,4 @@
+import { DisclosureFields } from "./DisclosureFields";
 import { amenities, aspects, features, type Extras } from "@/lib/listing-area";
 const field = "block mt-1 w-full min-w-0 rounded-lg border bg-background px-2 py-3 text-base";
 export function ListingExtras({
@@ -9,6 +10,7 @@ export function ListingExtras({
 }) {
   return (
     <div className="sm:col-span-2 min-w-0 space-y-4">
+      <DisclosureFields value={e.answers ?? {}} change={(answers) => change({ ...e, answers })} />
       <details>
         <summary className="cursor-pointer py-3 font-semibold">設備、管理費與採光（選填）</summary>
         <div className="flex flex-wrap gap-2">

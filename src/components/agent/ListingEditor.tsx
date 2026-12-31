@@ -1,3 +1,5 @@
+import { ReportBadge } from "@/components/property/ListingReport";
+import { type Facts } from "@/lib/listing-completeness";
 import { ListingReference } from "@/components/property/ListingReference";
 import { ListingArea } from "@/components/property/ListingArea";
 import { ListingExtras } from "./ListingExtras";
@@ -146,6 +148,27 @@ function DraftForm({
   const [draftId, setDraftId] = useState(listingId);
   const [queue, setQueue] = useState<File[]>([]);
   const [details] = useState(() => splitDetails(initial?.description ?? ""));
+  const [facts, setFacts] = useState<Facts>({
+    floor: initial?.floor ?? null,
+    total_floors: initial?.total_floors ?? null,
+    building_age_years: initial?.building_age_years ?? null,
+    description: details.text,
+  });
+  function refreshFacts(f: HTMLFormElement) {
+    const read = (key: string) => {
+      const input = f.elements.namedItem(key);
+      return input instanceof HTMLInputElement && input.validity.valid && input.value !== ""
+        ? input.valueAsNumber
+        : null;
+    };
+    const body = f.elements.namedItem("description");
+    setFacts({
+      floor: read("floor"),
+      total_floors: read("total_floors"),
+      building_age_years: read("building_age_years"),
+      description: body instanceof HTMLTextAreaElement ? body.value : "",
+    });
+  }
   const [extras, setExtras] = useState(details.extras);
   const [street, setStreet] = useState(initial?.street_label ?? "");
   function updateExtras(value: Extras) {
@@ -310,7 +333,10 @@ function DraftForm({
           changed.current = true;
         editEpoch.current++;
         setSummary("");
-        if (form.current && step === 1) setMissing(incomplete(form.current));
+        if (form.current && step === 1) {
+          setMissing(incomplete(form.current));
+          refreshFacts(form.current);
+        }
         if (issue) {
           setIssue("");
           setError("");
@@ -469,6 +495,17 @@ function DraftForm({
             />
           )}
         </section>
+      )}
+      {step !== 0 && (
+        <div className="my-4 space-y-2">
+          <h3 className="font-semibold">買方看到的補充資訊</h3>
+          <ReportBadge
+            facts={{ ...facts, description: composeDetails(facts.description ?? "", extras) }}
+          />
+          <p className="text-xs text-muted-foreground">
+            補充資料不影響上架資格。屋況據實填寫即可，未填或待確認不計入。
+          </p>
+        </div>
       )}
       <div hidden={step !== 1} className="space-y-4">
         {" "}

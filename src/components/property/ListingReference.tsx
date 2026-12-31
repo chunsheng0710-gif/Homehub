@@ -20,7 +20,7 @@ export function ListingReference({ id }: { id: string }) {
     >
       <Copy className="size-4 shrink-0" />
       <span>
-        物件編號 <span className="break-all font-mono">{ref}</span>
+        物件編號 <span className="block break-all font-mono tracking-tight">{ref}</span>
       </span>
     </button>
   );

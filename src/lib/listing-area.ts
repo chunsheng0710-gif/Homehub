@@ -1,3 +1,4 @@
+import { questions, validAnswers, type Answers } from "./listing-disclosure";
 import { isRegisteredArea } from "@/data/administrative-areas";
 export const amenities = [
   "超商",
@@ -22,7 +23,13 @@ export const features = [
   "獨立電表",
 ] as const;
 export type Stop = { kind: (typeof amenities)[number]; name: string; walk: string; drive: string };
-export type Extras = { stops: Stop[]; tags: string[]; fee: string; aspect: string };
+export type Extras = {
+  answers?: Answers;
+  stops: Stop[];
+  tags: string[];
+  fee: string;
+  aspect: string;
+};
 export const aspects = ["東", "東南", "南", "西南", "西", "西北", "北", "東北"];
 export const blankExtras = (): Extras => ({ stops: [], tags: [], fee: "", aspect: "" });
 const marker = "【物件補充｜刊登者提供】";
@@ -36,6 +43,7 @@ export function validStop(name: string) {
 }
 export function validExtras(e: Extras) {
   return (
+    validAnswers(e.answers) &&
     e.stops.length <= 8 &&
     e.stops.every(
       (s) => amenities.includes(s.kind) && validStop(s.name) && number(s.walk) && number(s.drive),
@@ -50,6 +58,9 @@ export function composeDetails(text: string, e: Extras) {
     e.tags.length ? "設備：" + e.tags.join("、") : "",
     e.fee ? "每月管理費：" + e.fee + " 元" : "",
     e.aspect ? "主要採光面：" + e.aspect : "",
+    ...questions.map((q) =>
+      e.answers?.[q.key] ? "揭露｜" + q.label + "｜" + e.answers[q.key] : "",
+    ),
     ...e.stops.map((s) =>
       [
         s.kind,
@@ -72,7 +83,12 @@ export function splitDetails(text: string) {
     if (line.startsWith("設備：")) extras.tags = line.slice(3).split("、");
     else if (line.startsWith("每月管理費：")) extras.fee = line.slice(6, -2);
     else if (line.startsWith("主要採光面：")) extras.aspect = line.slice(6);
-    else {
+    else if (line.startsWith("揭露｜")) {
+      const [, label, value] = line.split("｜");
+      const q = questions.find((x) => x.label === label);
+      if (!q || !value) return fallback;
+      extras.answers = { ...extras.answers, [q.key]: value };
+    } else {
       const [kind, name, walk, drive] = line.split("｜");
       const k = amenities.find((a) => a === kind);
       if (!k || !name || !walk || !drive) return fallback;
