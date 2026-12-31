@@ -54,7 +54,7 @@ export function PublicListingPhotos({
         aria-label="照片載入中"
         className={
           cover
-            ? "av-skeleton aspect-[16/10]"
+            ? "av-skeleton w-full aspect-[16/10] max-sm:max-h-[160px]"
             : "av-skeleton aspect-[4/3] md:aspect-[16/9] rounded-xl"
         }
       />
@@ -64,7 +64,7 @@ export function PublicListingPhotos({
       <div
         className={
           "av-photo-empty grid content-center justify-items-center gap-2 text-sm " +
-          (cover ? "aspect-[16/10]" : "aspect-[4/3] md:aspect-[16/9]")
+          (cover ? "w-full aspect-[16/10] max-sm:max-h-[160px]" : "aspect-[4/3] md:aspect-[16/9]")
         }
       >
         暫時無法載入照片
@@ -77,7 +77,7 @@ export function PublicListingPhotos({
     <div
       className={
         "av-photo-empty flex items-center justify-center gap-2 rounded-xl text-muted-foreground " +
-        (cover ? "aspect-[16/10]" : "aspect-[4/3] md:aspect-[16/9]")
+        (cover ? "w-full aspect-[16/10] max-sm:max-h-[160px]" : "aspect-[4/3] md:aspect-[16/9]")
       }
     >
       <Home className="size-8" /> 尚無公開照片
@@ -88,7 +88,10 @@ export function PublicListingPhotos({
 function Cover({ ids, base, title }: { ids: string[]; base: string; title: string }) {
   const [index, setIndex] = useState(0);
   return (
-    <div className="av-cover relative" style={{ height: "auto", aspectRatio: "16 / 10" }}>
+    <div
+      className="av-cover relative w-full aspect-[16/10] max-sm:max-h-[160px]"
+      style={{ height: "auto" }}
+    >
       <div
         className="flex h-full snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
         tabIndex={0}
