@@ -1,3 +1,4 @@
+import { CaseNotice } from "@/components/trust/Cases";
 import { Match } from "@/components/Match";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -147,6 +148,7 @@ function AccountContent({ userId }: { userId: string }) {
             </a>
           </div>
           <div className="grid grid-cols-2 gap-2">
+            <CaseNotice owner={userId} />
             <NoticeLink userId={userId} scope="consumer" />
             {data.roles.includes("agent") && <NoticeLink userId={userId} scope="agent" />}
           </div>

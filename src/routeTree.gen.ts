@@ -17,6 +17,7 @@ import { Route as BuyRouteImport } from './routes/buy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RentRouteImport } from './routes/rent'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TrustRouteImport } from './routes/trust'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as PropertyIdRouteImport } from './routes/property.$id'
 
@@ -59,6 +60,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrustRoute = TrustRouteImport.update({
+  id: '/trust',
+  path: '/trust',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/trust': typeof TrustRoute
   '/account': typeof AuthenticatedAccountRoute
   '/property/$id': typeof PropertyIdRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/trust': typeof TrustRoute
   '/account': typeof AuthenticatedAccountRoute
   '/property/$id': typeof PropertyIdRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/trust': typeof TrustRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/property/$id': typeof PropertyIdRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rent'
     | '/reset-password'
+    | '/trust'
     | '/account'
     | '/property/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rent'
     | '/reset-password'
+    | '/trust'
     | '/account'
     | '/property/$id'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/rent'
     | '/reset-password'
+    | '/trust'
     | '/_authenticated/account'
     | '/property/$id'
   fileRoutesById: FileRoutesById
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   RentRoute: typeof RentRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TrustRoute: typeof TrustRoute
   PropertyIdRoute: typeof PropertyIdRoute
 }
 
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/trust': {
+      id: '/trust'
+      path: '/trust'
+      fullPath: '/trust'
+      preLoaderRoute: typeof TrustRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
@@ -249,6 +269,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   RentRoute: RentRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TrustRoute: TrustRoute,
   PropertyIdRoute: PropertyIdRoute,
 }
 export const routeTree = rootRouteImport

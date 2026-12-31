@@ -1,3 +1,4 @@
+import { CaseDesk } from "@/components/trust/Cases";
 import { AdReview } from "./AdReview";
 import { Performance } from "@/components/agent/Performance";
 import { FounderStorage } from "./FounderStorage";
@@ -93,6 +94,10 @@ export function FounderHQ({ userId }: { userId: string }) {
         <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
       </div>
       <div id="founder-review" className="av-anchor">
+        <details className="av-surface p-4">
+          <summary className="py-3 font-semibold">信任中心案件審核</summary>
+          <CaseDesk owner={userId} staff />
+        </details>
         <FounderReviewEntry key={userId + "-review"} userId={userId} />
       </div>
       <div id="founder-carina" className="av-anchor">
