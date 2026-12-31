@@ -8,7 +8,12 @@ import { publishHint } from "@/lib/publication-check";
 import { ratio } from "@/lib/member-picks";
 import { closeListing } from "@/lib/insights.functions";
 import { ListingShare } from "@/components/property/ListingShare";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
+const Workbench = lazy(() =>
+  import("../agent-workbench/AgentWorkbenchEntry").then((m) => ({
+    default: m.AgentWorkbenchEntry,
+  })),
+);
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -107,6 +112,7 @@ export function ListingDashboard({
   const [issue, setIssue] = useState({ id: "", text: "" });
   const [declaration, declare] = useState("");
   const [sharing, setSharing] = useState("");
+  const [work, openWork] = useState(false);
   const [showPro, setShowPro] = useState(false);
   const [status, setStatus] = useState<Filter>("all");
   const [page, setPage] = useState(0);
@@ -267,6 +273,25 @@ export function ListingDashboard({
             userId={userId}
             listingId={photoListing}
           />
+        </div>
+      )}
+      {editor === undefined && !photoListing && (
+        <div className="space-y-4">
+          <Button variant="outline" aria-expanded={work} onClick={() => openWork(!work)}>
+            {work ? "收合專業工作台" : "房仲專業工作台"}
+          </Button>
+          {work && (
+            <Suspense fallback={<p role="status">讀取工作台…</p>}>
+              <Workbench
+                openListing={(id, filter, p) => {
+                  setStatus(filter);
+                  setPage(p);
+                  focusRow(id);
+                  openWork(false);
+                }}
+              />
+            </Suspense>
+          )}
         </div>
       )}
       <div id="agent-tools" className="av-anchor av-action-row">

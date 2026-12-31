@@ -78,3 +78,11 @@ export function activeFilterCount(s: SearchParams): number {
     ["city", "district", "type", "minPrice", "maxPrice", "minArea", "maxArea", "beds", "q"] as const
   ).filter((k) => s[k] !== undefined).length;
 }
+
+// A detail opened from search can return using browser history (including restored scroll).
+// Direct links and new tabs instead use the validated URL filters.
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    productSearchOrigin?: boolean;
+  }
+}

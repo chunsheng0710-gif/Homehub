@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { DISTRICTS, PROPERTY_TYPE_NAMES } from "@/data/districts";
 import { ADMINISTRATIVE_CITIES, districtsForCity } from "@/data/administrative-areas";
 import { normalizeDistrict } from "@/lib/location";
@@ -43,11 +44,13 @@ function NumSelect({
         className={selectCls}
       >
         <option value="">{label.includes("最低") ? "不限（最低）" : "不限（最高）"}</option>
-        {steps.map((n) => (
-          <option key={n} value={n}>
-            {fmt(n)}
-          </option>
-        ))}
+        {[...new Set(value === undefined ? steps : [...steps, value])]
+          .sort((a, b) => a - b)
+          .map((n) => (
+            <option key={n} value={n}>
+              {fmt(n)}
+            </option>
+          ))}
       </select>
     </div>
   );
@@ -62,6 +65,7 @@ export function FilterPanel({
   mode: TransactionType;
   onChange: (patch: Partial<SearchParams>) => void;
 }) {
+  const prefix = useId();
   const priceLabel = mode === "sale" ? "總價" : "月租金";
   const groupTitle = "mb-2 text-sm font-semibold text-primary";
   const legacy = DISTRICTS.find((entry) => entry.id === search.district);
@@ -69,13 +73,14 @@ export function FilterPanel({
   return (
     <div className="space-y-6">
       <div>
-        <label htmlFor="f-q" className={groupTitle + " block"}>
+        <label htmlFor={prefix + "-f-q"} className={groupTitle + " block"}>
           關鍵字
         </label>
         <input
-          id="f-q"
+          id={prefix + "-f-q"}
           value={search.q ?? ""}
           onChange={(e) => onChange({ q: e.target.value || undefined })}
+          maxLength={50}
           placeholder="物件編號或標題關鍵字"
           className={selectCls + " placeholder:text-muted-foreground"}
         />
@@ -115,7 +120,7 @@ export function FilterPanel({
         <legend className={groupTitle}>{priceLabel}</legend>
         <div className="grid grid-cols-2 gap-2">
           <NumSelect
-            id="f-minPrice"
+            id={prefix + "-f-minPrice"}
             label={`最低${priceLabel}`}
             value={search.minPrice}
             steps={PRICE_STEPS[mode]}
@@ -123,7 +128,7 @@ export function FilterPanel({
             onChange={(v) => onChange({ minPrice: v })}
           />
           <NumSelect
-            id="f-maxPrice"
+            id={prefix + "-f-maxPrice"}
             label={`最高${priceLabel}`}
             value={search.maxPrice}
             steps={PRICE_STEPS[mode]}
@@ -136,7 +141,7 @@ export function FilterPanel({
         <legend className={groupTitle}>坪數</legend>
         <div className="grid grid-cols-2 gap-2">
           <NumSelect
-            id="f-minArea"
+            id={prefix + "-f-minArea"}
             label="最低坪數"
             value={search.minArea}
             steps={AREA_STEPS}
@@ -144,7 +149,7 @@ export function FilterPanel({
             onChange={(v) => onChange({ minArea: v })}
           />
           <NumSelect
-            id="f-maxArea"
+            id={prefix + "-f-maxArea"}
             label="最高坪數"
             value={search.maxArea}
             steps={AREA_STEPS}
@@ -173,11 +178,11 @@ export function FilterPanel({
         </div>
       </fieldset>
       <div>
-        <label htmlFor="f-type" className={groupTitle + " block"}>
+        <label htmlFor={prefix + "-f-type"} className={groupTitle + " block"}>
           建物類型
         </label>
         <select
-          id="f-type"
+          id={prefix + "-f-type"}
           value={search.type ?? ""}
           onChange={(e) => onChange({ type: e.target.value || undefined })}
           className={selectCls}

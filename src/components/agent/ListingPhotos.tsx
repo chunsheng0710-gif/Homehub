@@ -30,6 +30,7 @@ export function ListingPhotos({
   const [selected, select] = useState<string[]>([]);
   const [remaining, resume] = useState<File[]>([]);
   const [progress, setProgress] = useState("");
+  const [batch, setBatch] = useState<{ confirmed: number; total: number } | null>(null);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -52,6 +53,7 @@ export function ListingPhotos({
     if (running.current) return;
     running.current = true;
     setProgress("");
+    setBatch(null);
     onBusy(true);
     setBusy(true);
     setError("");
@@ -109,11 +111,13 @@ export function ListingPhotos({
     if (disabled || !files.length || running.current) return;
     if (files.length > 30 - photos.length) {
       setProgress("");
+      setBatch(null);
       setError("尚可加入 " + (30 - photos.length) + " 張，請減少選取數量。");
       return;
     }
     void act(async () => {
       resume([]);
+      setBatch({ confirmed: 0, total: files.length });
       let uploaded = 0;
       const skipped: string[] = [];
       for (const [index, file] of files.entries()) {
@@ -185,6 +189,7 @@ export function ListingPhotos({
             return;
           }
           uploaded++;
+          setBatch({ confirmed: uploaded, total: files.length });
         } catch {
           setProgress("已確認 " + uploaded + " 張");
           setError(
@@ -306,6 +311,22 @@ export function ListingPhotos({
           >
             清除待上傳照片
           </Button>
+        </div>
+      )}
+      {batch && (
+        <div className="space-y-1 rounded-xl bg-secondary p-3">
+          <div className="flex justify-between gap-2 text-sm font-semibold">
+            <span>已確認上傳</span>
+            <span className="tabular-nums">
+              {batch.confirmed} / {batch.total} 張
+            </span>
+          </div>
+          <progress
+            aria-label="本批已確認上傳"
+            value={batch.confirmed}
+            max={batch.total}
+            className="block h-2 w-full"
+          />
         </div>
       )}
       {progress && <p role="status">{progress}</p>}
@@ -441,6 +462,19 @@ export function ListingPhotos({
             }
           >
             向前移動
+          </Button>
+          <Button
+            type="button"
+            disabled={busy || index === ready.length - 1 || ready.length !== photos.length}
+            onClick={() =>
+              void act(() => {
+                const ids = ready.map((p) => p.id);
+                [ids[index], ids[index + 1]] = [ids[index + 1]!, ids[index]!];
+                return reorderPhotos({ data: { ...identity, ids } });
+              })
+            }
+          >
+            向後移動
           </Button>
           <Button
             type="button"

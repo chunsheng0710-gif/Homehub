@@ -19,7 +19,7 @@ export function publicSearchQuery(search: SearchParams, mode: TransactionType, l
   return queryOptions({
     ...publicFreshness,
     queryKey: [...PUBLIC_QUERY_KEY, "search", mode, search, limit],
-    queryFn: () => searchPublicListings(search, mode, limit),
+    queryFn: ({ signal }) => searchPublicListings(search, mode, limit, signal),
   });
 }
 
@@ -27,7 +27,7 @@ export function publicDetailQuery(id: string) {
   return queryOptions({
     ...publicFreshness,
     queryKey: [...PUBLIC_QUERY_KEY, "detail", id],
-    queryFn: () => getPublicListing(id),
+    queryFn: ({ signal }) => getPublicListing(id, signal),
   });
 }
 

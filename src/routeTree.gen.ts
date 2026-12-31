@@ -15,10 +15,12 @@ import { Route as AgentRouteImport } from './routes/agent'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BuyRouteImport } from './routes/buy'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as OwnerToolsRouteImport } from './routes/owner-tools'
 import { Route as RentRouteImport } from './routes/rent'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TrustRouteImport } from './routes/trust'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedBuyerRouteImport } from './routes/_authenticated/buyer'
 import { Route as PropertyIdRouteImport } from './routes/property.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -50,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OwnerToolsRoute = OwnerToolsRouteImport.update({
+  id: '/owner-tools',
+  path: '/owner-tools',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RentRoute = RentRouteImport.update({
   id: '/rent',
   path: '/rent',
@@ -70,6 +77,11 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBuyerRoute = AuthenticatedBuyerRouteImport.update({
+  id: '/buyer',
+  path: '/buyer',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const PropertyIdRoute = PropertyIdRouteImport.update({
   id: '/property/$id',
   path: '/property/$id',
@@ -82,10 +94,12 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/login': typeof LoginRoute
+  '/owner-tools': typeof OwnerToolsRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/buyer': typeof AuthenticatedBuyerRoute
   '/property/$id': typeof PropertyIdRoute
 }
 export interface FileRoutesByTo {
@@ -94,10 +108,12 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/login': typeof LoginRoute
+  '/owner-tools': typeof OwnerToolsRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/buyer': typeof AuthenticatedBuyerRoute
   '/property/$id': typeof PropertyIdRoute
 }
 export interface FileRoutesById {
@@ -108,10 +124,12 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/buy': typeof BuyRoute
   '/login': typeof LoginRoute
+  '/owner-tools': typeof OwnerToolsRoute
   '/rent': typeof RentRoute
   '/reset-password': typeof ResetPasswordRoute
   '/trust': typeof TrustRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/buyer': typeof AuthenticatedBuyerRoute
   '/property/$id': typeof PropertyIdRoute
 }
 export interface FileRouteTypes {
@@ -122,10 +140,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/buy'
     | '/login'
+    | '/owner-tools'
     | '/rent'
     | '/reset-password'
     | '/trust'
     | '/account'
+    | '/buyer'
     | '/property/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -134,10 +154,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/buy'
     | '/login'
+    | '/owner-tools'
     | '/rent'
     | '/reset-password'
     | '/trust'
     | '/account'
+    | '/buyer'
     | '/property/$id'
   id:
     | '__root__'
@@ -147,10 +169,12 @@ export interface FileRouteTypes {
     | '/auth'
     | '/buy'
     | '/login'
+    | '/owner-tools'
     | '/rent'
     | '/reset-password'
     | '/trust'
     | '/_authenticated/account'
+    | '/_authenticated/buyer'
     | '/property/$id'
   fileRoutesById: FileRoutesById
 }
@@ -161,6 +185,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   BuyRoute: typeof BuyRoute
   LoginRoute: typeof LoginRoute
+  OwnerToolsRoute: typeof OwnerToolsRoute
   RentRoute: typeof RentRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TrustRoute: typeof TrustRoute
@@ -211,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/owner-tools': {
+      id: '/owner-tools'
+      path: '/owner-tools'
+      fullPath: '/owner-tools'
+      preLoaderRoute: typeof OwnerToolsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rent': {
       id: '/rent'
       path: '/rent'
@@ -239,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/buyer': {
+      id: '/_authenticated/buyer'
+      path: '/buyer'
+      fullPath: '/buyer'
+      preLoaderRoute: typeof AuthenticatedBuyerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/property/$id': {
       id: '/property/$id'
       path: '/property/$id'
@@ -251,10 +290,12 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedBuyerRoute: typeof AuthenticatedBuyerRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedBuyerRoute: AuthenticatedBuyerRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -267,6 +308,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   BuyRoute: BuyRoute,
   LoginRoute: LoginRoute,
+  OwnerToolsRoute: OwnerToolsRoute,
   RentRoute: RentRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TrustRoute: TrustRoute,

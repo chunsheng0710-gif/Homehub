@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { SlidersHorizontal, SearchX } from "lucide-react";
 import {
   Sheet,
@@ -13,6 +13,7 @@ import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 import type { PublicListing } from "@/lib/public-listings";
 import { FilterPanel } from "./FilterPanel";
 import { activeFilterCount, type SearchParams } from "@/lib/search-params";
+import { restoreSearchScroll } from "@/lib/search-return";
 import type { TransactionType } from "@/types/listing";
 
 const SORT_LABELS = (mode: TransactionType) => ({
@@ -50,6 +51,12 @@ export function SearchPage({
   onClear,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const historyKey = useLocation({
+    select: (location) => location.state.__TSR_key ?? location.state.key,
+  });
+  useEffect(() => {
+    restoreSearchScroll(!loading && !failed && listings.length > 0);
+  }, [historyKey, listings.length, loading, failed]);
   const count = activeFilterCount(search);
   const sorts = SORT_LABELS(mode);
   return (
@@ -151,7 +158,12 @@ export function SearchPage({
             </div>
           ) : listings.length > 0 ? (
             <div className="[&>div]:lg:grid-cols-2 [&>div]:xl:grid-cols-3">
-              <PublicListingGrid tools listings={listings} />
+              <PublicListingGrid
+                key={JSON.stringify(search)}
+                tools
+                listings={listings}
+                returnSearch={search}
+              />
             </div>
           ) : (
             <div className="av-empty px-6 py-12 text-center">

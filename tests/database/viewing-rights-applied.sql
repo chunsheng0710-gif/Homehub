@@ -55,6 +55,9 @@ insert into auth.users(id,email) values('80000000-0000-4000-8000-000000000001','
 \ir ad-proof.sql
 \ir ../../scripts/release/trust.sql
 \ir trust.sql
+\ir ../../scripts/release/private-plans.sql
+\ir private-plans.sql
+\ir ../../scripts/release/private-plans-rollback.sql
 \ir ../../scripts/release/trust-rollback.sql
 \ir ../../scripts/release/ad-proof-rollback.sql
 \ir ../../scripts/release/agent-reopen-rollback.sql

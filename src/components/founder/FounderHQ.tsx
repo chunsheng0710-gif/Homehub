@@ -1,4 +1,5 @@
 import { CaseDesk } from "@/components/trust/Cases";
+import { AnonymousAnalytics } from "./AnonymousAnalytics";
 import { AdReview } from "./AdReview";
 import { Performance } from "@/components/agent/Performance";
 import { FounderStorage } from "./FounderStorage";
@@ -91,6 +92,7 @@ export function FounderHQ({ userId }: { userId: string }) {
       </nav>
       <div id="founder-overview" className="av-anchor">
         <Performance userId={userId} lid={null} />
+        <AnonymousAnalytics key={userId} userId={userId} />
         <FounderPanel key={userId} userId={userId} search={search} setSearch={setSearch} />
       </div>
       <div id="founder-review" className="av-anchor">

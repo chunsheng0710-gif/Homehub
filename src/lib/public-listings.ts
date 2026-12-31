@@ -48,6 +48,7 @@ export async function searchPublicListings(
   raw: SearchParams,
   mode: TransactionType,
   limit = PAGE_SIZE,
+  signal?: AbortSignal,
 ) {
   const p = publicSearchPlan(raw, mode, limit);
   if (p.invalidLocation) return { listings: [], total: 0, page: p.page, size: p.size };
@@ -71,6 +72,7 @@ export async function searchPublicListings(
   const id = p.q && listingIdFromRef(p.q);
   if (id) q = q.eq("id", id);
   else if (p.q) q = q.ilike("title", "%" + p.q.replace(/[\\%_*]/g, "\\$&") + "%");
+  if (signal) q = q.abortSignal(signal);
   const result = await q
     .order(p.column, { ascending: p.ascending, nullsFirst: false })
     .order("id", { ascending: true })
@@ -84,13 +86,13 @@ export function isPublicListingId(id: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 }
 
-export async function getPublicListing(id: string): Promise<PublicListing | null> {
+export async function getPublicListing(
+  id: string,
+  signal?: AbortSignal,
+): Promise<PublicListing | null> {
   if (!isPublicListingId(id)) return null;
-  const result = await supabase
-    .from("public_property_listings")
-    .select(PUBLIC_COLUMNS)
-    .eq("id", id)
-    .maybeSingle();
+  const query = supabase.from("public_property_listings").select(PUBLIC_COLUMNS).eq("id", id);
+  const result = await (signal ? query.abortSignal(signal) : query).maybeSingle();
   if (result.error) throw new Error("公開物件載入失敗");
   return result.data as unknown as PublicListing | null;
 }

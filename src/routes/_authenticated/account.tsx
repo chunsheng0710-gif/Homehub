@@ -213,6 +213,14 @@ function AccountContent({ userId }: { userId: string }) {
       {data.profile.status === "active" && <FounderHQ key={userId} userId={userId} />}
       {data.profile.status === "active" && (
         <div id="account-search" className="av-anchor">
+          {import.meta.env["VITE_BUYER_WORKSPACE"] === "1" && (
+            <a
+              className="block my-4 rounded-2xl bg-primary text-primary-foreground p-4"
+              href="/buyer"
+            >
+              購屋決策中心 · 智慧搜尋、計畫與比較 →
+            </a>
+          )}
           <Match key={"match" + userId} userId={userId} />
           <MemberWorkspace key={userId} userId={userId} />
         </div>

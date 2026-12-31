@@ -1,4 +1,4 @@
-// ARELVONI 5.6.0. No runtime caches or storage of request/response data.
+// ARELVONI data5 candidate. No runtime caches or storage of request/response data.
 // Only public navigation failures receive the embedded, account-independent fallback.
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 self.addEventListener("message", (event) => {
@@ -9,9 +9,11 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET" || req.mode !== "navigate" || req.headers.has("Authorization")) return;
   const url = new URL(req.url);
+  const market = /^\/market-report(?:\/(?:%[0-9A-F]{2}){6,30}){0,2}$/i.test(url.pathname);
   if (
     url.origin !== self.location.origin ||
-    !/^\/(?:buy|rent|property\/[a-f0-9-]{36})?$/.test(url.pathname)
+    (!/^\/(?:buy|rent|property\/[a-f0-9-]{36})?$/.test(url.pathname) && !market) ||
+    (market && url.search)
   )
     return;
   const views = url.searchParams.getAll("view");
@@ -50,6 +52,7 @@ self.addEventListener("fetch", (event) => {
           "Cache-Control": "no-store",
           "Referrer-Policy": "no-referrer",
           "X-Content-Type-Options": "nosniff",
+          "X-Robots-Tag": "noindex, nofollow",
           "Content-Security-Policy":
             "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
         },

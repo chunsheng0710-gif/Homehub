@@ -1,5 +1,13 @@
 import { mapFrame, embedKey } from "@/lib/embed-map";
 import { lazy, Suspense, useState } from "react";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Footprints, Car, MapPinned, ArrowUpRight } from "lucide-react";
 import { amenities, publicOrigin, mapSearch, routeLink, type Extras } from "@/lib/listing-area";
 import { normalizeCity, normalizeDistrict } from "@/lib/location";
@@ -27,6 +35,7 @@ export function ListingArea({
   const [kind, filter] = useState<(typeof amenities)[number] | "">("");
   const [satellite, layer] = useState(false);
   const [consent, allow] = useState(false);
+  const [expanded, expand] = useState(false);
   const frame = mapFrame(embedKey, origin, satellite, kind);
   const stops = extras.stops.filter((s) => !kind || s.kind === kind);
   const walking = mode === "walking";
@@ -66,34 +75,87 @@ export function ListingArea({
                     type="button"
                     className={link + " text-foreground"}
                     aria-expanded={consent}
-                    onClick={() => allow(!consent)}
+                    onClick={() => {
+                      allow(!consent);
+                      if (consent) expand(false);
+                    }}
                   >
                     {consent ? "關閉 Google 地圖" : "同意並載入 Google 地圖"}
                   </button>
                   {consent && (
                     <>
-                      <button
-                        type="button"
-                        className="min-h-11 px-3"
-                        onClick={() => layer(!satellite)}
-                      >
-                        {satellite ? "切換一般地圖" : "切換衛星地圖"}
-                      </button>
-                      <iframe
-                        title="Google 地圖 · 概略位置"
-                        className="h-[55svh] min-h-80 w-full rounded-xl border-0"
-                        loading="lazy"
-                        allowFullScreen
-                        referrerPolicy="strict-origin"
-                        src={frame}
-                      />
-                      <p className="text-xs">若無法載入，可使用下方外開地圖。</p>
+                      <Dialog open={expanded} onOpenChange={expand}>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className={link + " text-foreground"}
+                            onClick={() => layer(!satellite)}
+                            aria-pressed={satellite}
+                          >
+                            {satellite ? "切換一般地圖" : "切換衛星地圖"}
+                          </button>
+                          <DialogTrigger asChild>
+                            <button type="button" className={link + " text-foreground"}>
+                              全螢幕 Google 地圖
+                            </button>
+                          </DialogTrigger>
+                        </div>
+                        {!expanded && (
+                          <iframe
+                            title="Google 地圖 · 概略位置"
+                            className="h-[60svh] min-h-80 w-full rounded-xl border-0 lg:h-[32rem]"
+                            loading="lazy"
+                            allowFullScreen
+                            referrerPolicy="strict-origin"
+                            src={frame}
+                          />
+                        )}
+                        <DialogContent className="flex h-[100dvh] max-w-none flex-col gap-2 rounded-none border-0 p-3 sm:rounded-none">
+                          <DialogTitle className="pr-10">全螢幕 Google 地圖</DialogTitle>
+                          <DialogDescription>概略公開區域 · 非精確門牌</DialogDescription>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              className={link}
+                              type="button"
+                              aria-pressed={satellite}
+                              onClick={() => layer(!satellite)}
+                            >
+                              {satellite ? "切換一般地圖" : "切換衛星地圖"}
+                            </button>
+                            <DialogClose asChild>
+                              <button type="button" className={link}>
+                                返回物件
+                              </button>
+                            </DialogClose>
+                            <a
+                              className={link}
+                              href={mapSearch(origin, kind || undefined)}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              外開 Google 地圖 <ArrowUpRight size={14} />
+                            </a>
+                          </div>
+                          {expanded && (
+                            <iframe
+                              title="Google 地圖 · 全螢幕概略位置"
+                              className="min-h-0 w-full flex-1 rounded-xl border-0"
+                              allowFullScreen
+                              referrerPolicy="strict-origin"
+                              src={frame}
+                            />
+                          )}
+                        </DialogContent>
+                      </Dialog>
+                      <p className="text-xs">
+                        可直接拖曳、縮放與全螢幕查看。若無法載入，請使用下方外開地圖。
+                      </p>
                     </>
                   )}
                 </>
               ) : (
                 <p className="text-sm font-semibold">
-                  街道與衛星影像請外開 Google 地圖。站內提供行政區界。
+                  目前站內提供行政區界；街道與衛星影像可外開 Google 地圖。
                 </p>
               )}
               <p className="text-xs tracking-widest text-[#87CEFA]">公開範圍 · 非精確門牌</p>

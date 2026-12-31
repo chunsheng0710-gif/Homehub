@@ -1,3 +1,4 @@
+import { AnonymousUsage } from "./AnonymousUsage";
 import { RightsHelp } from "./RightsHelp";
 import { Logo } from "./Logo";
 
@@ -6,7 +7,22 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-secondary/70 pb-24 md:pb-0">
       <div className="mx-auto max-w-6xl space-y-4 px-5 py-10">
         <Logo />
+        <nav aria-label="延伸工具" className="flex flex-wrap gap-4">
+          <a className="py-3 underline" href="/owner-tools">
+            屋主準備中心
+          </a>
+          <a className="py-3 underline" href="/market-report">
+            區域行情報告
+          </a>
+        </nav>
         <RightsHelp />
+        <AnonymousUsage />
+        <a
+          className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
+          href="/market-report"
+        >
+          全台區域成交行情與官方資料
+        </a>
         <details className="av-install max-w-xl rounded-2xl border bg-background px-4">
           <summary className="flex min-h-14 cursor-pointer items-center gap-3 font-semibold text-primary">
             <img src="/app-180.png" alt="" width="32" height="32" className="rounded-lg" />
