@@ -11,11 +11,13 @@ import type { Database } from "@/integrations/supabase/types";
 import { validateSearchParams, type SearchParams } from "@/lib/search-params";
 import type { TransactionType } from "@/types/listing";
 
-export type PublicListing = Database["public"]["Views"]["public_property_listings"]["Row"];
+export type PublicListing = Database["public"]["Views"]["public_property_listings"]["Row"] & {
+  ad_credit?: unknown;
+};
 export const PAGE_SIZE = 20;
 export const MAX_PAGE = 10000;
 export const PUBLIC_COLUMNS =
-  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at" as const;
+  "id,title,transaction_type,property_type,city,district,street_label,price_twd,area_ping,bedrooms,living_rooms,bathrooms,floor,total_floors,building_age_years,has_parking,description,published_at,updated_at,ad_credit" as const;
 
 export function publicSearchPlan(raw: SearchParams, mode: TransactionType, limit = PAGE_SIZE) {
   const s = validateSearchParams(raw as Record<string, unknown>);
@@ -72,7 +74,8 @@ export async function searchPublicListings(
   const result = await q
     .order(p.column, { ascending: p.ascending, nullsFirst: false })
     .order("id", { ascending: true })
-    .range(p.from, p.to);
+    .range(p.from, p.to)
+    .overrideTypes<PublicListing[], { merge: false }>();
   if (result.error || result.count === null) throw new Error("公開物件查詢失敗");
   return { listings: result.data ?? [], total: result.count, page: p.page, size: p.size };
 }
@@ -89,5 +92,5 @@ export async function getPublicListing(id: string): Promise<PublicListing | null
     .eq("id", id)
     .maybeSingle();
   if (result.error) throw new Error("公開物件載入失敗");
-  return result.data;
+  return result.data as unknown as PublicListing | null;
 }

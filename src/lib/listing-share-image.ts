@@ -1,3 +1,4 @@
+import { requireAd } from "./ad-credit";
 import { listingQrMatrix } from "@/lib/listing-qr";
 import { createListingShare } from "@/lib/listing-share";
 import type { PublicListing } from "@/lib/public-listings";
@@ -7,7 +8,7 @@ export function createListingShareImage(listing: PublicListing): string {
   const { url } = createListingShare(listing);
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
-  canvas.height = 1080;
+  canvas.height = 1350;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   ctx.fillStyle = "#142942";
@@ -40,5 +41,7 @@ export function createListingShareImage(listing: PublicListing): string {
   ctx.font = "28px sans-serif";
   ctx.fillText("資訊及狀態以網站為準", 560, 720, 450);
   ctx.fillText("不含私人聯絡資料", 560, 765, 450);
+  ctx.font = "bold 36px sans-serif";
+  requireAd(listing.ad_credit).forEach((label, i) => ctx.fillText(label, 64, 1050 + i * 59, 952));
   return canvas.toDataURL("image/png");
 }

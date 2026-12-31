@@ -1,3 +1,4 @@
+import { AdCredit } from "@/components/property/AdCredit";
 import { ReportBadge } from "@/components/property/ListingReport";
 import { report } from "@/lib/listing-completeness";
 import { ListingMemberActions } from "@/components/member/ListingMemberActions";
@@ -123,6 +124,7 @@ export function PublicListingGrid({
                     }) +
                     " 刊登"}
               </p>
+              <AdCredit credit={l.ad_credit} />
               <ReportBadge facts={l} />
               {tools && (
                 <div className="relative z-10 grid grid-cols-2 gap-2 pt-1">
@@ -194,6 +196,7 @@ export function PublicListingGrid({
                     {row.city}
                     {row.district}
                   </p>
+                  <AdCredit credit={row.ad_credit} />
                   <ReportBadge facts={row} />
                   <dl className="space-y-2 text-sm">
                     {[

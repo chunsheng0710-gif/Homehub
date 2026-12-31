@@ -397,7 +397,7 @@ export async function memberMock(req, url, send, rows, hidden, res) {
     }
     if (
       listingFixture &&
-      ["save_listing_draft", "set_listing_publication", "publish_authorized_listing"].includes(name)
+      ["save_listing_draft", "set_listing_publication", "av_ad_publish"].includes(name)
     ) {
       const existing = privateListings.find((row) => row.id === input._listing_id);
       if (
@@ -423,9 +423,9 @@ export async function memberMock(req, url, send, rows, hidden, res) {
         if (!existing) privateListings.push(row);
         send(200, row.id);
       } else {
-        if (name === "publish_authorized_listing") {
+        if (name === "av_ad_publish") {
           if (
-            input._rights !== "listing-rights-v1" ||
+            input._rights !== "mandate-signed-ad-v2" ||
             input._expected !== id ||
             input._version !== existing?.updated_at ||
             existing?.status === "published"

@@ -150,7 +150,14 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
     try {
       const request = async (op: RevisionAction, token: string, payload: Revision | null) => {
         const r = await reviseListing({
-          data: { ...identity, action: op, token, payload, rights: op === "apply" && rights },
+          data: {
+            ...identity,
+            action: op,
+            token,
+            payload,
+            rights: op === "apply" && rights,
+            adDeclaration: op === "apply" && rights ? "mandate-signed-ad-v2" : undefined,
+          },
         });
         if (!r.state) throw new Error(r.error === "conflict" ? "conflict" : "request");
         return r.state;
@@ -199,7 +206,7 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
             ? photoIssue(e) + " 已完成的照片可重新開啟查看。"
             : action === "apply"
               ? "無法確認更新結果，請回清單核對後再試。"
-              : "未能確認儲存，請檢查連線、登入狀態及物件權限。",
+              : "未能確認儲存，請檢查連線與權限。更新公開版本前須完成廣告署名與委託期限查核。",
       );
       show(false);
       declare(false);
@@ -437,7 +444,7 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
               disabled={busy}
               onChange={(e) => declare(e.target.checked)}
             />{" "}
-            我已取得本物件刊登委託，文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
+            我已取得本物件刊登委託，確認已簽訂有效委託契約，本版廣告稿已由經紀業指派的不動產經紀人簽章並留存。文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
           </label>
           <div className="flex flex-wrap gap-2">
             <Button

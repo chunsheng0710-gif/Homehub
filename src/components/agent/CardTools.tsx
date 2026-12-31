@@ -6,7 +6,7 @@ import { line } from "@/lib/insights";
 import { poster } from "@/lib/agent-poster";
 import { canDisplayPublicData, publicFreshness } from "@/lib/public-cache";
 import { supabase } from "@/integrations/supabase/client";
-import { PUBLIC_COLUMNS } from "@/lib/public-listings";
+import { PUBLIC_COLUMNS, type PublicListing } from "@/lib/public-listings";
 import { PublicListingGrid } from "@/components/listings/PublicListingGrid";
 
 export function CardTools({ card }: { card: PublicAgentCard }) {
@@ -95,7 +95,8 @@ export function Portfolio({
       const r = await supabase
         .from("public_property_listings")
         .select(PUBLIC_COLUMNS)
-        .in("id", ids);
+        .in("id", ids)
+        .overrideTypes<PublicListing[], { merge: false }>();
       if (r.error) throw Error();
       return ids.flatMap((id) => r.data.filter((l) => l.id === id));
     },

@@ -37,7 +37,7 @@ export function ListingShare({ listingId }: { listingId: string }) {
         setMessage("目前無法建立圖片，可複製下方文案或連結。");
       }
     } catch {
-      setMessage("目前無法確認物件公開狀態，未產生分享文案。");
+      setMessage("公開狀態或廣告署名尚未確認，暫停分享。");
     } finally {
       setBusy(false);
     }
@@ -54,7 +54,7 @@ export function ListingShare({ listingId }: { listingId: string }) {
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <h2 className="text-lg font-semibold">物件分享</h2>
       <p className="text-sm text-muted-foreground">
-        只使用已公開的地區、價格及坪數，不含私人聯絡資訊。
+        分享文案及圖片須附經紀業與證照署名，不含私人聯絡資訊。
       </p>
       <button
         type="button"

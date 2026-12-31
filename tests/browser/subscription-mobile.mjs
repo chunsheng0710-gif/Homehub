@@ -349,11 +349,11 @@ try {
     });
     const [row] = await response.json();
     assert.ok(row.updated_at);
-    return rpc(listingOwner, "publish_authorized_listing", {
+    return rpc(listingOwner, "av_ad_publish", {
       _expected: listingOwner.user.id,
       _listing_id: listingId,
       _version: row.updated_at,
-      _rights: "listing-rights-v1",
+      _rights: "mandate-signed-ad-v2",
     });
   };
   const quotaIds = [];

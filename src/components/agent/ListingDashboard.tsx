@@ -193,7 +193,7 @@ export function ListingDashboard({
                   listingId: id,
                   expectedOwner: userId,
                   publish: true,
-                  rights: "listing-rights-v1",
+                  rights: "mandate-signed-ad-v2",
                   version,
                 }
               : { listingId: id, expectedOwner: userId, publish: false },
@@ -569,7 +569,7 @@ export function ListingDashboard({
                 disabled={busy}
                 onChange={(e) => declare(e.target.checked ? userId + row.id + row.updated_at : "")}
               />
-              我已取得本物件刊登委託，文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
+              我已取得本物件刊登委託，確認已簽訂有效委託契約，本版廣告稿已由經紀業指派的不動產經紀人簽章並留存。文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
             </label>
           )}
           <Button

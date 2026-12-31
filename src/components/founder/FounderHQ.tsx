@@ -1,3 +1,4 @@
+import { AdReview } from "./AdReview";
 import { Performance } from "@/components/agent/Performance";
 import { FounderStorage } from "./FounderStorage";
 import { CarinaAccess } from "./CarinaAccess";
@@ -108,6 +109,7 @@ export function FounderHQ({ userId }: { userId: string }) {
       </div>
       <div id="founder-photo-check" className="av-anchor">
         <FounderStorage userId={userId} />
+        <AdReview key={"ads" + userId} />
         <FounderPhotoCheck key={userId} />
       </div>
     </section>

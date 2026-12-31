@@ -20,7 +20,7 @@ export const publicationInput = z.discriminatedUnion("publish", [
       listingId: z.string().uuid(),
       expectedOwner: z.string().uuid(),
       publish: z.literal(true),
-      rights: z.literal("listing-rights-v1"),
+      rights: z.literal("mandate-signed-ad-v2"),
       version: z.string().datetime({ offset: true }),
     })
     .strict(),

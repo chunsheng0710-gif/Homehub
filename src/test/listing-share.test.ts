@@ -5,6 +5,13 @@ import type { PublicListing } from "@/lib/public-listings";
 const listing: PublicListing = {
   id: "12345678-1234-4234-8234-000000000001",
   title: "CI synthetic",
+  ad_credit: {
+    agency: "合成經紀業",
+    staff: "測試員",
+    kind: "不動產經紀營業員",
+    number: "測試字第123號",
+    franchise: true,
+  },
   transaction_type: "sale",
   property_type: "apartment",
   city: "台中市",
@@ -43,4 +50,22 @@ describe("public listing share", () => {
       createListingShare({ ...listing, transaction_type: "rent", price_twd: 25000 }).text,
     ).toContain("NT$25,000/月");
   });
+});
+it("blocks incomplete ads and rejects contact or internal fields", () => {
+  for (const ad_credit of [
+    undefined,
+    null,
+    {},
+    { ...(listing.ad_credit as object), staff: "0912345678" },
+    { ...(listing.ad_credit as object), kind: "房仲" },
+    { ...(listing.ad_credit as object), evidence: "private" },
+  ])
+    expect(() => createListingShare({ ...listing, ad_credit })).toThrow();
+  expect(createListingShare(listing).text).toContain("不動產經紀營業員證明");
+  const broker = createListingShare({
+    ...listing,
+    ad_credit: { ...(listing.ad_credit as object), kind: "不動產經紀人", franchise: false },
+  }).text;
+  expect(broker).toContain("非加盟經營");
+  expect(broker).toContain("不動產經紀人證書");
 });

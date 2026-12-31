@@ -59,7 +59,7 @@ it("requires a versioned rights declaration only for publication", () => {
   expect(publicationInput.safeParse({ ...base, publish: false }).success).toBe(true);
   const publish = { ...base, publish: true, version: "2026-12-28T00:00:00Z" };
   expect(publicationInput.safeParse(publish).success).toBe(false);
-  expect(publicationInput.safeParse({ ...publish, rights: "listing-rights-v1" }).success).toBe(
+  expect(publicationInput.safeParse({ ...publish, rights: "mandate-signed-ad-v2" }).success).toBe(
     true,
   );
   for (const value of [

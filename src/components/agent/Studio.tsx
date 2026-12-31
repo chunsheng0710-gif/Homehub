@@ -1,3 +1,5 @@
+import { getPublicListing } from "@/lib/public-listings";
+import { adLines } from "@/lib/ad-credit";
 import { useEffect, useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { runMatch } from "@/lib/buyer-match.functions";
@@ -40,8 +42,14 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
         data: { expectedOwner: userId, action: { op: "studio", lid } },
       });
       if (info.kind !== "studio") throw Error("Unavailable");
+      const listing = await getPublicListing(lid);
+      if (!listing || !adLines(listing.ad_credit) || listing.updated_at !== info.home.updated_at) {
+        set(undefined);
+        say("請先補正經紀業與人員證照署名，並核對公開版本。");
+        return;
+      }
       const id = photo ? await coverId(lid) : null;
-      const version = JSON.stringify([info.home, info.name, id, format, theme]);
+      const version = JSON.stringify([info.home, listing.ad_credit, id, format, theme]);
       if (download) {
         if (!preview || version !== preview.version) {
           set(undefined);
@@ -55,7 +63,13 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
         link.click();
         link.remove();
       } else {
-        const blob = await poster(info.home, info.name, theme, format, id);
+        const blob = await poster(
+          { ...info.home, ad_credit: listing.ad_credit },
+          null,
+          theme,
+          format,
+          id,
+        );
         if (!document.hidden) set({ url: URL.createObjectURL(blob), version });
       }
     } catch {
@@ -143,7 +157,7 @@ export function Studio({ userId, lid }: { userId: string; lid: string }) {
                   reset();
                 }}
               />
-              我已取得所選素材的行銷授權，並會核對價格、照片及廣告必要揭露事項。海報會帶入已公開的名片名稱。
+              我已取得所選素材的行銷授權，並會核對價格、照片及廣告必要揭露事項。海報只帶入查核通過的經紀業及人員署名。
             </label>
             <Button className="w-full min-h-11" disabled={!consent} onClick={() => generate(false)}>
               製作預覽

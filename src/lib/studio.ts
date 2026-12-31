@@ -1,3 +1,4 @@
+import { requireAd } from "./ad-credit";
 import { listingQrMatrix } from "./listing-qr";
 import { createListingShare } from "./listing-share";
 import { formatArea, formatLayout } from "./format";
@@ -47,12 +48,13 @@ async function loadPhoto(lid: string, id: string) {
   }
 }
 export async function poster(
-  h: Home,
-  name: string | null,
+  h: Home & { ad_credit?: unknown },
+  _name: string | null,
   theme: keyof typeof themes,
   format: keyof typeof sizes,
   photo: string | null,
 ) {
+  const credit = requireAd(h.ad_credit);
   const [bg, ink, accent] = themes[theme];
   const [w, height] = sizes[format];
   const img = photo ? await loadPhoto(h.id, photo) : null;
@@ -78,7 +80,7 @@ export async function poster(
   line("A R E L V O N I   /   寓序里", 64, safe + 88, 36);
   line(h.transaction_type === "sale" ? "出售" : "出租", 920, safe + 88, 38, accent);
   const y = safe + 136,
-    base = H - 475 - safe;
+    base = H - 540 - safe;
   if (img) {
     const ratio = Math.max(1080 / img.naturalWidth, (base - y) / img.naturalHeight);
     const sw = 1080 / ratio,
@@ -111,8 +113,7 @@ export async function poster(
       ? formatLayout(h.bedrooms, h.living_rooms, h.bathrooms)
       : "格局未提供";
   line(formatArea(h.area_ping) + "   ·   " + layout, 64, base + 251, 38, ink, 650);
-  if (name) line(name, 64, base + 323, 34, accent, 650);
-  line("掃碼查看最新價格與上架狀態", 64, base + 406, 32, ink, 650);
+  credit.forEach((v, i) => line(v, 64, base + 307 + 46 * i, 32, ink, i < 3 ? 650 : 950));
   const matrix = listingQrMatrix(createListingShare(h).url);
   ctx.resetTransform();
   const cell = Math.floor((260 * s) / 41),

@@ -344,6 +344,7 @@ try {
   await page.getByRole("button", { name: "重試照片" }).click();
   await visible(page.getByText("尚無公開照片", { exact: true }));
   await visible(page.getByRole("heading", { name: "房屋資訊", exact: true }));
+  await visible(page.getByText("合成經紀業 · 加盟經營", { exact: true }).first());
   assert.equal(await page.locator("#market-heading").count(), 0);
   const marketLink = new URL(
     await page.getByRole("link", { name: /查看.*行情地圖/ }).getAttribute("href"),
@@ -360,6 +361,10 @@ try {
   await page.getByText("檢舉這筆物件或提出申訴").click();
   await page.getByRole("button", { name: "產生分享文案" }).click();
   await visible(page.getByLabel("分享文案"));
+  assert.match(
+    await page.getByLabel("分享文案").inputValue(),
+    /合成經紀業.*加盟經營.*測試員.*不動產經紀營業員證明.*測試字第123號/s,
+  );
   assert.match(
     await page.getByLabel("分享文案").inputValue(),
     /https:\/\/arelvoni\.onrender\.com\/property\//,
@@ -430,6 +435,9 @@ try {
     const wide = await desktop.newPage();
     for (const path of ["/", "/buy", "/rent", "/property/" + id, "/login"]) {
       await wide.goto(base + path);
+      if (path === "/buy" || path === "/rent" || path.startsWith("/property/"))
+        await visible(wide.getByText("合成經紀業 · 加盟經營", { exact: true }).first());
+      if (path === "/buy") await visible(wide.getByText(/經紀業及人員證照資料待補正/).first());
       await visible(wide.getByRole("heading", { level: 1 }).first());
       assert.ok(
         await wide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),

@@ -268,6 +268,19 @@ for (const engine of [chromium, webkit]) {
       await page.goto(base + "/rent", { waitUntil: "domcontentloaded" });
       await page.getByRole("navigation", { name: "底部選單" }).waitFor();
     }
+    await fetch("http://127.0.0.1:54321/__test/reset", { method: "POST" });
+    await page.goto(base + "/buy");
+    await page.getByText("合成經紀業 · 加盟經營", { exact: true }).first().waitFor();
+    await page.goto(base + "/property/12345678-1234-4234-8234-000000000002");
+    await page
+      .getByText(/經紀業及人員證照資料待補正/)
+      .first()
+      .waitFor();
+    await page.getByRole("button", { name: "產生分享文案" }).click();
+    await page.getByText(/公開狀態或廣告署名尚未確認/).waitFor();
+    assert.equal(await page.getByLabel("分享文案", { exact: true }).count(), 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    console.log("PASS: 390px ad credit and unverified share gate", engine.name());
     await checkLogin(browser, engine, base);
     console.log("PASS: PWA manifest, icons, theme, installation " + engine.name());
   } finally {

@@ -105,7 +105,7 @@ export const changeListingPublication = createServerFn({ method: "POST" })
     if (application.error) throw new Error("無法確認資格");
     const rpc: SupabaseClient = supabase;
     const result = data.publish
-      ? await rpc.rpc("publish_authorized_listing", {
+      ? await rpc.rpc("av_ad_publish", {
           _expected: userId,
           _listing_id: data.listingId,
           _version: data.version,

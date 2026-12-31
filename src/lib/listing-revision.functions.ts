@@ -10,13 +10,13 @@ export const reviseListing = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);
     const db: SupabaseClient = context.supabase;
-    const result = await db.rpc("av_edit_listing", {
+    const result = await db.rpc("av_ad_edit", {
       _owner: context.userId,
       _lid: data.lid,
       _action: data.action,
       _token: data.token,
       _payload: data.payload,
-      _rights: data.action === "apply" && data.rights ? "listing-rights-v1" : null,
+      _rights: data.action === "apply" && data.rights ? "mandate-signed-ad-v2" : null,
     });
     if (result.error)
       return { error: result.error.code === "40001" ? "conflict" : "unavailable", state: null };
@@ -34,7 +34,7 @@ export const revisionThumb = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     assertSessionOwner(data.expectedOwner, context.userId);
     const db: SupabaseClient = context.supabase;
-    const result = await db.rpc("av_edit_listing", {
+    const result = await db.rpc("av_ad_edit", {
       _owner: context.userId,
       _lid: data.lid,
       _action: "read",

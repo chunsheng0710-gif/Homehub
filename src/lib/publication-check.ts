@@ -28,6 +28,8 @@ export function publishHint(
 }
 export function publicationError(message: string) {
   switch (message) {
+    case "Ad verification required":
+      return "請將物件編號交創辦人核對經紀業、加盟狀態、服務人員證照及委託期限。草稿已保留。";
     case "Stale listing":
       return "物件或照片已變更，請核對最新內容並重新勾選授權。";
     case "External source or precise coordinates":

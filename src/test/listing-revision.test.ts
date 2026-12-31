@@ -10,11 +10,18 @@ const request = {
   action: "apply",
   token: id,
   rights: true,
+  adDeclaration: "mandate-signed-ad-v2",
   payload: original,
 };
 it("binds public edits to a version and a fresh declaration", () => {
   expect(revisionInput.safeParse(request).success).toBe(true);
-  for (const change of [{ token: null }, { rights: false }, { payload: null }, { actor: lid }])
+  for (const change of [
+    { adDeclaration: undefined },
+    { token: null },
+    { rights: false },
+    { payload: null },
+    { actor: lid },
+  ])
     expect(revisionInput.safeParse({ ...request, ...change }).success).toBe(false);
 });
 it("rejects unexpected fields, duplicate photos, unsafe copy and fractional dollars", () => {

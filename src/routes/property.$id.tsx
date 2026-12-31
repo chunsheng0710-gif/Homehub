@@ -1,3 +1,5 @@
+import { AdCredit } from "@/components/property/AdCredit";
+import { adLines } from "@/lib/ad-credit";
 import { report } from "@/lib/listing-completeness";
 import { ListingReport } from "@/components/property/ListingReport";
 import { ListingReference } from "@/components/property/ListingReference";
@@ -32,16 +34,20 @@ export const Route = createFileRoute("/property/$id")({
   },
   head: ({ loaderData }) => {
     const url = loaderData ? "https://arelvoni.onrender.com/property/" + loaderData.id : null;
-    const summary = loaderData
-      ? loaderData.city +
-        loaderData.district +
-        " · " +
-        (loaderData.transaction_type === "sale" ? "出售開價" : "月租開價") +
-        " " +
-        formatPrice(loaderData.price_twd, loaderData.transaction_type) +
-        " · " +
-        formatArea(loaderData.area_ping)
-      : "";
+    const credit = adLines(loaderData?.ad_credit);
+    const summary =
+      loaderData && credit
+        ? credit.join(" · ") +
+          "｜" +
+          loaderData.city +
+          loaderData.district +
+          " · " +
+          (loaderData.transaction_type === "sale" ? "出售開價" : "月租開價") +
+          " " +
+          formatPrice(loaderData.price_twd, loaderData.transaction_type) +
+          " · " +
+          formatArea(loaderData.area_ping)
+        : "寓序里｜廣告署名待確認";
     return {
       links: url ? [{ rel: "canonical", href: url }] : [],
       meta: [
@@ -108,6 +114,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
             {l.title}
           </h1>
+          <AdCredit credit={l.ad_credit} />
           <p className="text-3xl font-semibold tracking-tight tabular-nums text-primary sm:text-5xl">
             {formatPrice(l.price_twd, l.transaction_type)}
           </p>

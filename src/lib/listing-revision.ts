@@ -21,12 +21,13 @@ export const revisionInput = z
     action: z.enum(["read", "save", "restore", "reset", "apply"]),
     payload: content.nullable(),
     rights: z.boolean(),
+    adDeclaration: z.literal("mandate-signed-ad-v2").optional(),
   })
   .strict()
   .refine(
     (v) =>
       (v.action === "read" || !!v.token) &&
-      (v.action !== "apply" || v.rights) &&
+      (v.action !== "apply" || (v.rights && v.adDeclaration === "mandate-signed-ad-v2")) &&
       (!["save", "apply"].includes(v.action) ||
         (!!v.payload?.title.trim() &&
           safeListingCopy(v.payload.title) &&

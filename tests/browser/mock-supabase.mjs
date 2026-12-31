@@ -21,6 +21,16 @@ const rows = Array.from({ length: 24 }, (_, index) => {
     building_age_years: 5,
     has_parking: false,
     description: "僅供隔離測試使用",
+    ad_credit:
+      n === 2
+        ? null
+        : {
+            agency: "合成經紀業",
+            staff: "測試員",
+            kind: "不動產經紀營業員",
+            number: "測試字第123號",
+            franchise: true,
+          },
     published_at: "2026-01-01T00:00:00Z",
     updated_at: "2026-01-01T00:00:00Z",
   };
