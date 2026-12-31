@@ -134,11 +134,19 @@ def city_data(batches, code, city, areas):
 
 
 def main():
+    global CUTOFF
     parser = argparse.ArgumentParser()
     parser.add_argument("archives", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--review", action="store_true")
+    parser.add_argument("--cutoff", type=dt.date.fromisoformat, default=CUTOFF)
+    parser.add_argument("--retrieved", type=dt.date.fromisoformat, default=dt.date(2026, 12, 29))
     args = parser.parse_args()
+    if not args.review and (args.cutoff != CUTOFF or args.retrieved != dt.date(2026, 12, 29)):
+        raise ValueError("New source dates require explicit review")
+    if not dt.date(2012, 1, 1) <= args.cutoff <= args.retrieved:
+        raise ValueError("Invalid source dates")
+    CUTOFF = args.cutoff
     args.output.mkdir(exist_ok=False)
     areas = json.loads(subprocess.check_output(["node", "--experimental-strip-types", "--input-type=module",
         "-e", "import {ADMINISTRATIVE_AREAS as a} from './src/data/administrative-areas.ts';console.log(JSON.stringify(a))"]))
@@ -172,7 +180,7 @@ def main():
         (args.output / (code+".json")).write_text(content)
         print(city, counts[city], flush=True)
     meta = dict(source=SOURCE, dataset="https://data.gov.tw/dataset/18703", license="https://data.gov.tw/license",
-                retrieved="2026-12-29", cutoff=CUTOFF.isoformat(), archives=hashes, files=files,
+                retrieved=args.retrieved.isoformat(), cutoff=CUTOFF.isoformat(), archives=hashes, files=files,
                 cities=CITIES, coverage=counts, types=KINDS, minimum=MINIMUM)
     if not args.review and meta != lock:
         raise ValueError("Derived output changed")

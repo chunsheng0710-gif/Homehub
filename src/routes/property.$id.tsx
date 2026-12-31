@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { recordPropertyView } from "@/lib/data5/analytics-client";
+import { normalizeCity } from "@/lib/location";
 import { publicStreet } from "@/lib/listing-area";
 import { AdCredit } from "@/components/property/AdCredit";
 import { adLines } from "@/lib/ad-credit";
@@ -28,8 +31,8 @@ export const Route = createFileRoute("/property/$id")({
   staleTime: 0,
   preloadStaleTime: 0,
   gcTime: 0,
-  loader: async ({ params }) => {
-    const listing = await getPublicListing(params.id);
+  loader: async ({ params, abortController }) => {
+    const listing = await getPublicListing(params.id, abortController.signal);
     if (!listing) throw notFound();
     return listing;
   },
@@ -85,6 +88,9 @@ function Page() {
 }
 
 function PublicDetail({ listing: l }: { listing: PublicListing }) {
+  useEffect(() => {
+    recordPropertyView(l.id, normalizeCity(l.city));
+  }, [l.id, l.city]);
   const details = splitDetails(l.description ?? "");
   const info = report(l);
   const rent = l.transaction_type === "rent";

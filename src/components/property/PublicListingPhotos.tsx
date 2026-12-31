@@ -23,8 +23,8 @@ export function PublicListingPhotos({
     enabled: uuid.test(listingId),
     queryKey,
     refetchInterval: LISTING_RECHECK_MS,
-    queryFn: async () => {
-      const response = await fetch(base, { cache: "no-store" });
+    queryFn: async ({ signal }) => {
+      const response = await fetch(base, { cache: "no-store", signal });
       if (!response.ok) throw new Error("Photo unavailable");
       const result: { ids?: unknown } = await response.json();
       if (

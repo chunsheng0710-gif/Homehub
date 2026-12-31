@@ -55,6 +55,8 @@ for (const path of [
   "/?code=secret",
   "/buy?access_token=secret",
   "/rent?city=A&token=B",
+  "/market-report?token=secret",
+  "/market-report/private",
   "https://outside.example.test/buy",
 ]) {
   assert.equal(simulate(path), undefined, path);
@@ -72,6 +74,8 @@ for (const path of [
   "/?view=loan",
   "/rent",
   "/buy?q=sentinel",
+  "/market-report",
+  "/market-report/%E5%8F%B0%E4%B8%AD%E5%B8%82",
   "/property/01234567-89ab-4cde-8012-123456789abc",
 ]) {
   const response = await simulate(path);
@@ -81,7 +85,7 @@ for (const path of [
   assert.match(html, /暫時無法連線/);
   assert.doesNotMatch(html, /sentinel|01234567/);
 }
-assert.equal(network, 6);
+assert.equal(network, 8);
 for (const from of ["https://outside.example.test", origin]) {
   handlers.get("message")({ origin: from, data: "ACTIVATE_UPDATE", waitUntil() {} });
   assert.equal(activated, Number(from === origin));
@@ -102,5 +106,5 @@ for (const status of [200, 401, 403, 404, 429, 500, 502, 503, 504]) {
     assert.match(reply.headers.get("content-security-policy"), /default-src 'none'/);
   } else assert.equal(reply, upstream);
 }
-assert.equal(network, 15);
+assert.equal(network, 17);
 console.log("PASS public gateway failures retain HTTP status without automatic retries");

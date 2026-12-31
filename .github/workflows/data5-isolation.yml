@@ -1,0 +1,68 @@
+name: ARELVONI data5 isolated verification
+on:
+  push:
+    branches: ['feature/data-seo-platform-v1']
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/lib/data5/**'
+      - 'scripts/release/data5-*'
+      - 'scripts/data5-*'
+      - 'tests/**/data5-*'
+      - '.github/workflows/data5-isolation.yml'
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      VITE_SUPABASE_URL: http://127.0.0.1:54321
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+      SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - run: |
+          bun run tsc --noEmit
+          bun run lint
+          bun run test src/lib/data5
+          python3 tests/test-data5-stage.py
+          python3 tests/test-market-import.py
+          node tests/service-worker-policy.mjs
+      - name: Data5 schema proposal against disposable PostgreSQL only
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          if ! command -v initdb >/dev/null; then sudo apt-get update && sudo apt-get install -y postgresql-16; fi
+          cluster="$(mktemp -d)"
+          trap 'pg_ctl -D "$cluster/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$cluster"' EXIT
+          initdb -D "$cluster/data" -U postgres -A trust
+          pg_ctl -D "$cluster/data" -l "$cluster/postgres.log" -o "-h 127.0.0.1 -p 55439 -k $cluster" -w start
+          node tests/database/data5-analytics.mjs
+      - name: Node production build (no deployment)
+        run: |
+          NITRO_PRESET=node-server bun run build
+          python3 tests/check-release-content.py
+      - name: Fixture-only browser and public route verification
+        run: |
+          mkdir -p /tmp/data5-browser
+          npm install --prefix /tmp/data5-browser --no-audit --no-fund playwright@1.51.1
+          /tmp/data5-browser/node_modules/.bin/playwright install --with-deps chromium
+          cp tests/browser/data5-platform.mjs /tmp/data5-browser/
+          node tests/browser/mock-supabase.mjs >/tmp/data5-mock.log 2>&1 &
+          mock_pid=$!
+          PORT=5174 HOST=127.0.0.1 node .output/server/index.mjs >/tmp/data5-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$mock_pid" "$server_pid" 2>/dev/null || true; tail -40 /tmp/data5-server.log' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:5174/api/data5/readiness; then break; fi
+            sleep 1
+          done
+          node /tmp/data5-browser/data5-platform.mjs

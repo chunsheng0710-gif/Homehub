@@ -5,6 +5,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { withPhotoRuntime } from "./lib/photo-runtime.server";
 import { legacyRedirect } from "./lib/legacy-redirect.server";
 import { secureResponse } from "./lib/security-headers.server";
+import { applyIndexPolicy } from "./lib/data5/index-policy";
 import { guardMultipart } from "./lib/multipart-limit.server";
 
 if (process.env["RENDER"] === "true" && process.env["HOMEHUB_PHOTO_RELEASE"] === "raster-v1") {
@@ -67,13 +68,27 @@ export default {
       if (redirect) return secureResponse(redirect);
       if (new URL(request.url).pathname.startsWith("/api/listing-photos/")) {
         const { handlePublicPhoto } = await import("./lib/public-photo-runtime.server");
-        return secureResponse(await handlePublicPhoto(request));
+        return secureResponse(applyIndexPolicy(request, await handlePublicPhoto(request)));
+      }
+      const path = new URL(request.url).pathname;
+      const data5 =
+        path === "/sitemap.xml" ||
+        path === "/market-report" ||
+        path.startsWith("/market-report/") ||
+        path.startsWith("/api/data5/");
+      if (data5) {
+        const { handleData5 } = await import("./lib/data5/http.server");
+        const handled = await handleData5(request);
+        if (handled) return secureResponse(handled, import.meta.env.PROD);
       }
       const handler = await getServerEntry();
       const response = await guardMultipart(request, async (bounded) =>
         withPhotoRuntime(env, () => handler.fetch(bounded, env, ctx)),
       );
-      return secureResponse(await normalizeCatastrophicSsrResponse(response), import.meta.env.PROD);
+      return secureResponse(
+        applyIndexPolicy(request, await normalizeCatastrophicSsrResponse(response)),
+        import.meta.env.PROD,
+      );
     } catch (error) {
       console.error(error);
       return secureResponse(
