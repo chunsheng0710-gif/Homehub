@@ -1,3 +1,4 @@
+import { embedKey, mapFrame } from "./embed-map";
 const BASE_POLICY =
   "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src-attr 'none'";
 
@@ -35,7 +36,9 @@ export function noncePolicy(nonce?: string, backendUrl?: string): string {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     "connect-src " + connect.join(" "),
-    "frame-src 'none'",
+    mapFrame(embedKey, "台灣", false, "")
+      ? "frame-src https://www.google.com/maps/embed/v1/"
+      : "frame-src 'none'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
   ].join("; ");

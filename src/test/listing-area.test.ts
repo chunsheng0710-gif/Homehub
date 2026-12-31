@@ -61,3 +61,15 @@ it("search references map back to exactly one UUID, even with shared prefixes", 
   expect(listingIdFromRef("AV-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ-ZZZZZ")).toBeNull();
   expect(listingIdFromRef("市中心")).toBeNull();
 });
+import { mapFrame } from "@/lib/embed-map";
+it("keeps the Embed API off without a key and limits the request to the coarse public scope", () => {
+  const area = publicOrigin("台中市", "西屯區", "臺中市西屯區文心路");
+  expect(area).toBe("台灣台中市西屯區文心路");
+  expect(mapFrame("", area, false, "")).toBe("");
+  const testKey = "AIza" + "x".repeat(35);
+  const link = new URL(mapFrame(testKey, area, true, "高鐵站"));
+  expect(link.origin + link.pathname).toBe("https://www.google.com/maps/embed/v1/search");
+  expect(link.searchParams.get("q")).toBe(area + " 附近的高鐵站");
+  expect(link.searchParams.get("maptype")).toBe("satellite");
+  expect(new URL(mapFrame(testKey, area, false, "")).pathname).toBe("/maps/embed/v1/place");
+});

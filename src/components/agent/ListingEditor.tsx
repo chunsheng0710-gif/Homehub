@@ -179,6 +179,7 @@ function DraftForm({
     setExtras(value);
   }
   const editEpoch = useRef(0);
+  const [autoStatus, setAutoStatus] = useState("");
   const [auto, setAuto] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
   const [issue, setIssue] = useState("");
@@ -204,7 +205,7 @@ function DraftForm({
   const confirmLeave = () =>
     !hasEdits() || window.confirm("尚有未儲存的編輯或未完成的照片。確定要離開嗎？");
   const locked = preview || busy || photoBusy;
-  async function save(openPhotos: boolean, previewOnly = false) {
+  async function save(openPhotos: boolean, previewOnly = false, stay = false) {
     if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
     const data = new FormData(form.current);
     const str = (key: string) => String(data.get(key) ?? "");
@@ -213,7 +214,7 @@ function DraftForm({
     if (!validExtras(extras)) {
       setStep(1);
       setError(
-        "請確認地標名稱為 2 至 40 字且不含門牌，距離請填 1 至 999999 公尺或留白，管理費請填整數。",
+        "請確認建商、完工年份與資料日期。地標名稱為 2 至 40 字且不含門牌，距離請填 1 至 999999 公尺或留白，管理費請填整數。",
       );
       return;
     }
@@ -306,6 +307,10 @@ function DraftForm({
       if (draftId && saved !== draftId) throw new Error("草稿不符");
       changed.current = false;
       setDraftId(saved);
+      if (stay) {
+        setAutoStatus("私人草稿已儲存");
+        return;
+      }
       if (openPhotos || queue.length) {
         setStep(0);
         setPhotosOpen(true);
@@ -332,6 +337,7 @@ function DraftForm({
         if (event.target instanceof HTMLElement && event.target.closest("fieldset"))
           changed.current = true;
         editEpoch.current++;
+        setAutoStatus("");
         setSummary("");
         if (form.current && step === 1) {
           setMissing(incomplete(form.current));
@@ -345,7 +351,8 @@ function DraftForm({
       onBlur={(e) => {
         if (
           !auto ||
-          draftId ||
+          !changed.current ||
+          step !== 1 ||
           preview ||
           e.relatedTarget ||
           !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) ||
@@ -363,8 +370,8 @@ function DraftForm({
             f.checkValidity() &&
             !saving.current
           )
-            void save(true);
-        }, 300);
+            void save(!draftId, false, !!draftId);
+        }, 600);
       }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -507,9 +514,12 @@ function DraftForm({
           </p>
         </div>
       )}
+      <p role="status" className="empty:hidden text-sm">
+        {autoStatus}
+      </p>
       <div hidden={step !== 1} className="space-y-4">
         {" "}
-        {!preview && !draftId && (
+        {!preview && (
           <label className="flex gap-2 items-center min-h-11 text-sm">
             <input
               type="checkbox"
@@ -517,7 +527,9 @@ function DraftForm({
               disabled={locked}
               onChange={(e) => setAuto(e.target.checked)}
             />
-            填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片
+            {draftId
+              ? "收起鍵盤後自動儲存本頁私人草稿"
+              : "填妥必填資料並收起鍵盤時，自動建立私人草稿並上傳所選照片"}
           </label>
         )}
         <h3 id="publish-1" className="scroll-mt-36 font-bold">

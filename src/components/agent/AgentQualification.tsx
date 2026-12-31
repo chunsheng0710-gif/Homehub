@@ -38,7 +38,7 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   if (query.isPending) return <p>載入申請資料中…</p>;
-  if (query.isError) return <p role="alert">無法讀取申請資料，請重新整理。</p>;
+  if (!query.data) return <p role="alert">無法讀取申請資料，請重新整理。</p>;
   const { application, benefit, reviews } = query.data;
   const tax = (method ?? (application?.company_tax_id ? "tax" : "permit")) === "tax";
   const canSubmit =
@@ -46,7 +46,7 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || query.isError) return;
     const form = new FormData(event.currentTarget);
     const parsed = qualificationSchema.safeParse({
       brokerage_license_number: "",
@@ -74,6 +74,14 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
 
   return (
     <div className="mt-5 space-y-5">
+      {query.isError && (
+        <p role="alert">
+          連線中斷，已保留本頁輸入。
+          <button type="button" className="min-h-11 underline" onClick={() => void query.refetch()}>
+            重新確認資格
+          </button>
+        </p>
+      )}
       {application && <p role="status">申請狀態：{statusNames[application.status]}</p>}
       {application &&
         application.status !== "approved" &&
@@ -159,7 +167,7 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
               </label>
             ),
           )}
-          <Button disabled={busy} type="submit" className="sm:col-span-2">
+          <Button disabled={busy || query.isError} type="submit" className="sm:col-span-2">
             {busy ? "送出中…" : application ? "補件並重新送審" : "送出資格申請"}
           </Button>
         </form>

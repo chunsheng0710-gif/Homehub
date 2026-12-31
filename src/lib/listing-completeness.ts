@@ -43,25 +43,36 @@ export function report(f: Facts, extra?: Extras, body?: string) {
       value: (body ?? parsed.text).trim() ? "已提供" : "",
       ask: "屋況、採光及周圍噪音有何注意事項？",
     },
+    { label: "建商", value: e.builder ?? "", ask: "建商登記名稱與建照資料是否相符？" },
+    { label: "完工年份", value: e.built ?? "", ask: "建物完成日期及使用執照核發日期為何？" },
     ...questions.map((q) => {
       const v = e.answers?.[q.key];
       return { label: q.label, value: validAnswer(q, v) ? v : "", ask: q.ask };
     }),
   ];
-  const rows = facts.map((x) => ({
-    ...x,
-    answered: !!x.value && x.value !== pendingAnswer,
-    value: x.value || "未提供",
-  }));
-  const missing = rows.filter((x) => !x.answered);
-  const done = rows.length - missing.length;
+  const rows = facts.map((x) => {
+    const evidence = e.evidence?.[x.label];
+    const state = !x.value
+      ? "未提供"
+      : x.value === "不適用"
+        ? "不適用"
+        : x.value === pendingAnswer ||
+            evidence?.source === "尚待查證" ||
+            ["已申請調閱", "已安排評估", "已安排檢查", "已安排檢測"].includes(x.value)
+          ? "待確認"
+          : "已揭露";
+    return { ...x, evidence, state, answered: state === "已揭露", value: x.value || "未提供" };
+  });
+  const applicable = rows.filter((x) => x.state !== "不適用");
+  const missing = applicable.filter((x) => !x.answered);
+  const done = applicable.length - missing.length;
   const flags = rows.filter((x) => ["有紀錄", "有壁癌", "有增建", "有租約"].includes(x.value));
   return {
     rows,
     missing,
     flags,
     done,
-    total: rows.length,
-    percent: Math.round((done * 100) / rows.length),
+    total: applicable.length,
+    percent: Math.round((done * 100) / applicable.length),
   };
 }

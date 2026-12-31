@@ -1,4 +1,11 @@
-import { questions, validAnswers, type Answers } from "./listing-disclosure";
+import {
+  validEvidence,
+  evidenceLabels,
+  type Evidence,
+  questions,
+  validAnswers,
+  type Answers,
+} from "./listing-disclosure";
 import { isRegisteredArea } from "@/data/administrative-areas";
 export const amenities = [
   "超商",
@@ -9,6 +16,10 @@ export const amenities = [
   "超市",
   "公園",
   "醫院",
+  "高鐵站",
+  "診所",
+  "市場",
+  "商圈",
 ] as const;
 export const features = [
   "電梯",
@@ -25,6 +36,9 @@ export const features = [
 export type Stop = { kind: (typeof amenities)[number]; name: string; walk: string; drive: string };
 export type Extras = {
   answers?: Answers;
+  builder?: string;
+  built?: string;
+  evidence?: Record<string, Evidence>;
   stops: Stop[];
   tags: string[];
   fee: string;
@@ -44,6 +58,14 @@ export function validStop(name: string) {
 export function validExtras(e: Extras) {
   return (
     validAnswers(e.answers) &&
+    (!e.builder ||
+      (/^[一-鿿A-Za-z（）() ]{2,38}(?:公司|建設|營造)$/u.test(e.builder) &&
+        !/[號室樓巷弄]/.test(e.builder))) &&
+    (!e.built ||
+      (/^\d{4}$/.test(e.built) &&
+        Number(e.built) >= 1800 &&
+        Number(e.built) <= new Date().getFullYear())) &&
+    Object.entries(e.evidence ?? {}).every(([k, v]) => validEvidence(k, v)) &&
     e.stops.length <= 8 &&
     e.stops.every(
       (s) => amenities.includes(s.kind) && validStop(s.name) && number(s.walk) && number(s.drive),
@@ -61,6 +83,12 @@ export function composeDetails(text: string, e: Extras) {
     ...questions.map((q) =>
       e.answers?.[q.key] ? "揭露｜" + q.label + "｜" + e.answers[q.key] : "",
     ),
+    e.builder ? "建商：" + e.builder : "",
+    e.built ? "完工年份：" + e.built : "",
+    ...evidenceLabels.map((label) => {
+      const item = e.evidence?.[label];
+      return item ? ["來源", label, item.source, item.date, item.note].join("｜") : "";
+    }),
     ...e.stops.map((s) =>
       [
         s.kind,
@@ -83,7 +111,20 @@ export function splitDetails(text: string) {
     if (line.startsWith("設備：")) extras.tags = line.slice(3).split("、");
     else if (line.startsWith("每月管理費：")) extras.fee = line.slice(6, -2);
     else if (line.startsWith("主要採光面：")) extras.aspect = line.slice(6);
-    else if (line.startsWith("揭露｜")) {
+    else if (line.startsWith("建商：")) extras.builder = line.slice(3);
+    else if (line.startsWith("完工年份：")) extras.built = line.slice(5);
+    else if (line.startsWith("來源｜")) {
+      const [, label, source, date, note] = line.split("｜");
+      if (
+        !label ||
+        !source ||
+        date === undefined ||
+        note === undefined ||
+        !validEvidence(label, { source, date, note })
+      )
+        return fallback;
+      extras.evidence = { ...extras.evidence, [label]: { source, date, note } };
+    } else if (line.startsWith("揭露｜")) {
       const [, label, value] = line.split("｜");
       const q = questions.find((x) => x.label === label);
       if (!q || !value) return fallback;
@@ -105,9 +146,18 @@ export function splitDetails(text: string) {
     ? { text: body, extras }
     : fallback;
 }
+export function publicStreet(city: string, district: string, street: string) {
+  let s = street.trim();
+  for (const part of [city, district]) {
+    if (!part) continue;
+    while (s.replaceAll("臺", "台").startsWith(part.replaceAll("臺", "台")))
+      s = s.slice(part.length).trimStart();
+  }
+  return s;
+}
 export function publicOrigin(city: string, district: string, street: string) {
   if (!isRegisteredArea(city, district)) return "";
-  const s = street.normalize("NFKC").trim();
+  const s = publicStreet(city, district, street.normalize("NFKC"));
   const road =
     /^[\p{Script=Han}]{1,18}(?:街|路|大道)(?:[一二三四五六七八九十0-9]{1,3}段)?$/u.test(s) &&
     !/[號号樓楼巷弄室戶]/.test(s);

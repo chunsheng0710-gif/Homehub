@@ -27,3 +27,18 @@ describe("public mortgage calculator", () => {
     expect(screen.queryByRole("img", { name: "頭期款與貸款比例圖" })).toBeNull();
   });
 });
+it("counts itemized expenses once and leaves incomplete costs unknown", () => {
+  render(<MortgageCalculator initialPrice={1200000} management="2000" />);
+  const fill = (label: string, v: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value: v } });
+  fill("貸款成數（%）", "100");
+  fill("年利率（%）", "0");
+  fill("貸款年期（年）", "10");
+  fill("稅費、保險與維護（元／年）", "48000");
+  fireEvent.click(screen.getByLabelText("分項估算年費"));
+  fill("稅費（元／年）", "6000");
+  fill("保險（元／年）", "3000");
+  expect(screen.getByText(/待補齊月費與年費/)).toBeTruthy();
+  fill("維護（元／年）", "3000");
+  expect(screen.getByText(/首月總持有成本約.*13,000 元/)).toBeTruthy();
+});

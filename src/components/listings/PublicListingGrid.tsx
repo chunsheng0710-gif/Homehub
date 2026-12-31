@@ -1,3 +1,4 @@
+import { publicStreet } from "@/lib/listing-area";
 import { AdCredit } from "@/components/property/AdCredit";
 import { ReportBadge } from "@/components/property/ListingReport";
 import { report } from "@/lib/listing-completeness";
@@ -87,7 +88,7 @@ export function PublicListingGrid({
               </h3>
               <p className="break-words text-sm text-muted-foreground">
                 {l.city}
-                {l.district}・{l.street_label}
+                {l.district}・{publicStreet(l.city, l.district, l.street_label)}
               </p>
 
               <div className="av-listing-facts flex flex-wrap gap-3 text-sm">

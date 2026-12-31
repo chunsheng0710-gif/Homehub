@@ -15,7 +15,7 @@ export function ListingInquiry({ listingId }: { listingId: string }) {
     return (
       <section className="rounded-xl border p-4">
         <h2 className="font-semibold">詢問物件</h2>
-        <Link to="/auth" className="underline">
+        <Link to="/login" hash={"property-" + listingId} className="underline">
           登入後詢問房仲
         </Link>
       </section>

@@ -18,13 +18,13 @@ export function ListingMemberActions({
   if (isLoading) return null;
   if (!user && compact)
     return (
-      <Link className="av-love" aria-label="登入以收藏" to="/login">
+      <Link className="av-love" aria-label="登入以收藏" to="/login" hash={"property-" + listingId}>
         <Heart size={20} />
       </Link>
     );
   if (!user)
     return (
-      <Link to="/login" className="text-sm underline">
+      <Link to="/login" hash={"property-" + listingId} className="text-sm underline">
         登入後收藏物件
       </Link>
     );

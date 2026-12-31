@@ -1,3 +1,4 @@
+import { mapFrame, embedKey } from "@/lib/embed-map";
 import { lazy, Suspense, useState } from "react";
 import { Footprints, Car, MapPinned, ArrowUpRight } from "lucide-react";
 import { amenities, publicOrigin, mapSearch, routeLink, type Extras } from "@/lib/listing-area";
@@ -23,6 +24,11 @@ export function ListingArea({
   const origin = publicOrigin(c, d, street);
   const [show, toggle] = useState(false);
   const [mode, travel] = useState<"walking" | "driving">("walking");
+  const [kind, filter] = useState<(typeof amenities)[number] | "">("");
+  const [satellite, layer] = useState(false);
+  const [consent, allow] = useState(false);
+  const frame = mapFrame(embedKey, origin, satellite, kind);
+  const stops = extras.stops.filter((s) => !kind || s.kind === kind);
   const walking = mode === "walking";
   const info = [
     ...extras.tags,
@@ -48,114 +54,177 @@ export function ListingArea({
         <p className="text-sm">請先選擇縣市與行政區。</p>
       ) : (
         <>
-          <div className="rounded-2xl bg-[#0B1B32] p-4 text-white space-y-3">
-            <p className="text-xs tracking-widest text-[#87CEFA]">公開範圍 · 非精確門牌</p>
-            <p className="text-lg font-semibold">{origin.slice(2)}</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-expanded={show}
-                className="min-h-11 rounded-xl bg-[#87CEFA] px-3 text-sm font-bold text-[#0B1B32]"
-                onClick={() => toggle(!show)}
-              >
-                {show ? "收合區域地圖" : "展開區域地圖"}
-              </button>
-              <a
-                className="inline-flex min-h-11 items-center gap-1 px-2 text-sm"
-                href={mapSearch(origin)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Google 街道地圖 <ArrowUpRight size={16} />
-              </a>
-            </div>
-            {show && (
-              <Suspense fallback={<p role="status">載入區界…</p>}>
-                <Canvas key={c + d} city={c} district={d} />
-              </Suspense>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            點選下方類別，在 Google 地圖搜尋公開範圍周邊。實際路線依起點而異。
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {amenities.map((a) => (
-              <a
-                key={a}
-                className={link}
-                href={mapSearch(origin, a)}
-                rel="noreferrer"
-                target="_blank"
-              >
-                {a}
-                <ArrowUpRight size={14} />
-              </a>
-            ))}
-          </div>
-          {customRoute && <RoutePlanner key={origin} origin={origin} />}
-          {extras.stops.length > 0 && (
-            <>
-              <div className="flex gap-2">
-                {(["walking", "driving"] as const).map((m) => (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(15rem,3fr)]">
+            <div className="min-w-0 rounded-2xl bg-[#0B1B32] p-3 text-white space-y-3">
+              <p className="text-xs leading-5">
+                開啟 Google 地圖會向 Google 傳送公開區域、查詢條件及連線資訊。定位為
+                {origin === "台灣" + c + d ? "行政區" : "路段"}概略範圍。
+              </p>
+              {frame ? (
+                <>
                   <button
                     type="button"
-                    key={m}
-                    className={
-                      link + " aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                    }
-                    aria-pressed={mode === m}
-                    onClick={() => travel(m)}
+                    className={link + " text-foreground"}
+                    aria-expanded={consent}
+                    onClick={() => allow(!consent)}
                   >
-                    {m === "walking" ? (
-                      <>
-                        <Footprints size={18} />
-                        步行
-                      </>
-                    ) : (
-                      <>
-                        <Car size={18} />
-                        開車
-                      </>
-                    )}
+                    {consent ? "關閉 Google 地圖" : "同意並載入 Google 地圖"}
                   </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                距離由刊登者提供，非即時導航。查路線時請核對起點與目的地。
-              </p>
-              {extras.stops.map((s, i) => {
-                const distance = walking ? s.walk : s.drive;
-                const href = routeLink(origin, s.name, mode);
-                return (
-                  <div
-                    className="flex items-center justify-between gap-3 border-t py-2 text-sm"
-                    key={i}
-                  >
-                    <div className="min-w-0 break-all">
-                      <p className="text-muted-foreground">
-                        {s.kind} ·{" "}
-                        {distance
-                          ? "約 " + Number(distance).toLocaleString("zh-TW") + " 公尺"
-                          : "距離未提供"}
-                      </p>
-                      <strong>{s.name}</strong>
-                    </div>
-                    {href && (
-                      <a
-                        className={link + " shrink-0"}
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
+                  {consent && (
+                    <>
+                      <button
+                        type="button"
+                        className="min-h-11 px-3"
+                        onClick={() => layer(!satellite)}
                       >
-                        查路線
-                        <ArrowUpRight size={14} />
-                      </a>
-                    )}
+                        {satellite ? "切換一般地圖" : "切換衛星地圖"}
+                      </button>
+                      <iframe
+                        title="Google 地圖 · 概略位置"
+                        className="h-[55svh] min-h-80 w-full rounded-xl border-0"
+                        loading="lazy"
+                        allowFullScreen
+                        referrerPolicy="strict-origin"
+                        src={frame}
+                      />
+                      <p className="text-xs">若無法載入，可使用下方外開地圖。</p>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p className="text-sm font-semibold">
+                  街道與衛星影像請外開 Google 地圖。站內提供行政區界。
+                </p>
+              )}
+              <p className="text-xs tracking-widest text-[#87CEFA]">公開範圍 · 非精確門牌</p>
+              <p className="text-lg font-semibold">{origin.slice(2)}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-expanded={show}
+                  className="min-h-11 rounded-xl bg-[#87CEFA] px-3 text-sm font-bold text-[#0B1B32]"
+                  onClick={() => toggle(!show)}
+                >
+                  {show ? "收合區域地圖" : "展開區域地圖"}
+                </button>
+                <a
+                  className="inline-flex min-h-11 items-center gap-1 px-2 text-sm"
+                  href={mapSearch(origin)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Google 街道地圖 <ArrowUpRight size={16} />
+                </a>
+              </div>
+              {show && (
+                <Suspense fallback={<p role="status">載入區界…</p>}>
+                  <Canvas key={c + d} city={c} district={d} />
+                </Suspense>
+              )}
+            </div>
+            <div className="min-w-0 space-y-3">
+              <label className="grid gap-2 text-sm font-semibold">
+                附近機能分類
+                <select
+                  className="min-h-12 w-full rounded-xl border bg-background px-3 text-base"
+                  aria-label="附近機能分類"
+                  value={kind}
+                  onChange={(e) => filter(amenities.find((k) => k === e.target.value) ?? "")}
+                >
+                  <option value="">全部機能</option>
+                  {amenities.map((a) => (
+                    <option value={a} key={a}>
+                      {a === "超商" ? "便利商店" : a === "公園" ? "公園綠地" : a}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <a
+                className={link + " w-full"}
+                href={mapSearch(origin, kind || "超商")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                搜尋附近{kind || "便利商店"} <ArrowUpRight size={14} />
+              </a>
+              {!stops.length && (
+                <p className="text-sm text-muted-foreground">
+                  尚無符合的地標資料。可切換分類外開搜尋，距離與時間請依實際起點查詢。
+                </p>
+              )}
+              {stops.length > 0 && (
+                <>
+                  <div className="flex gap-2">
+                    {(["walking", "driving"] as const).map((m) => (
+                      <button
+                        type="button"
+                        key={m}
+                        className={
+                          link + " aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                        }
+                        aria-pressed={mode === m}
+                        onClick={() => travel(m)}
+                      >
+                        {m === "walking" ? (
+                          <>
+                            <Footprints size={18} />
+                            步行
+                          </>
+                        ) : (
+                          <>
+                            <Car size={18} />
+                            開車
+                          </>
+                        )}
+                      </button>
+                    ))}
                   </div>
-                );
-              })}
-            </>
-          )}
+                  <p className="text-xs text-muted-foreground">
+                    距離由刊登者提供，非即時導航。查路線時請核對起點與目的地。
+                  </p>
+                  {stops.map((s, i) => {
+                    const distance = walking ? s.walk : s.drive;
+                    const href = routeLink(origin, s.name, mode);
+                    return (
+                      <div
+                        className="flex items-center justify-between gap-3 border-t py-2 text-sm"
+                        key={i}
+                      >
+                        <div className="min-w-0 break-all">
+                          <p className="text-muted-foreground">
+                            {s.kind} ·{" "}
+                            {distance
+                              ? "約 " + Number(distance).toLocaleString("zh-TW") + " 公尺"
+                              : "距離未提供"}
+                          </p>
+                          <a
+                            className="font-semibold underline"
+                            target="_blank"
+                            rel="noreferrer"
+                            href={mapSearch("台灣" + c + d + " " + s.name)}
+                          >
+                            {s.name}
+                          </a>
+                        </div>
+                        {href && (
+                          <a
+                            className={link + " shrink-0"}
+                            href={href}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            查路線
+                            <ArrowUpRight size={14} />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
+          {customRoute && <RoutePlanner key={origin} origin={origin} />}
         </>
       )}
     </section>

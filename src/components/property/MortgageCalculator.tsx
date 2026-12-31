@@ -24,8 +24,20 @@ export function MortgageCalculator({
   const [month, setMonth] = useState(1);
   const [fee, setFee] = useState(management ?? "");
   const [annual, setAnnual] = useState("");
+  const [separate, split] = useState(false);
+  const [tax, updateTax] = useState("");
+  const [insurance, updateInsurance] = useState("");
+  const [maintenance, updateMaintenance] = useState("");
   const [setup, setSetup] = useState("");
   const costOk = (v: string) => /^\d{1,9}$/.test(v);
+  const yearly = separate
+    ? [tax, insurance, maintenance].every(costOk)
+      ? Number(tax) + Number(insurance) + Number(maintenance)
+      : null
+    : costOk(annual)
+      ? Number(annual)
+      : null;
+  const monthly = costOk(fee) && yearly !== null ? Number(fee) + yearly / 12 : null;
   const [income, setIncome] = useState("");
   const values = [price, ratio, annualRate, years, graceMonths];
   const amount = Number(price) * 10000;
@@ -67,10 +79,20 @@ export function MortgageCalculator({
       <h2 className="text-xl font-semibold text-primary">房貸試算</h2>
       <details className="rounded-xl bg-secondary/60 p-4">
         <summary className="cursor-pointer py-2 font-semibold">加計管理費與購屋成本</summary>
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={separate} onChange={(e) => split(e.target.checked)} />
+          分項估算年費
+        </label>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
             { label: "管理費（元／月）", v: fee, set: setFee },
-            { label: "稅費、保險與維護（元／年）", v: annual, set: setAnnual },
+            ...(separate
+              ? [
+                  { label: "稅費（元／年）", v: tax, set: updateTax },
+                  { label: "保險（元／年）", v: insurance, set: updateInsurance },
+                  { label: "維護（元／年）", v: maintenance, set: updateMaintenance },
+                ]
+              : [{ label: "稅費、保險與維護（元／年）", v: annual, set: setAnnual }]),
             { label: "裝潢與一次性支出（元）", v: setup, set: setSetup },
           ].map(({ label, v, set }) => (
             <label key={label} className="text-sm">
@@ -92,10 +114,10 @@ export function MortgageCalculator({
         </p>
         <div className="mt-3 grid gap-3 font-semibold sm:grid-cols-2" aria-live="polite">
           <p>
-            寬限期後首月支出約
+            寬限期後首月總持有成本約
             <br />
-            {result && costOk(fee) && costOk(annual)
-              ? currency(result.firstPayment + Number(fee) + Number(annual) / 12)
+            {result && monthly !== null
+              ? currency(result.firstPayment + monthly)
               : "待補齊月費與年費"}
           </p>
           <p>
@@ -305,6 +327,12 @@ export function MortgageCalculator({
             <p>
               當月本金 {currency(point.principal)} ｜ 利息 {currency(point.interest)}
             </p>
+            {monthly !== null && (
+              <p>
+                第 {point.month} 期總持有成本 {currency(point.payment + monthly)}
+                （含管理費及年費月均分攤）
+              </p>
+            )}
             {point.payment > 0 && (
               <progress
                 aria-label="當月本金占還款比例"
@@ -325,6 +353,7 @@ export function MortgageCalculator({
                 <p>
                   寬限期後首月 {currency(plan.firstPayment)} · 總利息 {currency(plan.totalInterest)}
                 </p>
+                {monthly !== null && <p>含持有費用首月 {currency(plan.firstPayment + monthly)}</p>}
               </div>
             ))}
           </details>
@@ -342,6 +371,13 @@ export function MortgageCalculator({
             <p>
               寬限期後首月還款占收入 {((result.firstPayment * 100) / Number(income)).toFixed(1)}
               %，未計其他負債與日常開支。
+              {monthly !== null &&
+                Number.isFinite(((result.firstPayment + monthly) * 100) / Number(income)) && (
+                  <span className="block">
+                    含管理費與年費後占收入{" "}
+                    {(((result.firstPayment + monthly) * 100) / Number(income)).toFixed(1)}%
+                  </span>
+                )}
             </p>
           )}
         </section>

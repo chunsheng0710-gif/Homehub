@@ -1,3 +1,4 @@
+import { coreLabels } from "@/lib/listing-disclosure";
 import { useState } from "react";
 import { ChevronDown, ClipboardList, Copy } from "lucide-react";
 import { report, type Facts } from "@/lib/listing-completeness";
@@ -65,7 +66,42 @@ export function ListingReport({ facts }: { facts: Facts }) {
   const r = report(facts);
   const [copied, feedback] = useState("");
   const [checked, mark] = useState<string[]>([]);
-  const follow = [...r.flags, ...r.missing];
+  const follow = [...new Set([...r.flags, ...r.missing])];
+  const main = coreLabels.map((l) => r.rows.find((x) => x.label === l)!);
+  const history = [
+    "建商",
+    "完工年份",
+    "建造執照",
+    "使用執照",
+    "建築構造",
+    "樓層與總樓層",
+    "耐震評估",
+    "消防檢查",
+    "歷史修繕",
+    "檢測紀錄",
+  ];
+  function row(x: (typeof r.rows)[number]) {
+    return (
+      <div className="min-w-0 border-b py-3 text-sm" key={x.label}>
+        <dt className="flex justify-between gap-2 text-muted-foreground">
+          {x.label}
+          {x.value !== x.state && <span>{x.state}</span>}
+        </dt>
+        <dd className="break-words font-semibold">
+          {x.value}
+          <span className="mt-1 block text-xs font-normal text-muted-foreground">
+            {x.evidence
+              ? ["刊登者註記", x.evidence.source, x.evidence.date || "日期未提供", x.evidence.note]
+                  .filter(Boolean)
+                  .join(" · ")
+              : x.answered
+                ? "刊登者填寫 · 來源與日期未標示"
+                : ""}
+          </span>
+        </dd>
+      </div>
+    );
+  }
   const questions = follow.map((x) => x.ask);
   const remaining = questions.filter((q) => !checked.includes(q));
   const text = remaining.map((s, i) => i + 1 + ". " + s).join("\n");
@@ -75,6 +111,26 @@ export function ListingReport({ facts }: { facts: Facts }) {
       aria-label="補充資訊完整度"
       className="scroll-mt-24 overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-foreground/10"
     >
+      <div className="bg-[#0b1b32] p-4 text-white sm:p-6">
+        <h2 className="text-lg font-semibold">看房前先看這五項</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {main.map((x) => (
+            <div
+              key={x.label}
+              className="rounded-xl bg-white/10 p-3 last:col-span-2 sm:last:col-span-1"
+            >
+              <dt className="text-xs text-[#87cefa]">{x.label}</dt>
+              <dd className={r.flags.includes(x) ? "font-bold text-amber-200" : "font-semibold"}>
+                {x.value}
+                {x.state === "待確認" && x.value !== x.state && " · 待確認"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs leading-5 text-white/80">
+          完整度只看資訊揭露，不評分屋況或安全。未提供或未發現仍需查證。
+        </p>
+      </div>
       <details>
         <summary className="group flex cursor-pointer list-none items-center gap-3 bg-gradient-to-br from-[#153654] to-[#0B1B32] p-4 text-white sm:gap-5 sm:p-6 [&::-webkit-details-marker]:hidden">
           <Ring value={r.percent} />
@@ -92,24 +148,46 @@ export function ListingReport({ facts }: { facts: Facts }) {
         </summary>
         <div className="p-4 sm:p-6">
           <p className="text-sm leading-6 text-muted-foreground">
-            以刊登者填寫的 {r.total}{" "}
-            項補充資料等權計算，四捨五入。未填及待確認均不計分，揭露問題也算完整。照片與基本必填欄位另列。此比例不代表屋況評分或官方認證。
+            以適用的 {r.total}{" "}
+            項補充資料等權計算，四捨五入。不適用排除於分母，未填及待確認均不計分，揭露問題也算完整。照片與基本必填欄位另列。此比例不代表屋況評分或官方認證。
           </p>
           <dl className="mt-4 grid gap-x-8 sm:grid-cols-2">
-            {r.rows.map((x) => (
-              <div key={x.label} className="flex justify-between gap-3 border-b py-3 text-sm">
-                <dt className="shrink-0">{x.label}</dt>
-                <dd
-                  className={"text-right " + (x.answered ? "font-medium" : "text-muted-foreground")}
-                >
-                  {x.value}
-                </dd>
-              </div>
-            ))}
+            {r.rows.filter((x) => !history.includes(x.label)).map(row)}
           </dl>
         </div>
       </details>
+      <details className="border-b px-4 sm:px-6">
+        <summary className="cursor-pointer py-4 font-semibold">建築履歷與官方查詢</summary>
+        <dl className="grid gap-x-8 sm:grid-cols-2">
+          {r.rows.filter((x) => history.includes(x.label)).map(row)}
+        </dl>
+        <div className="space-y-3 py-4 text-sm">
+          <p>土地使用分區說明土地可怎麼用，建物用途則看建物登記及使用執照。請核對最新文件。</p>
+          <p>
+            高氯離子混凝土、輻射污染與建築安全均待確認。查無紀錄不代表沒有風險。以下另開官方網站，不傳送物件地址。
+          </p>
+          <div className="grid sm:grid-cols-2">
+            {[
+              ["全國土地使用分區", "https://ngis.nlma.gov.tw/TCDNewHomeA.aspx"],
+              ["全國建築管理資訊系統 · 公安申報", "https://cloudbm.nlma.gov.tw/CPTL/"],
+              [
+                "核安會 · 輻射屋查詢",
+                "https://www.nusc.gov.tw/輻射防護/查詢服務/輻射屋查詢--4_32_2620.html",
+              ],
+              ["臺北市海砂屋列管清冊（限臺北市）", "https://data.gov.tw/dataset/128196"],
+            ].map(([label, url]) => (
+              <a href={url} target="_blank" rel="noreferrer" key={url} className="py-3 underline">
+                {label} ↗
+              </a>
+            ))}
+          </div>
+        </div>
+      </details>
       <div className="space-y-3 p-4 sm:p-6">
+        <aside className="rounded-xl bg-secondary p-4 text-sm leading-6">
+          <strong>請房仲說明並提供不動產說明書</strong>
+          <p>這份清單僅協助看房，不能取代法定說明書、專業查證、契約或簽署。</p>
+        </aside>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-semibold">
             <ClipboardList className="size-5" aria-hidden="true" />

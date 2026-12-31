@@ -1,3 +1,4 @@
+import { publicStreet } from "@/lib/listing-area";
 import { AdCredit } from "@/components/property/AdCredit";
 import { adLines } from "@/lib/ad-credit";
 import { report } from "@/lib/listing-completeness";
@@ -6,7 +7,7 @@ import { ListingReference } from "@/components/property/ListingReference";
 import { ListingArea } from "@/components/property/ListingArea";
 import { splitDetails } from "@/lib/listing-area";
 import { RightsHelp } from "@/components/layout/RightsHelp";
-import market from "@/data/market-pilot.json";
+import { DistrictSales } from "@/components/property/DistrictSales";
 import { isRegisteredArea } from "@/data/administrative-areas";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -120,7 +121,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
           </p>
           <p className="break-words text-sm text-muted-foreground">
             {l.city}
-            {l.district}・{l.street_label}
+            {l.district}・{publicStreet(l.city, l.district, l.street_label)}
           </p>
           <p className="flex flex-wrap gap-2 text-sm font-medium">
             {[
@@ -200,32 +201,7 @@ function PublicDetail({ listing: l }: { listing: PublicListing }) {
         </div>
       )}
       {l.city && l.district && isRegisteredArea(l.city, l.district) && (
-        <a
-          className="intel-stat"
-          href={
-            "/?" +
-            new URLSearchParams({
-              view: "market",
-              city: l.city.replace(/^臺/, "台"),
-              district: l.district.replace(/台/g, "臺"),
-            }).toString()
-          }
-        >
-          <span>{l.district} · 區域成交參考</span>
-          {l.city.replace(/^臺/, "台") === "台中市" &&
-          l.district === "西屯區" &&
-          market.years.length ? (
-            <strong>
-              {market.years.at(-1)?.year} 年住宅大樓每坪中位數{" "}
-              {((market.years.at(-1)?.medianPerPing ?? 0) / 10000).toFixed(2)} 萬元 ·{" "}
-              {market.years.at(-1)?.sampleCount} 筆
-            </strong>
-          ) : (
-            <strong>目前沒有可核對的區域成交樣本</strong>
-          )}
-          <span>僅供區域比較，無法計算與本物件的距離</span>
-          <b>查看{l.district}行情地圖 →</b>
-        </a>
+        <DistrictSales key={l.id} city={l.city} district={l.district} />
       )}
       <RightsHelp listingId={l.id} />
       <ListingShare key={"share-" + l.id} listingId={l.id} />

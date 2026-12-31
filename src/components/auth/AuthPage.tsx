@@ -37,6 +37,19 @@ export function AuthPage() {
     setConfirmPassword("");
   }
 
+  function afterLogin() {
+    const id = /^#property-([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.exec(
+      window.location.hash,
+    )?.[1];
+    return id
+      ? navigate({ to: "/property/$id", params: { id }, replace: true })
+      : navigate({
+          to: "/account",
+          hash: window.location.hash === "#favorites" ? "account-search" : "",
+          replace: true,
+        });
+  }
+
   async function handleLogin(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -52,11 +65,7 @@ export function AuthPage() {
         setError(authErrorMessage(signInError));
         return;
       }
-      await navigate({
-        to: "/account",
-        hash: window.location.hash === "#favorites" ? "account-search" : "",
-        replace: true,
-      });
+      await afterLogin();
     } catch {
       setError("暫時無法登入，請稍後再試。");
     } finally {
@@ -90,11 +99,7 @@ export function AuthPage() {
     setPassword("");
     setConfirmPassword("");
     if (data.session) {
-      await navigate({
-        to: "/account",
-        hash: window.location.hash === "#favorites" ? "account-search" : "",
-        replace: true,
-      });
+      await afterLogin();
       return;
     }
     setSuccess("如果這個信箱可以註冊，我們已寄出驗證信。請開啟信中的連結，完成驗證後再登入。");

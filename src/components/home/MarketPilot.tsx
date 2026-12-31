@@ -21,12 +21,7 @@ const button =
 type Layer = (typeof layers)[number][0];
 
 import lock from "@/data/history-lock.json";
-type Stats = [count: number, median: number, weighted: number, total: number];
-type CityData = Record<string, Record<string, Record<string, Stats>>>;
-const chunks = import.meta.glob<string>("../../data/history/*.json", {
-  query: "?raw",
-  import: "default",
-});
+import { historyQuery, type Stats } from "@/lib/history-query";
 const latest = lock.cutoff.slice(0, 4);
 const years = Array.from({ length: Number(latest) - 2011 }, (_, i) => String(Number(latest) - i));
 const money = (value: number) => (value / 10000).toFixed(2);
@@ -73,17 +68,8 @@ export function MarketPilot({
   const { city, district, layer, year, sheet } = v;
   const kind = v.kind;
   const sales = useQuery({
-    queryKey: ["history", city, lock.cutoff],
+    ...historyQuery(city),
     enabled: ready && layer === "sold",
-    staleTime: Infinity,
-    retry: 1,
-    gcTime: 300000,
-    queryFn: async (): Promise<CityData> => {
-      const code = Object.entries(lock.cities).find(([, name]) => name === city)?.[0];
-      const load = chunks["../../data/history/" + code + ".json"];
-      if (!load) throw Error("缺少縣市資料");
-      return JSON.parse(await load()) as CityData;
-    },
   });
   const cityOnly = city === "嘉義市" || city === "新竹市";
   const zone = cityOnly ? "*" : district;
@@ -442,6 +428,34 @@ export function MarketPilot({
                   )}
                   <p>儲存本區買屋條件後，可從會員中心回到這個區域。</p>
                   <SaveSearch key={city + district} mode="sale" search={{ city, district }} />
+                </details>
+              )}
+              {!cityOnly && year && districtRows.length > 1 && kind !== "0" && (
+                <details className="py-3">
+                  <summary className="cursor-pointer">各區單價分布 · {kindName}</summary>
+                  <p>
+                    {city} {year} 年 · {districtRows.length} 區，每區只計 1
+                    個成交單價中位數，非個案分布。內政部實價登錄截至 {lock.cutoff}，取得於{" "}
+                    {lock.retrieved}。
+                  </p>
+                  {[0, 20, 40, 60, 80].map((min, i) => {
+                    const group = districtRows.filter(
+                      (r) => r.median >= min * 10000 && (i === 4 || r.median < (min + 20) * 10000),
+                    );
+                    return (
+                      <div key={min} className="py-2 text-sm">
+                        {min}
+                        {i === 4 ? " 萬以上" : " 至未滿 " + (min + 20) + " 萬"}／坪 · {group.length}{" "}
+                        區（{group.reduce((sum, r) => sum + r.count, 0)} 筆）
+                        <progress
+                          className="block w-full accent-sky-500"
+                          value={group.length}
+                          max={districtRows.length}
+                          aria-label={min + " 萬起行政區數"}
+                        />
+                      </div>
+                    );
+                  })}
                 </details>
               )}
               {!cityOnly && year && (

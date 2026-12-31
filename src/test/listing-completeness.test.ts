@@ -19,7 +19,7 @@ it("retains a real zero fee and new construction age without counting prose as e
     description: composeDetails("沒有漏水", { ...blankExtras(), fee: "0" }),
   });
   expect(r.done).toBe(3);
-  expect(r.percent).toBe(20);
+  expect(r.percent).toBe(11);
   expect(r.missing.map((x) => x.label)).toContain("漏水紀錄");
 });
 it("round trips all public disclosures with route and equipment fields", () => {
@@ -28,6 +28,8 @@ it("round trips all public disclosures with route and equipment fields", () => {
   const e = {
     ...blankExtras(),
     answers,
+    builder: "合成建設",
+    built: "2020",
     fee: "123",
     aspect: "東",
     tags: ["電梯"],
@@ -47,4 +49,35 @@ it("does not parse fabricated attestations, noncanonical duplicates, addresses o
     expect(splitDetails(raw).text).toBe(raw);
     expect(report({ description: raw }).flags).toHaveLength(0);
   }
+});
+it("keeps source metadata separate from the disclosure score and excludes inapplicable answers", () => {
+  const extras = {
+    ...blankExtras(),
+    answers: { wall: "有壁癌", leak: "未發現", shared: "不適用" },
+    evidence: {
+      漏水紀錄: { source: "尚待查證", date: "2025-12-01", note: "僅涵蓋部分範圍" },
+      管理費: { source: "屋主提供", date: "", note: "" },
+    },
+  };
+  const description = composeDetails("說明", extras);
+  expect(splitDetails(description).extras).toEqual(extras);
+  const r = report({ description });
+  expect(r.done).toBe(2);
+  expect(r.total).toBe(27);
+  expect(r.rows.find((x) => x.label === "漏水紀錄")?.state).toBe("待確認");
+  expect(r.rows.find((x) => x.label === "管理費")?.state).toBe("未提供");
+  expect(r.flags[0]?.label).toBe("壁癌現況");
+  expect(r.missing.some((x) => x.label === "公共設施")).toBe(false);
+});
+it("rejects invalid dates, unknown sources and embedded private data", () => {
+  for (const [source, date, note] of [
+    ["房仲提供", "2025-02-30", ""],
+    ["房仲提供", "2999-01-01", ""],
+    ["房仲提供", "", "私人門牌123號"],
+    ["已官方認證", "", ""],
+  ] as const)
+    expect(validExtras({ ...blankExtras(), evidence: { 建商: { source, date, note } } })).toBe(
+      false,
+    );
+  expect(validExtras({ ...blankExtras(), builder: "中山路1號" })).toBe(false);
 });
