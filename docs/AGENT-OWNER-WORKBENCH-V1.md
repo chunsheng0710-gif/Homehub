@@ -35,4 +35,4 @@
 
 ## 驗收
 
-新增模型單元測試及不接正式 API 的 OwnerPreparation / WorkbenchCalendar 瀏覽器 fixture（Chromium/WebKit 320/390/768/1440 CSS px）。測試真實模組的草稿下載、無效格式、取消草稿、買租切換、ICS 下載、取消與下架不匯出，不代表整體工作台已在正式路由或實體手機驗收。CI 必須查結果及失敗日誌。既有資料庫安全 CI 仍是獨立必要門檻，本分支未擴權或更改資料庫；額外 `ad-proof` 針對最新廣告審核 RPC 的隔離驗收仍須由主合規線提供。
+新增模型單元測試及不接正式 API 的 OwnerPreparation / AgentWorkbench / WorkbenchCalendar 瀏覽器 fixture（Chromium/WebKit 320/390/768/1440 CSS px）。測試真實模組的草稿下載、無效格式、取消草稿、買租切換、ICS 下載、取消與下架不匯出；另以隔離 mock 驗證真實 AgentWorkbench 的房源名稱與買租查詢、署名分類、合法分享入口、舊流程 callback、撤回詢問不顯示及帳號切換後清空資料。不代表整體工作台已在正式路由或實體手機驗收。CI 必須查結果及失敗日誌。既有資料庫安全 CI 仍是獨立必要門檻，本分支未擴權或更改資料庫；額外 `ad-proof` 針對最新廣告審核 RPC 的隔離驗收仍須由主合規線提供。

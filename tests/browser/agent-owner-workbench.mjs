@@ -53,6 +53,35 @@ for (const engine of localChromium ? [chromium] : [chromium, webkit]) {
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "撤回本頁草稿" }).click();
       assert.equal(await page.getByLabel("縣市", { exact: true }).inputValue(), "");
+      await page.getByRole("heading", { name: "房仲專業工作台" }).waitFor();
+      const inventory = page.getByRole("region", { name: "本頁物件工作清單" });
+      await inventory.getByRole("heading", { name: "隔離測試公開物件" }).waitFor();
+      await inventory.getByRole("heading", { name: "隔離測試出租草稿" }).waitFor();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+        `workbench overflow at ${width}`,
+      );
+      await inventory.getByLabel("本頁物件名稱").fill("出租");
+      assert.equal(await inventory.getByRole("heading", { name: "隔離測試公開物件" }).count(), 0);
+      await inventory.getByLabel("本頁物件名稱").fill("");
+      await inventory.getByLabel("交易類型").selectOption("rent");
+      assert.equal(await inventory.getByRole("heading", { name: "隔離測試公開物件" }).count(), 0);
+      await inventory.getByLabel("交易類型").selectOption("all");
+      await inventory.getByRole("button", { name: "合法分享工具" }).waitFor();
+      assert.equal(await inventory.getByRole("button", { name: "合法分享工具" }).count(), 1);
+      await inventory.getByRole("button", { name: "合法分享工具" }).click();
+      await inventory.getByText("隔離分享測試", { exact: true }).waitFor();
+      await inventory.getByLabel("署名進度").selectOption("returned");
+      assert.equal(await inventory.getByRole("heading", { name: "隔離測試公開物件" }).count(), 0);
+      await inventory.getByLabel("署名進度").selectOption("all");
+      await inventory.getByRole("button", { name: "開啟原物件管理" }).first().click();
+      await page.getByText("已定位隔離物件", { exact: false }).waitFor();
+      await page.getByText("隔離測試詢問", { exact: true }).waitFor();
+      assert.equal(
+        await page.getByText("WITHDRAWN_MESSAGE_MUST_NOT_RENDER", { exact: true }).count(),
+        0,
+      );
       const calendar = page.getByRole("region", { name: "看房工作行程" });
       assert.equal(await calendar.getByRole("button", { name: "下載行事曆" }).count(), 1);
       const eventDownload = page.waitForEvent("download");
@@ -64,6 +93,10 @@ for (const engine of localChromium ? [chromium] : [chromium, webkit]) {
       assert.equal(await calendar.getByRole("button", { name: "下載行事曆" }).count(), 0);
       await calendar.getByRole("button", { name: "月", exact: true }).click();
       assert.equal(await calendar.getByRole("button", { name: "下載行事曆" }).count(), 0);
+      await page.getByRole("button", { name: "切換隔離模擬帳號" }).click();
+      await page.getByText("無法確認房仲資格或讀取工作台。", { exact: false }).waitFor();
+      assert.equal(await page.getByRole("heading", { name: "隔離測試公開物件" }).count(), 0);
+      assert.equal(await page.getByText("隔離測試詢問", { exact: true }).count(), 0);
       console.log(`${engine.name()} ${width}px passed`);
       await page.close();
     }

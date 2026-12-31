@@ -24,7 +24,7 @@ jobs:
           npm install --prefix /tmp/arelvoni-workbench-browser --no-audit --no-fund playwright@1.51.1
           /tmp/arelvoni-workbench-browser/node_modules/.bin/playwright install --with-deps chromium webkit
           cp tests/browser/agent-owner-workbench.mjs /tmp/arelvoni-workbench-browser/
-      - name: Owner and calendar module browser fixture (no hosted services)
+      - name: Owner, inventory, inquiries and calendar browser fixture (no hosted services)
         run: |
           bun run vite --config tests/browser/workbench-fixture/vite.config.mjs > /tmp/arelvoni-workbench-vite.log 2>&1 &
           pid=$!
