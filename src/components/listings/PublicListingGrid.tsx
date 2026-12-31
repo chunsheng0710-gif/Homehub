@@ -19,6 +19,19 @@ import { formatArea, formatLayout, formatPrice } from "@/lib/format";
 import { PROPERTY_TYPE_NAMES } from "@/data/districts";
 import type { PublicListing } from "@/lib/public-listings";
 import type { SearchParams } from "@/lib/search-params";
+import { rememberSearchScroll } from "@/lib/search-return";
+
+function captureSearchReturn(event: React.MouseEvent, fromSearch?: SearchParams) {
+  if (
+    fromSearch &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  )
+    rememberSearchScroll();
+}
 
 export function PublicListingGrid({
   listings,
@@ -86,6 +99,7 @@ export function PublicListingGrid({
                   params={{ id: l.id }}
                   search={returnSearch ? { returnSearch } : {}}
                   state={returnSearch ? { productSearchOrigin: true } : {}}
+                  onClick={(event) => captureSearchReturn(event, returnSearch)}
                   className="after:absolute after:inset-0 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   {l.title}
@@ -239,6 +253,7 @@ export function PublicListingGrid({
                       params={{ id: row.id }}
                       search={returnSearch ? { returnSearch } : {}}
                       state={returnSearch ? { productSearchOrigin: true } : {}}
+                      onClick={(event) => captureSearchReturn(event, returnSearch)}
                       className="flex min-h-11 items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground"
                     >
                       查看詳情
@@ -329,6 +344,7 @@ function CompareTable({
                     params={{ id: row.id }}
                     search={returnSearch ? { returnSearch } : {}}
                     state={returnSearch ? { productSearchOrigin: true } : {}}
+                    onClick={(event) => captureSearchReturn(event, returnSearch)}
                     className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-primary px-2 text-primary-foreground"
                   >
                     查看詳情

@@ -94,6 +94,18 @@ for (const engine of [chromium, webkit]) {
     for (const [key, value] of query)
       assert.equal(new URL(page.url()).searchParams.get(key), value);
     console.log("PASS", engine.name(), "explicit return preserves search");
+    await page.goto(base + "/buy?sort=price_asc&city=台中市");
+    const lowerCard = page
+      .locator("article")
+      .nth(5)
+      .getByRole("link", { name: /CI 合成出售物件/ });
+    await lowerCard.scrollIntoViewIfNeeded();
+    const priorY = await page.evaluate(() => scrollY);
+    assert.ok(priorY > 500);
+    await lowerCard.click();
+    await page.getByRole("link", { name: "返回搜尋" }).click();
+    await page.waitForFunction((previous) => Math.abs(scrollY - previous) < 50, priorY);
+    console.log("PASS", engine.name(), "search return restores prior scroll");
 
     await login("a");
     await page.goto(base + "/property/12345678-1234-4234-8234-000000000001");
