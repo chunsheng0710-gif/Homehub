@@ -1,0 +1,84 @@
+name: Buyer Intelligence isolated acceptance
+on:
+  push:
+    branches: [feature/buyer-intelligence-v1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run tsc --noEmit
+      - run: bunx eslint src/buyer src/routes/_authenticated/buyer.tsx
+      - run: bunx vitest run src/buyer src/lib/buyer-match.test.ts src/lib/mortgage.test.ts src/test/member-workspace.test.ts src/lib/match-permissions.test.ts src/test/listing-completeness.test.ts src/test/public-listings.test.ts src/test/app-routing.test.tsx
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Isolated candidate RLS (rollback; no hosted service)
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-16
+          fi
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          cluster="$(mktemp -d)"
+          export PGHOST="$cluster" PGPORT=55432 PGUSER=postgres PGDATABASE=postgres
+          trap 'pg_ctl -D "$cluster/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$cluster"' EXIT
+          initdb -D "$cluster/data" -U postgres -A trust
+          pg_ctl -D "$cluster/data" -l "$cluster/server.log" -o "-k $cluster -p $PGPORT -c listen_addresses=''" -w start
+          psql -v ON_ERROR_STOP=1 -f tests/database/bootstrap.sql
+          for migration in drizzle/migrations/000[0-3]*.sql; do psql -v ON_ERROR_STOP=1 -f "$migration"; done
+          psql -v ON_ERROR_STOP=1 -f tests/buyer/plan-security.sql
+          test "$(psql -Atqc "SELECT to_regclass('public.buyer_plan_documents') IS NULL")" = t
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:54322
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+      SUPABASE_URL: http://127.0.0.1:54322
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture_not_a_real_key
+      VITE_BUYER_WORKSPACE: '1'
+      BUYER_WORKSPACE_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.5'
+      - run: bun install --frozen-lockfile
+      - name: Chromium and WebKit at 320/390/768/1440 (fixture only)
+        run: |
+          mkdir -p /tmp/arelvoni-buyer-browser
+          npm install --prefix /tmp/arelvoni-buyer-browser --no-audit --no-fund playwright@1.51.1
+          if test -f /etc/apt/apt-mirrors.txt; then
+            sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt
+          fi
+          /tmp/arelvoni-buyer-browser/node_modules/.bin/playwright install --with-deps chromium webkit
+          cp tests/buyer/browser.mjs /tmp/arelvoni-buyer-browser/
+          node tests/browser/mock-supabase.mjs >/tmp/buyer-base.log 2>&1 &
+          p1=$!
+          node tests/buyer/mock.mjs >/tmp/buyer-mock.log 2>&1 &
+          p2=$!
+          bun run dev --host 127.0.0.1 --port 5182 --strictPort >/tmp/buyer-vite.log 2>&1 &
+          p3=$!
+          trap 'kill "$p1" "$p2" "$p3" 2>/dev/null || true; tail -80 /tmp/buyer-vite.log; tail -20 /tmp/buyer-mock.log' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5182/buy >/dev/null && curl -fsS http://127.0.0.1:54322/__test/session?member=a >/dev/null; then break; fi
+            sleep 1
+          done
+          node /tmp/arelvoni-buyer-browser/browser.mjs
