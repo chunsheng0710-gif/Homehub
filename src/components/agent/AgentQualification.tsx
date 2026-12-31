@@ -75,10 +75,17 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
   return (
     <div className="mt-5 space-y-5">
       {application && <p role="status">申請狀態：{statusNames[application.status]}</p>}
+      {application &&
+        application.status !== "approved" &&
+        reviews.some((r) => r.from_status === "approved") && (
+          <p className="rounded-xl bg-secondary p-3 text-sm">
+            補正期間暫停公開、刊登與分享。原物件和照片已保留，重新核准後仍須逐件確認廣告署名。
+          </p>
+        )}
       {canSubmit && (
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submit(event)}>
           <p className="text-sm sm:col-span-2">
-            公司統編或經紀業許可字號擇一填寫。證照字號請填本人證明上的完整字號。
+            仲介公司名稱請填登記全名，分店另填。公司統編或經紀業許可字號擇一填寫。證照字號請填本人證明上的完整字號。
           </p>
           {application && reviews[0]?.note && (
             <p className="sm:col-span-2 break-words">上次審核意見：{reviews[0].note}</p>

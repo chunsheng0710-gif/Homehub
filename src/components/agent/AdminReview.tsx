@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 import { useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,6 +35,45 @@ export function AdminReview({
     founderMode && query.isFetching && query.isFetchedAfterMount && query.isSuccess;
   if (founderMode && !rechecking && !canDisplayPublicData(query)) return <p>重新確認審核權限中…</p>;
   const { applications, benefits, reviews } = query.data;
+
+  async function reopen(
+    event: FormEvent<HTMLFormElement>,
+    id: string,
+    version: string,
+    agency: string | null,
+  ) {
+    event.preventDefault();
+    if (!founderMode || lock.current || rechecking) return;
+    const reason = String(new FormData(event.currentTarget).get("reason") ?? "").trim();
+    if (!reason) {
+      toast.error("請填寫房仲需要修正的項目");
+      return;
+    }
+    if (
+      !window.confirm(
+        `確認將「${agency || "未填公司名稱"}」退回補正？名下所有物件將暫停公開與廣告分享。重新核准並逐件完成署名查核後才會恢復顯示。`,
+      )
+    )
+      return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const db: SupabaseClient = supabase;
+      const { data, error } = await db.rpc("av_reopen_agent", {
+        _id: id,
+        _version: version,
+        _reason: reason,
+      });
+      if (error || data !== true) throw Error();
+      toast.success("已退回補正，房仲可在會員中心修正後重新送審。");
+    } catch {
+      toast.error("未確認退回結果。請查閱紀錄並確認創辦人雙重驗證與申請狀態。");
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      await client.invalidateQueries({ queryKey: key });
+    }
+  }
 
   async function review(event: FormEvent<HTMLFormElement>, applicationId: string, version: string) {
     event.preventDefault();
@@ -105,6 +146,33 @@ export function AdminReview({
           <p className="break-all">
             聯絡：{a.contact_email} {a.contact_phone}
           </p>
+          {founderMode && a.status === "approved" && a.user_id !== userId && (
+            <details className="rounded-xl border p-3">
+              <summary className="cursor-pointer py-2 font-semibold">退回補正</summary>
+              <form
+                className="grid gap-3"
+                onSubmit={(e) => void reopen(e, a.id, a.updated_at, a.brokerage_name)}
+              >
+                <p>
+                  會暫停此房仲所有物件的公開、刊登與分享，保留物件編號、照片及原連結。補正核准後，請至「廣告署名查核與補正」逐件查核。Agent
+                  Pro 資格需另行重驗。
+                </p>
+                <label className="grid gap-1">
+                  補正原因（房仲可見，請勿填入私人資料）
+                  <textarea
+                    name="reason"
+                    required
+                    maxLength={1000}
+                    className="rounded-lg border bg-background p-3 text-base"
+                    placeholder="請依登記資料填寫公司全名，並核對證照類別與完整字號。"
+                  />
+                </label>
+                <Button type="submit" disabled={busy || rechecking}>
+                  確認退回補正
+                </Button>
+              </form>
+            </details>
+          )}
           {a.status === "pending" && a.user_id === userId && (
             <p className="av-status-note">這是你本人的申請，依安全規則不可自行審核。</p>
           )}

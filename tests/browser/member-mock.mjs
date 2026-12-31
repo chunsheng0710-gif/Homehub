@@ -338,6 +338,32 @@ export async function memberMock(req, url, send, rows, hidden, res) {
       send(200, allowed);
       return true;
     }
+    if (qualificationFixture && name === "av_reopen_agent") {
+      if (
+        !id ||
+        id !== authorizedFounder ||
+        application?.status !== "approved" ||
+        application.id !== input._id ||
+        application.updated_at !== input._version ||
+        !input._reason?.trim()
+      ) {
+        send(403, { message: "return denied" });
+        return true;
+      }
+      application.updated_at = new Date().toISOString();
+      application.status = "needs_revision";
+      qualificationReviews.unshift({
+        id: String(qualificationReviews.length + 1),
+        application_id: application.id,
+        reviewer_id: id,
+        from_status: "approved",
+        to_status: "needs_revision",
+        note: input._reason,
+        created_at: application.updated_at,
+      });
+      send(200, true);
+      return true;
+    }
     if (qualificationFixture && name === "resubmit_agent_application_v2") {
       if (application?.user_id !== id || application.status !== "needs_revision") {
         send(403, { message: "resubmit denied" });

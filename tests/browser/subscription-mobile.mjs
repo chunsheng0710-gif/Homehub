@@ -537,7 +537,28 @@ try {
   await login("b");
   assert.equal(await page.getByText("申請狀態：已核准", { exact: true }).count(), 0);
   await button("送出資格申請").waitFor();
-  console.log("PASS: 390px qualification, revision, approval and account isolation");
+  await login("admin");
+  await page.getByRole("heading", { name: "CI brokerage qualification｜approved" }).waitFor();
+  assert.equal(await page.getByText("退回補正", { exact: true }).count(), 0);
+  await login("founder");
+  await button("開啟房仲審核").click();
+  await page.locator("summary").filter({ hasText: "退回補正" }).click();
+  await page.getByLabel(/補正原因（房仲可見/).fill("請更正公司登記全名");
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("確認退回補正").click();
+  await page.getByRole("heading", { name: "CI brokerage qualification｜needs_revision" }).waitFor();
+  await login("a");
+  await page.getByText("上次審核意見：請更正公司登記全名").waitFor();
+  await page.getByLabel("仲介公司名稱").fill("CI corrected agency");
+  await page.getByLabel("證照字號").fill("CI-900");
+  await button("補件並重新送審").click();
+  await page.getByText("申請狀態：審核中", { exact: true }).waitFor();
+  await login("admin");
+  await page.getByRole("heading", { name: "CI corrected agency｜pending" }).waitFor();
+  await page.getByText(/證照：.*CI-900/).waitFor();
+  console.log(
+    "PASS: 390px qualification, revision, approval, founder return and account isolation",
+  );
 } finally {
   await browser.close();
 }
