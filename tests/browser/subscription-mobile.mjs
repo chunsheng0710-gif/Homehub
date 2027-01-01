@@ -220,7 +220,7 @@ try {
     await page
       .getByLabel(mode === "sale" ? "總價（萬元）" : "月租（元）")
       .fill(mode === "sale" ? "1280.5001" : "20000");
-    await page.getByLabel("坪數").fill("20");
+    await page.locator("input[name=area_ping]").fill("20");
     await button("預覽物件").click();
     assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
     await button("儲存物件").click();

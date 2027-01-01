@@ -1,4 +1,6 @@
 // Requires loopback-only disposable PG, Storage, PostgREST, mock Auth, synthetic fixtures and a failed fourth thumbnail write.
+// Seed the synthetic agent with brokerage_name 合成經紀業, credential_type 經紀人, credential_number 合成字第456號,
+// branch_name 合成分店 and brokerage_license_number 合成地字第1234506789號. Apply ad-proof and permit before running.
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 
@@ -62,15 +64,15 @@ try {
   await page.getByLabel("行政區").selectOption("西屯區");
   await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
   await page.getByLabel("總價（萬元）").fill("1280.5001");
-  await page.getByLabel("坪數").fill("20");
+  await page.locator("input[name=area_ping]").fill("20");
   await button("預覽物件").click();
   await page.getByText(/1280.5001 萬元/).waitFor();
   assert.ok(!(await page.getByText(/私人預覽/).innerText()).includes("Synthetic private"));
   await button("2 · 資料").click();
   if (process.env.ENGINE === "webkit") {
     await page.getByLabel(/自動建立私人草稿/).check();
-    await page.getByLabel("坪數").focus();
-    await page.getByLabel("坪數").blur();
+    await page.locator("input[name=area_ping]").focus();
+    await page.locator("input[name=area_ping]").blur();
   } else await button("儲存私人草稿並上傳照片").click();
   const input = page.getByLabel("從相簿選取");
   await input.waitFor();
@@ -173,6 +175,63 @@ try {
   );
   console.log("PASS re-login, three persisted previews and saved cover order");
   await button("關閉照片管理").click();
+  // Synthetic loopback fixtures only. Exercise the real per-ad RPC before publication.
+  async function checkAd(lid) {
+    const rpc = async (headers, _op, _data = {}) => {
+      const r = await fetch(api + "/rest/v1/rpc/av_ad_case", {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ _lid: lid, _op, _data }),
+      });
+      const result = await r.json();
+      assert.ok(r.ok, _op + " " + result.code);
+      return result;
+    };
+    const initial = await rpc(a, "read");
+    assert.equal(initial.valid, false);
+    assert.equal(initial.visible, false);
+    const end = new Date(Date.now() + 604800000).toISOString().slice(0, 10);
+    await rpc(a, "submit", {
+      snapshot: initial.baseHash,
+      consent: "authorized-signed-v3",
+      edition: false,
+      version: initial.version,
+      fields: {
+        agency: "合成經紀業",
+        branch: "合成分店",
+        permit: "合成地字第1234506789號",
+        broker: "合成員",
+        cert: "合成字第456號",
+        mode: "加盟經營",
+        role: "broker",
+        mandate: "TEST-M",
+        signature: "TEST-S",
+        signEnd: end,
+        mandateEnd: end,
+        brokerEnd: end,
+      },
+    });
+    const founder = await auth("founder");
+    const { version } = await rpc(founder, "inspect");
+    const decision = {
+      version,
+      proof: "TEST-ONLY",
+      checks: {
+        agency: true,
+        broker: true,
+        brokerJob: true,
+        mandate: true,
+        signature: true,
+        copy: true,
+      },
+    };
+    await assert.rejects(rpc(a, "approve", decision), /42501/);
+    await assert.rejects(rpc(await auth("founder&aal=aal1"), "approve", decision), /42501/);
+    await rpc(founder, "approve", decision);
+    assert.ok((await rpc(a, "read")).valid);
+    console.log("PASS isolated ad review, owner and AAL1 blocked");
+  }
+  await checkAd(id);
   await page.getByLabel(/我已取得本物件刊登委託/).check();
   await button("上架").click();
   await button("下架").waitFor({ timeout: 5000 });
@@ -320,6 +379,7 @@ try {
     full.filter((r) => !removed.includes(r.id)).map((r) => r.id),
   );
   assert.deepEqual(await inventory(b), []);
+  await page.locator("input[multiple]:enabled").waitFor({ timeout: 10000 });
   assert.ok(await input.isEnabled());
   console.log("PASS bulk removal of cover and last photo, retained order and restored quota");
   await button("關閉照片管理").click();
@@ -331,11 +391,13 @@ try {
   await page.getByLabel("行政區").selectOption("西屯區");
   await page.getByLabel("完整地址（非公開）").fill("Synthetic private address");
   await page.getByLabel("月租（元）").fill("22000");
-  await page.getByLabel("坪數").fill("20");
+  await page.locator("input[name=area_ping]").fill("20");
   await button("預覽物件").click();
   await page.getByText(/22000 元\/月/).waitFor();
   await button("儲存物件").click();
   const rental = page.locator("article").filter({ hasText: "CI rental" });
+  await rental.waitFor();
+  await checkAd((await drafts()).find((row) => row.title === "CI rental").id);
   await rental.getByLabel(/我已取得本物件刊登委託/).check();
   await rental.getByRole("button", { name: "上架", exact: true }).click();
   await rental.getByRole("button", { name: "標記已租", exact: true }).click();
