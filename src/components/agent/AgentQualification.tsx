@@ -54,7 +54,10 @@ export function AgentQualification({ userId, email }: { userId: string; email?: 
       ...Object.fromEntries(form),
     });
     if (!parsed.success) {
-      toast.error("請填完整資料，統編限 8 位數，與經紀業許可字號擇一填寫。");
+      toast.error(
+        parsed.error.issues.find((i) => i.path[0] === "brokerage_license_number")?.message ??
+          "請填完整資料，統編限 8 位數，與經紀業許可字號擇一填寫。",
+      );
       return;
     }
     pending.current = true;

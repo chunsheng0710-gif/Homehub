@@ -607,6 +607,12 @@ export function PlanEditor({
               </label>
             ))}
           </div>
+          {homes.filter((h) => plan.compareIds.includes(h.id)).length >= 2 && (
+            <PrivateAnswers
+              entries={plan.entries}
+              homes={homes.filter((h) => plan.compareIds.includes(h.id))}
+            />
+          )}
           <DecisionComparison
             rows={homes.filter((l) => plan.compareIds.includes(l.id))}
             selectedCount={plan.compareIds.length}
@@ -1039,6 +1045,36 @@ function SearchCard({
     </article>
   );
 }
+function PrivateAnswers({ entries, homes }: { entries: PlanEntry[]; homes: PublicListing[] }) {
+  const all = homes.map((h) => ({
+    h,
+    items: entries.find((e) => e.listingId === h.id)?.visitQuestions ?? [],
+  }));
+  const labels = [
+    ...new Set(all.flatMap((row) => row.items.map((q) => q.question.trim()).filter(Boolean))),
+  ];
+  if (!labels.length) return null;
+  return (
+    <details className="rounded-xl bg-secondary p-3">
+      <summary className="cursor-pointer font-semibold">看房答案差異 · 僅自己可見</summary>
+      {labels.map((q) => (
+        <section className="mt-4 break-words" key={q}>
+          <h4 className="font-semibold">{q}</h4>
+          {all.map(({ h, items }) => (
+            <p className="py-1" key={h.id}>
+              {h.title} ｜{" "}
+              {items
+                .filter((i) => i.question.trim() === q)
+                .map((i) => i.answer.trim())
+                .filter(Boolean)
+                .join("、") || "待詢問"}
+            </p>
+          ))}
+        </section>
+      ))}
+    </details>
+  );
+}
 function EntryCard({
   entry: e,
   listing,
@@ -1050,6 +1086,7 @@ function EntryCard({
   onChange: (e: PlanEntry) => void;
   remove: () => void;
 }) {
+  const qa = e.visitQuestions ?? [];
   const [tagDraft, setTagDraft] = useState(e.tags.join("、"));
   return (
     <article className="rounded-xl border p-3 space-y-3">
@@ -1132,6 +1169,78 @@ function EntryCard({
           }}
         />
       </label>
+      <details className="space-y-2">
+        <summary className="min-h-11 cursor-pointer font-semibold">
+          私人看房問答 · {qa.length}/12
+        </summary>
+        <p className="text-sm">
+          記下房仲答覆，請勿填入個資。儲存計畫後可在決策比較對照同名問題。答案不會加入公開摘要。
+        </p>
+        {qa.map((item, i) => (
+          <div className="space-y-2 rounded-lg bg-secondary p-3" key={i}>
+            <label className="block">
+              問題 {i + 1}
+              <input
+                className="block w-full rounded-lg bg-background p-2"
+                maxLength={100}
+                value={item.question}
+                onChange={(v) =>
+                  onChange({
+                    ...e,
+                    visitQuestions: qa.map((q, j) =>
+                      j === i ? { ...q, question: v.target.value } : q,
+                    ),
+                  })
+                }
+              />
+            </label>
+            <label className="block">
+              答覆 {i + 1}
+              <textarea
+                className="block w-full rounded-lg bg-background p-2"
+                maxLength={300}
+                value={item.answer}
+                onChange={(v) =>
+                  onChange({
+                    ...e,
+                    visitQuestions: qa.map((q, j) =>
+                      j === i ? { ...q, answer: v.target.value } : q,
+                    ),
+                  })
+                }
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (!item.answer || window.confirm("移除此題和答覆？"))
+                  onChange({ ...e, visitQuestions: qa.filter((_, j) => i !== j) });
+              }}
+            >
+              移除此題
+            </Button>
+          </div>
+        ))}
+        {qa.length < 12 && (
+          <div className="flex flex-wrap gap-2">
+            {["漏水與修繕", "權狀與持分", "交屋與費用", ""]
+              .filter((t) => !t || !qa.some((q) => q.question.trim() === t))
+              .map((t) => (
+                <Button
+                  type="button"
+                  key={t}
+                  variant="outline"
+                  onClick={() =>
+                    onChange({ ...e, visitQuestions: [...qa, { question: t, answer: "" }] })
+                  }
+                >
+                  {t || "自訂問題"}
+                </Button>
+              ))}
+          </div>
+        )}
+      </details>
       <label>
         私人看房筆記
         <textarea

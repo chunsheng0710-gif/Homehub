@@ -1,6 +1,7 @@
 import { splitDetails, validStop, type Extras } from "./listing-area";
 import { pendingAnswer, questions, validAnswer } from "./listing-disclosure";
 export type Facts = {
+  area_ping?: number | null;
   floor?: number | null;
   total_floors?: number | null;
   building_age_years?: number | null;
@@ -47,7 +48,18 @@ export function report(f: Facts, extra?: Extras, body?: string) {
     { label: "完工年份", value: e.built ?? "", ask: "建物完成日期及使用執照核發日期為何？" },
     ...questions.map((q) => {
       const v = e.answers?.[q.key];
-      return { label: q.label, value: validAnswer(q, v) ? v : "", ask: q.ask };
+      const value = validAnswer(q, v) ? v : "";
+      return {
+        label: q.label,
+        value:
+          q.key === "basis" &&
+          value === "刊登坪數同權狀總坪數" &&
+          f.area_ping != null &&
+          f.area_ping > 0
+            ? f.area_ping + " 坪（同刊登）"
+            : value,
+        ask: q.ask,
+      };
     }),
   ];
   const rows = facts.map((x) => {
@@ -66,7 +78,19 @@ export function report(f: Facts, extra?: Extras, body?: string) {
   const applicable = rows.filter((x) => x.state !== "不適用");
   const missing = applicable.filter((x) => !x.answered);
   const done = applicable.length - missing.length;
-  const flags = rows.filter((x) => ["有紀錄", "有壁癌", "有增建", "有租約"].includes(x.value));
+  const flags = rows.filter((x) =>
+    [
+      "有紀錄",
+      "有壁癌",
+      "有增建",
+      "有租約",
+      "有抵押權",
+      "有其他權利或限制",
+      "未辦保存登記",
+      "僅移轉持分",
+      "刊登坪數與權狀不同",
+    ].includes(x.value),
+  );
   return {
     rows,
     missing,

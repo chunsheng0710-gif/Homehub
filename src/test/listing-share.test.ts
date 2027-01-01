@@ -95,3 +95,11 @@ it("requires the permit and separate signatory and excludes private references",
   for (const value of ["簽章經紀人", "刊登營業員", "簽章字第789號", "許可字第456號", "非政府認證"])
     expect(text).toContain(value);
 });
+import { adLines } from "@/lib/ad-credit";
+it("retains the full brokerage reference without relaxing staff credential limits", () => {
+  const permit = "合成地字第1234506789號";
+  const credit = { ...listing.ad_credit!, permit };
+  expect(adLines(credit)?.join(" ")).toContain(permit);
+  for (const field of ["cert", "number", "agency", "branch"])
+    expect(adLines({ ...credit, [field]: permit })).toBeNull();
+});

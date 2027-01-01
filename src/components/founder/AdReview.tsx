@@ -1,3 +1,4 @@
+import { validPermit, permitHelp } from "@/lib/agency-permit";
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -132,6 +133,10 @@ export function AdCase({ lid, founder = false }: { lid: string; founder?: boolea
                 checks: Object.fromEntries(keys(checks).map((k) => [k, d.has(k)])),
               });
             } else {
+              if (!validPermit(get("permit"))) {
+                say(permitHelp);
+                return;
+              }
               const edition = get("edition") === "edit";
               void call("submit", {
                 version: info.version,
@@ -246,6 +251,7 @@ export function AdCase({ lid, founder = false }: { lid: string; founder?: boolea
                       </label>
                     )
                   )}
+                  {!action && <p role="status">請先選擇審核結果，再確認處理。</p>}
                   <Button type="submit" disabled={!action}>
                     確認處置
                   </Button>

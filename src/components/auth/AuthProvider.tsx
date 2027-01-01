@@ -36,15 +36,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       observed = true;
       const nextId = session?.user.id ?? null;
       const sameSessionUser = currentId !== null && currentId === nextId;
-      if (currentId !== nextId || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+      if (
+        currentId !== nextId ||
+        event === "SIGNED_OUT" ||
+        (event === "USER_UPDATED" && !sameSessionUser)
+      ) {
         clearPrivateQueries(queryClient);
+      } else if (event === "USER_UPDATED") {
+        // Recheck the same member's mounted forms in place. Evict other sensitive snapshots immediately.
+        queryClient.removeQueries({
+          queryKey: ["private"],
+          predicate: (q) =>
+            q.queryKey[1] !== nextId ||
+            !q.isActive() ||
+            !["account", "listing-editor", "listing-dashboard", "agent-progress"].includes(
+              String(q.queryKey[2]),
+            ),
+        });
       }
       currentId = nextId;
       setUser(session?.user ?? null);
       setIsLoading(false);
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       if (event === "SIGNED_OUT") queryClient.clear();
-      else if (event === "SIGNED_IN" && sameSessionUser) {
+      else if ((event === "SIGNED_IN" || event === "USER_UPDATED") && sameSessionUser) {
         // Refetch active public results without evicting an in-window snapshot.
         // Private queries still follow the full invalidation path.
         void queryClient.invalidateQueries({
@@ -57,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else void queryClient.invalidateQueries();
       // Supabase can repeat SIGNED_IN on tab focus. Preserve the active route,
       // while queries above still revalidate ownership and signed privileges.
-      if (event !== "SIGNED_IN" || !sameSessionUser) void router.invalidate();
+      if (!sameSessionUser || event === "SIGNED_OUT") void router.invalidate();
     });
 
     return () => {

@@ -1,3 +1,4 @@
+import { validPermit, permitHelp } from "./agency-permit";
 import { z } from "zod";
 import { emailSchema } from "./auth-validation";
 
@@ -9,6 +10,7 @@ export const qualificationSchema = z
       .string()
       .trim()
       .max(50)
+      .refine((v) => !v || validPermit(v), permitHelp)
       .refine((v) => !/^\d{8}$/.test(v), "統編請填在公司統編欄"),
     company_tax_id: z
       .string()
@@ -59,7 +61,7 @@ export const registryReview = z
     v.status === "approved"
       ? Boolean(
           v.evidence &&
-          v.license &&
+          validPermit(v.license) &&
           v.until &&
           v.business &&
           v.permit &&

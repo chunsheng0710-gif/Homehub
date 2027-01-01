@@ -1,3 +1,10 @@
+savepoint permit_checks;
+do $$begin
+ begin
+ update public.agent_applications set brokerage_license_number='電話0912345678',company_tax_id=null,status='pending' where id=current_setting('test.app')::uuid;
+ raise exception 'phone accepted';exception when invalid_parameter_value then null;end;
+end $$;
+rollback to permit_checks;
 reset role;
 select set_config('test.l','52000000-0000-4000-8000-000000000099',true);
 do $$begin
@@ -14,7 +21,7 @@ do $$begin
 end $$;
 set local request.jwt.claim.sub='82000000-0000-4000-8000-000000000001';
 do $$declare l uuid:=current_setting('test.l')::uuid;
- f jsonb:=jsonb_build_object('agency','更正經紀業','branch','測試分店','permit','CI-789','broker','測試員','cert','合成字第456號','mode','加盟經營',
+ f jsonb:=jsonb_build_object('agency','更正經紀業','branch','測試分店','permit','合成地字第1234506789號','broker','測試員','cert','合成字第456號','mode','加盟經營',
  'role','broker','mandate','PRIV-M','signature','PRIV-S','signEnd',current_date+3,'brokerEnd',current_date+5,'mandateEnd',current_date+7);
  d jsonb:=jsonb_build_object('snapshot',public.av_ad_case(l,'read','{}')->>'baseHash','consent','authorized-signed-v3','edition',false,'version',null,'fields',f);
  bad jsonb;
@@ -54,7 +61,7 @@ set local role anon;
 set local request.jwt.claim.sub='';
 do $$declare l uuid:=current_setting('test.l')::uuid;c jsonb;begin
  select ad_credit into strict c from public.public_property_listings where id=l;
- if c->>'permit' is distinct from 'CI-789' or c::text like '%PRIV%' or c->>'broker' is distinct from '測試員' then raise exception 'projection';end if;
+ if c->>'permit' is distinct from '合成地字第1234506789號' or c::text like '%PRIV%' or c->>'broker' is distinct from '測試員' then raise exception 'projection';end if;
 end $$;
 set local role authenticated;
 set local request.jwt.claim.sub='82000000-0000-4000-8000-000000000001';

@@ -19,7 +19,7 @@ it("retains a real zero fee and new construction age without counting prose as e
     description: composeDetails("沒有漏水", { ...blankExtras(), fee: "0" }),
   });
   expect(r.done).toBe(3);
-  expect(r.percent).toBe(11);
+  expect(r.percent).toBe(9);
   expect(r.missing.map((x) => x.label)).toContain("漏水紀錄");
 });
 it("round trips all public disclosures with route and equipment fields", () => {
@@ -39,7 +39,7 @@ it("round trips all public disclosures with route and equipment fields", () => {
   expect(splitDetails(description)).toEqual({ extras: e, text: "測試" });
   const complete = report({ floor: 3, total_floors: 6, building_age_years: 0, description });
   expect(complete.percent).toBe(100);
-  expect(complete.flags).toHaveLength(4);
+  expect(complete.flags).toHaveLength(5);
 });
 it("does not parse fabricated attestations, noncanonical duplicates, addresses or unknown answers", () => {
   for (const value of ["已獲官方認證", "公園路123號", "有紀錄\n揭露｜漏水紀錄｜未發現"]) {
@@ -63,7 +63,7 @@ it("keeps source metadata separate from the disclosure score and excludes inappl
   expect(splitDetails(description).extras).toEqual(extras);
   const r = report({ description });
   expect(r.done).toBe(2);
-  expect(r.total).toBe(27);
+  expect(r.total).toBe(31);
   expect(r.rows.find((x) => x.label === "漏水紀錄")?.state).toBe("待確認");
   expect(r.rows.find((x) => x.label === "管理費")?.state).toBe("未提供");
   expect(r.flags[0]?.label).toBe("壁癌現況");
@@ -80,4 +80,18 @@ it("rejects invalid dates, unknown sources and embedded private data", () => {
       false,
     );
   expect(validExtras({ ...blankExtras(), builder: "中山路1號" })).toBe(false);
+});
+it("does not substitute the advertised area for registered area without confirmation", () => {
+  const label = "權狀坪數";
+  const select = (description: string) =>
+    report({ description, area_ping: 36.45 }).rows.find((row) => row.label === label);
+  expect(select("")?.state).toBe("未提供");
+  expect(
+    select(composeDetails("", { ...blankExtras(), answers: { basis: "刊登坪數同權狀總坪數" } }))
+      ?.value,
+  ).toContain("36.45");
+  expect(
+    select(composeDetails("", { ...blankExtras(), answers: { basis: "刊登坪數與權狀不同" } }))
+      ?.value,
+  ).not.toContain("36.45");
 });

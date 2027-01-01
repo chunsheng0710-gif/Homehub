@@ -109,7 +109,7 @@ for (const engine of [chromium, webkit]) {
         company: "合成經紀業",
         branch: "測試分店",
         number: "營字第123號",
-        permit: "許可字第456號",
+        permit: "合成地字第1234506789號",
         baseHash: "fixture",
         title: "隔離測試宅",
       };
@@ -152,6 +152,7 @@ for (const engine of [chromium, webkit]) {
       }
       await button("送交逐件審核").click();
       await page.getByText(/已送交創辦人查核/).waitFor();
+      assert.equal(packet.fields.permit, source.permit);
       assert.equal(packet.fields.number, source.number);
       assert.equal(packet.fields.role, "sales");
       await login("founder");

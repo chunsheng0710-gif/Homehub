@@ -66,6 +66,12 @@ for (const [name, engine] of selected) {
       await button("購屋清單").click();
       await ready(page.getByRole("heading", { name: /我的物件/ }));
       const notes = page.getByLabel("私人看房筆記");
+      await page
+        .getByText(/私人看房問答/)
+        .first()
+        .click();
+      await button("漏水與修繕").first().click();
+      await page.getByLabel("答覆 1").first().fill("CI private answer");
       await notes.first().fill("CI private note " + title);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await button("儲存私人計畫").click();
@@ -78,11 +84,14 @@ for (const [name, engine] of selected) {
       const checkboxes = page.locator("main input[type=checkbox]");
       await checkboxes.nth(0).check();
       await checkboxes.nth(1).check();
+      await page.getByText(/看房答案差異/).click();
+      await ready(page.getByText(/CI private answer/));
       await ready(button("產生公開比較摘要"));
       await button("產生公開比較摘要").click();
       const summary = await page.getByLabel("公開比較摘要").inputValue();
       assert.ok(summary.includes("公開物件比較"));
       assert.ok(!summary.includes("CI private note"));
+      assert.ok(!summary.includes("CI private answer"));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await button("財務方案").click();
       await button("新增預算方案").click();

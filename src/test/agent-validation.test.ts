@@ -4,7 +4,7 @@ import { qualificationSchema, reviewSchema } from "@/lib/agent-validation";
 const valid = {
   brokerage_name: "Example",
   branch_name: "Branch",
-  brokerage_license_number: "L",
+  brokerage_license_number: "合成字第123號",
   credential_type: "agent",
   credential_number: "C",
   contact_email: "agent@example.test",

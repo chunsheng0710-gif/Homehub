@@ -1,3 +1,4 @@
+import { validPermit, permitHelp } from "./agency-permit";
 import { z } from "zod";
 export const adSchema = z
   .object({
@@ -28,14 +29,7 @@ export const adSchema = z
       .max(30)
       .regex(/^[一-鿿A-Za-z·・ ]+$/u),
     kind: z.enum(["不動產經紀營業員", "不動產經紀人"]),
-    permit: z
-      .string()
-      .trim()
-      .min(4)
-      .max(48)
-      .regex(/^[一-鿿A-Za-z0-9（）() -]+$/u)
-      .regex(/[0-9]/)
-      .refine((v) => !/[0-9]{9}/.test(v)),
+    permit: z.string().trim().refine(validPermit, permitHelp),
     cert: z
       .string()
       .trim()

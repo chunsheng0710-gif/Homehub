@@ -132,10 +132,10 @@ for (const engine of [chromium, webkit]) {
       );
       await page.getByText("建築履歷與官方查詢").click();
       await page.getByText("查看各項揭露與計算方式").click();
-      await page.getByText("已提供 3／28 項").waitFor();
+      await page.getByText("已提供 3／32 項").waitFor();
       await page.getByText(/看房核對清單/).click();
       await page.getByLabel(/每月管理費多少/).check();
-      await page.getByText(/剩 24 題/).waitFor();
+      await page.getByText(/剩 28 題/).waitFor();
       await page.getByLabel("成交年度").selectOption("2025");
       await page.getByLabel("成交建物類型").selectOption("1");
       await page.getByText(/每坪中位數 · .*筆 · 總價中位數/).waitFor();

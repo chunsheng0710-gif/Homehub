@@ -112,23 +112,27 @@ export function ListingReport({ facts }: { facts: Facts }) {
       className="scroll-mt-24 overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-foreground/10"
     >
       <div className="bg-[#0b1b32] p-4 text-white sm:p-6">
-        <h2 className="text-lg font-semibold">看房前先看這五項</h2>
-        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <h2 className="text-lg font-semibold">看房重點｜屋況、費用與產權</h2>
+        <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {main.map((x) => (
-            <div
-              key={x.label}
-              className="rounded-xl bg-white/10 p-3 last:col-span-2 sm:last:col-span-1"
-            >
+            <div key={x.label} className="min-w-0 break-words rounded-xl bg-white/10 p-3">
               <dt className="text-xs text-[#87cefa]">{x.label}</dt>
               <dd className={r.flags.includes(x) ? "font-bold text-amber-200" : "font-semibold"}>
                 {x.value}
                 {x.state === "待確認" && x.value !== x.state && " · 待確認"}
               </dd>
+              {x.evidence || x.answered ? (
+                <dd className="mt-1 text-xs leading-5 text-slate-200">
+                  {x.evidence?.source ?? "刊登者填寫"} · {x.evidence?.date || "日期未提供"}
+                </dd>
+              ) : null}
             </div>
           ))}
         </dl>
         <p className="mt-3 text-xs leading-5 text-white/80">
-          完整度只看資訊揭露，不評分屋況或安全。未提供或未發現仍需查證。
+          完整度只看資訊揭露，不評分屋況或安全。未提供或未發現仍需查證。來源及日期由刊登者標示，非平台代為調閱。
+          <br />
+          請房仲提供正式不動產說明書，並核對最新謄本。本站資訊與清單僅供比較，不代替正式說明、簽署或專業查驗。
         </p>
       </div>
       <details>

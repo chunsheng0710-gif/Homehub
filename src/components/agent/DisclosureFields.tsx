@@ -15,7 +15,7 @@ export function DisclosureFields({
         建物與屋況揭露 · {done} / {questions.length}
       </summary>
       <p className="mb-3 text-sm leading-6">
-        請按文件及現況填寫，有問題也算已揭露。不確定請選「待確認」，切勿猜測。內容會公開給買方。
+        請按文件及現況填寫，有問題也算已揭露。不確定請選「待確認」，切勿猜測。內容會公開給買方。權狀面積與刊登坪數相同才可選同權狀。請核對建物、土地及他項權利，不要上傳含個資的權狀或謄本。
       </p>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         {[...questions]

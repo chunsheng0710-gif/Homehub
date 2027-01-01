@@ -23,7 +23,8 @@ it("separates company IDs and permits without coercing a leading zero", () => {
   };
   expect(qualificationSchema.parse(data).company_tax_id).toBe("01234567");
   expect(
-    qualificationSchema.safeParse({ ...data, brokerage_license_number: "permit" }).success,
+    qualificationSchema.safeParse({ ...data, brokerage_license_number: "合成地字第1234506789號" })
+      .success,
   ).toBe(false);
   for (const id of ["", "123", "1234567a"])
     expect(qualificationSchema.safeParse({ ...data, company_tax_id: id }).success).toBe(false);
@@ -38,7 +39,7 @@ it("separates company IDs and permits without coercing a leading zero", () => {
     qualificationSchema.safeParse({
       ...data,
       company_tax_id: "",
-      brokerage_license_number: "permit",
+      brokerage_license_number: "合成地字第1234506789號",
     }).success,
   ).toBe(true);
 });
@@ -53,10 +54,29 @@ it("requires all four checks and evidence to approve", () => {
     employment: true,
     credential: true,
     evidence: "isolated",
-    license: "test",
+    license: "合成地字第1234506789號",
     until: "2099-01-01",
   };
   expect(registryReview.safeParse(full).success).toBe(true);
   for (const key of ["business", "permit", "credential", "employment"])
     expect(registryReview.safeParse({ ...full, [key]: false }).success).toBe(false);
+});
+import { validPermit } from "@/lib/agency-permit";
+import { isTransientRead } from "@/lib/private-cache";
+it("accepts a complete long reference only in the permit format", () => {
+  expect(validPermit("合成地字第1234506789號")).toBe(true);
+  for (const x of [
+    "01234567",
+    "0912345678",
+    "電話0912345678",
+    "測試字第0912345678號",
+    "合成地字第1234506789",
+    "合成地字第1234506789號 @",
+  ])
+    expect(validPermit(x)).toBe(false);
+});
+it("never treats a rejected identity check as a network outage", () => {
+  expect(isTransientRead(new TypeError("Load failed"))).toBe(true);
+  expect(isTransientRead(new TypeError("Failed to fetch"))).toBe(true);
+  expect(isTransientRead(new Error("登入身分已變更"))).toBe(false);
 });

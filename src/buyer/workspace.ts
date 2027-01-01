@@ -20,6 +20,10 @@ const entry = z
     priority: z.number().int().min(1).max(5),
     tags: z.array(z.string().trim().min(1).max(24)).max(10),
     note,
+    visitQuestions: z
+      .array(z.object({ question: z.string().max(100), answer: z.string().max(300) }).strict())
+      .max(12)
+      .optional(),
     rating: z.number().int().min(1).max(5).nullable(),
     visitDay: z.string().date().nullable(),
     checked: z.array(z.string().max(80)).max(80),

@@ -45,7 +45,7 @@ set local request.jwt.claim.sub='80000000-0000-4000-8000-000000000001';
 set local request.jwt.claims='{"aal":"aal2"}';
 do $$declare a uuid:=current_setting('test.app')::uuid;v timestamptz;l uuid:='52000000-0000-4000-8000-000000000099';begin
  select updated_at into strict v from public.agent_applications where id=a and status='pending';
- perform public.review_agent_checked(a,v,'approved','',true,true,true,true,'CI-789',current_date+30,'isolated fixture');
+ perform public.review_agent_checked(a,v,'approved','',true,true,true,true,'合成地字第1234506789號',current_date+30,'isolated fixture');
  if public.listing_is_visible(l) then raise exception 'old credit restored';end if;
  begin perform public.av_check_ad(l,'合成經紀業','測試員','不動產經紀人','合成字第456號',true,current_date+10,current_date+5,'CI-02','verified-public-v1');
  raise exception 'mismatch accepted';exception when raise_exception then if sqlerrm<>'Invalid credentials' then raise;end if;end;

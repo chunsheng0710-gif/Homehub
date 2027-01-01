@@ -460,7 +460,7 @@ try {
   for (const [label, value] of [
     ["仲介公司名稱", "CI brokerage qualification"],
     ["分店名稱", "CI branch"],
-    ["仲介業許可字號", "CI-123"],
+    ["仲介業許可字號", "合成地字第1234506789號"],
 
     ["證照字號", "CI-456"],
     ["聯絡信箱", "qualification@example.test"],
@@ -524,7 +524,7 @@ try {
   await page.getByText(/統編：01234567/).waitFor();
   for (const k of ["business", "permit", "credential", "employment"])
     await page.locator('input[name="' + k + '"]').check();
-  await page.getByLabel("官方許可字號").fill("CI-123");
+  await page.getByLabel("官方許可字號").fill("合成地字第1234506789號");
   await page.getByLabel("查核依據").fill("isolated fixture");
   await page.getByLabel("證照有效期限").fill("2099-01-01");
   await page.getByLabel("審核結果").selectOption("approved");

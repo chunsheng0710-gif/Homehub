@@ -1,3 +1,4 @@
+import { isTransientRead } from "@/lib/private-cache";
 import { ReportBadge } from "@/components/property/ListingReport";
 import { type Facts } from "@/lib/listing-completeness";
 import { ListingReference } from "@/components/property/ListingReference";
@@ -50,6 +51,7 @@ function locate(f: HTMLFormElement | null, name: string) {
 }
 
 export function ListingEditor({
+  dashboardRetry,
   userId,
   copy = false,
   listingId,
@@ -57,6 +59,7 @@ export function ListingEditor({
   onSaved,
 }: {
   userId: string;
+  dashboardRetry?: (() => void) | undefined;
   copy?: boolean;
   listingId: string | null;
   onClose: () => void;
@@ -76,7 +79,7 @@ export function ListingEditor({
     retry: false,
   });
   if (listingId && query.isPending) return <p>讀取草稿中…</p>;
-  if (listingId && query.isError)
+  if (listingId && query.isError && (!query.data || !isTransientRead(query.error)))
     return (
       <div>
         <p role="alert">無法讀取草稿或權限不足。</p>
@@ -85,6 +88,7 @@ export function ListingEditor({
     );
   return (
     <DraftForm
+      retryRead={dashboardRetry ?? (query.isError ? () => void query.refetch() : undefined)}
       userId={userId}
       listingId={copy ? null : listingId}
       initial={
@@ -123,6 +127,7 @@ function DraftExitGuard({
 }
 
 function DraftForm({
+  retryRead,
   preview = false,
   userId,
   listingId,
@@ -133,6 +138,7 @@ function DraftForm({
 }: {
   userId: string;
   listingId: string | null;
+  retryRead?: (() => void) | undefined;
   preview?: boolean;
   initial: Tables<"property_listings"> | undefined;
   address: string;
@@ -163,6 +169,7 @@ function DraftForm({
     };
     const body = f.elements.namedItem("description");
     setFacts({
+      area_ping: read("area_ping"),
       floor: read("floor"),
       total_floors: read("total_floors"),
       building_age_years: read("building_age_years"),
@@ -205,7 +212,7 @@ function DraftForm({
     (changed.current || queue.length > 0 || saving.current || photoBusy);
   const confirmLeave = () =>
     !hasEdits() || window.confirm("尚有未儲存的編輯或未完成的照片。確定要離開嗎？");
-  const locked = preview || busy || photoBusy;
+  const locked = preview || busy || photoBusy || !!retryRead;
   async function save(openPhotos: boolean, previewOnly = false, stay = false) {
     if (locked || saving.current || !form.current || !form.current.reportValidity()) return;
     const data = new FormData(form.current);
@@ -335,6 +342,15 @@ function DraftForm({
         editEpoch.current++;
       }}
       onChange={(event) => {
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.name === "area_ping" &&
+          extras.answers?.basis
+        ) {
+          const evidence = { ...extras.evidence };
+          delete evidence["權狀坪數"];
+          updateExtras({ ...extras, answers: { ...extras.answers, basis: "待確認" }, evidence });
+        }
         if (event.target instanceof HTMLElement && event.target.closest("fieldset"))
           changed.current = true;
         editEpoch.current++;
@@ -561,6 +577,14 @@ function DraftForm({
               </button>
             )}
           </div>
+        )}
+        {retryRead && (
+          <p role="alert">
+            連線中斷，輸入暫留在本頁，尚未儲存。
+            <Button type="button" onClick={retryRead}>
+              重新確認物件與權限
+            </Button>
+          </p>
         )}
         <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1">

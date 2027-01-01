@@ -459,6 +459,15 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
             >
               返回修改
             </Button>
+            {(!rights || unavailable || dirty) && (
+              <p className="w-full text-sm" role="status">
+                {dirty
+                  ? "請先儲存修改，再預覽最新版本。"
+                  : unavailable
+                    ? "正在處理或尚未取得操作權限，請確認狀態。"
+                    : "請確認有效委託、簽章及刊登授權，再更新本版。"}
+              </p>
+            )}
             <Button disabled={!rights || unavailable || dirty} onClick={() => void run("apply")}>
               確認更新公開版本
             </Button>
@@ -467,6 +476,19 @@ function Editor({ expectedOwner, lid, initial, close, facts }: Props & { initial
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
+            {(!changed || !valid || unavailable || dirty || !!issue) && (
+              <p className="w-full text-sm" role="status">
+                {dirty
+                  ? "尚有未儲存的內容，請先儲存。"
+                  : !valid
+                    ? "請完成必要欄位再預覽。"
+                    : unavailable
+                      ? "請先確認權限及處理狀態。"
+                      : issue
+                        ? "請先排除上方提示的問題。"
+                        : "目前尚無修改。"}
+              </p>
+            )}
             <Button
               disabled={!changed || !valid || unavailable || dirty || !!issue}
               onClick={() => {

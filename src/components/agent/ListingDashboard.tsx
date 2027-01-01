@@ -1,3 +1,4 @@
+import { isTransientRead } from "@/lib/private-cache";
 import { AdCase } from "../founder/AdReview";
 import { PublishedEditor } from "./PublishedEditor";
 import { ListingReference } from "@/components/property/ListingReference";
@@ -174,7 +175,7 @@ export function ListingDashboard({
       />
     );
   if (query.isPending) return <p>載入房仲物件中…</p>;
-  if (query.isError || !query.data)
+  if (!query.data || (query.isError && (editor === undefined || !isTransientRead(query.error))))
     return (
       <div role="alert" className="space-y-3">
         <p>無法讀取後台，請確認房仲資格或重新整理。</p>
@@ -237,6 +238,7 @@ export function ListingDashboard({
       {editor !== undefined && (
         <ListingEditor
           key={editor ?? "new"}
+          dashboardRetry={query.isError ? () => void query.refetch() : undefined}
           copy={copy}
           userId={userId}
           listingId={editor}
@@ -599,6 +601,21 @@ export function ListingDashboard({
               我已取得本物件刊登委託，確認已簽訂有效委託契約，本版廣告稿已由經紀業指派的不動產經紀人簽章並留存。文案、照片、格局圖與位置資訊均為自有或獲准在本站公開使用，並已保留授權憑證。不得擅自轉載其他網站資料。
             </label>
           )}
+          <p className="text-sm text-muted-foreground" role="status">
+            {busy
+              ? "處理中，請勿重複送出。"
+              : photoListing !== null
+                ? "請先完成照片管理。"
+                : editor !== undefined
+                  ? "請先儲存或關閉目前的編輯表單。"
+                  : row.status === "published"
+                    ? ""
+                    : !allowance.remaining
+                      ? "刊登額度已用完。"
+                      : declaration !== userId + row.id + row.updated_at
+                        ? "上架前請完成逐件審核並勾選本版授權聲明。"
+                        : "上架時將再次核對本版廣告署名、資格與委託期限。"}
+          </p>
           <Button
             disabled={
               (row.status !== "published" && declaration !== userId + row.id + row.updated_at) ||
